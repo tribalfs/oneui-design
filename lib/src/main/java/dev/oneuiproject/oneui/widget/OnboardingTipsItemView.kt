@@ -40,6 +40,7 @@ class OnboardingTipsItemView @JvmOverloads constructor(
     private var titleTextView: TextView
     private var summaryTextView: TextView
 
+    /** The title text. */
     var title: CharSequence
         get() = titleTextView.text
         set(value) {
@@ -47,8 +48,10 @@ class OnboardingTipsItemView @JvmOverloads constructor(
             titleTextView.text = value
         }
 
+    /** Sets the title text [color]. */
     fun setTitleColor(@ColorInt color: Int) = titleTextView.setTextColor(color)
 
+    /** The summary text. The summary is hidden when this is null or empty. */
     var summary: CharSequence?
         get() = summaryTextView.text
         set(value) {
@@ -57,8 +60,10 @@ class OnboardingTipsItemView @JvmOverloads constructor(
             summaryTextView.text = value
         }
 
+    /** Sets the summary text [color]. */
     fun setSummaryColor(@ColorInt color: Int) = summaryTextView.setTextColor(color)
 
+    /** The start icon. The icon is hidden when this is null. */
     var icon: Drawable?
         get() = itemIcon.drawable
         set(icon) {
@@ -103,6 +108,12 @@ class OnboardingTipsItemView @JvmOverloads constructor(
         setPadding(horizontalPadding, verticalPadding, horizontalPadding, verticalPadding)
     }
 
+    /**
+     * Sets the start icon from a drawable resource.
+     *
+     * @param resId The drawable resource ID.
+     * @param mutate Whether to [mutate][Drawable.mutate] the drawable so that changes to it are not shared.
+     */
     @JvmOverloads
     fun setIcon(@DrawableRes resId: Int, mutate: Boolean = false) {
         icon = AppCompatResources.getDrawable(context, resId)?.apply { if (mutate) mutate() }

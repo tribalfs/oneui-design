@@ -18,6 +18,7 @@ import androidx.core.content.withStyledAttributes
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import dev.oneuiproject.oneui.design.R
+import dev.oneuiproject.oneui.ktx.asInflated
 import dev.oneuiproject.oneui.utils.SemTouchFeedbackAnimator
 
 /**
@@ -42,6 +43,7 @@ class RadioItemView @JvmOverloads constructor(
     defStyleRes: Int = 0
 ) : CheckableLinearLayout(context, attrs, defStyleAttr, defStyleRes) {
 
+    /** Callback for checked state changes of a [RadioItemView]. */
     fun interface OnCheckedChangeListener {
         /**
          * Called when the checked state of a compound button has changed.
@@ -73,6 +75,7 @@ class RadioItemView @JvmOverloads constructor(
             topDivider.isVisible = value
         }
 
+    /** The title text. Spans are kept when set but dropped by the getter, which returns a [String]. */
     var title: CharSequence?
         get() = titleView.text?.toString()
         set(value) {
@@ -81,6 +84,7 @@ class RadioItemView @JvmOverloads constructor(
             }
         }
 
+    /** The summary text. The summary is hidden when this is null or empty. */
     var summary: CharSequence?
         get() = summaryView?.text
         set(value) {
@@ -92,10 +96,13 @@ class RadioItemView @JvmOverloads constructor(
             }
         }
 
+    /** Sets a styled title. */
+    @Deprecated("Misspelled; the title property keeps spans.", ReplaceWith("title = value"))
     fun setTiTle(value: SpannableString) {
-        titleView.text = value
+        title = value
     }
 
+    /** Sets a [listener] invoked when the checked state of this item changes. */
     fun setOnCheckedChangeWidgetListener(listener: OnCheckedChangeListener?) {
         onCheckedChangeListener = listener
     }
@@ -148,7 +155,7 @@ class RadioItemView @JvmOverloads constructor(
 
     private fun ensureInflatedSummaryView() {
         if (summaryView == null) {
-            summaryView = (findViewById<ViewStub>(R.id.viewstub_summary_view).inflate() as TextView).apply {
+            summaryView = findViewById<ViewStub>(R.id.viewstub_summary_view).asInflated<TextView>().apply {
                 maxLines = 10
             }
             titleView.updateLayoutParams<RelativeLayout.LayoutParams> {

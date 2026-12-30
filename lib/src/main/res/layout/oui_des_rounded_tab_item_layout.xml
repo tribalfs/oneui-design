@@ -8,7 +8,7 @@
     android:minHeight="@dimen/oui_des_rounded_tab_min_height"
     tools:viewBindingIgnore="true">
     <TextView
-        android:textAppearance="@style/TabTextStyle"
+        android:textAppearance="@style/OneUI.RoundedTabTextStyle"
         android:textColor="@color/oui_des_rounded_tab_text_color"
         android:ellipsize="end"
         android:gravity="center"

@@ -41,6 +41,7 @@
                     android:clickable="false"
                     android:layout_width="@dimen/oui_des_grid_menu_dialog_item_icon_size"
                     android:layout_height="@dimen/oui_des_grid_menu_dialog_item_icon_size"
+                    android:tint="@color/oui_des_grid_menu_dialog_item_icon_text_color"
                     tools:src="@drawable/oui_des_ic_ab_app_info"/>
 
             </LinearLayout>
@@ -64,6 +65,7 @@
             android:textSize="@dimen/oui_des_grid_menu_dialog_item_text_size"
             android:ellipsize="end"
             android:gravity="top|center_horizontal"
+            android:paddingHorizontal="3dp"
             android:id="@+id/grid_menu_item_title"
             android:focusable="false"
             android:clickable="false"

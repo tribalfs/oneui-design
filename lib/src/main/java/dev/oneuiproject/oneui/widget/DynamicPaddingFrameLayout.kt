@@ -4,9 +4,6 @@ import android.content.Context
 import android.content.res.Configuration
 import android.util.AttributeSet
 import android.widget.FrameLayout
-import androidx.core.view.marginEnd
-import androidx.core.view.marginStart
-import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
 
 /**

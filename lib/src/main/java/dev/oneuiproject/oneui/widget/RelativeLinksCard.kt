@@ -157,12 +157,21 @@ class RelativeLinksCard @JvmOverloads constructor(
 
     }
 
+    /** Sets the card title from a string resource. */
     fun setTitle(@StringRes resid: Int) = cardTitleText.setText(resid)
 
+    /** Sets the card [title]. */
     fun setTitle(title: CharSequence?) {
         cardTitleText.text = title
     }
 
+    /**
+     * Adds a link to this card.
+     *
+     * @param linkTitle The link text.
+     * @param onClick Invoked when the link is clicked.
+     * @return the added link view.
+     */
     fun addLink(
         linkTitle: CharSequence?,
         onClick: OnClickListener?

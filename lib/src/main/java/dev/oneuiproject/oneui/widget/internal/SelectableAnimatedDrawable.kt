@@ -55,11 +55,12 @@ internal class SelectableAnimatedDrawable : AnimatedStateListDrawableCompat() {
     }
 
     private val shapeBounds = RectF()
+    private val drawableBounds = RectF()
 
     override fun draw(canvas: Canvas) {
         (callback as? ImageView)?.let { imageView ->
             imageView.drawable?.let { drawable ->
-                val drawableBounds = RectF(drawable.bounds)
+                drawableBounds.set(drawable.bounds)
                 imageView.imageMatrix.mapRect(shapeBounds, drawableBounds)
                 val radiusPx = if (radius == -1f) shapeBounds.height()/2f else radius
                 canvas.drawRoundRect(shapeBounds, radiusPx, radiusPx, backgroundPaint!!)

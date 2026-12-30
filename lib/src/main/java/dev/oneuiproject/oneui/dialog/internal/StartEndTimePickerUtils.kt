@@ -3,7 +3,6 @@
 package dev.oneuiproject.oneui.dialog.internal
 
 import android.content.Context
-import android.os.Build
 import android.text.format.DateFormat
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -30,9 +29,5 @@ internal inline fun getCustomCalendarInstance(hourOfDay: Int, minute: Int, is24H
 }
 
 internal inline fun getDisplayLocale(context: Context): Locale {
-    var locale: Locale? = null
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-        locale = context.resources.configuration.locales[0]
-    }
-    return locale ?: Locale.getDefault()
+    return context.resources.configuration.locales[0] ?: Locale.getDefault()
 }

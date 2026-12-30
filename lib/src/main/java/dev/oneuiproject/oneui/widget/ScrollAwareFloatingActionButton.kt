@@ -8,11 +8,14 @@ import android.util.AttributeSet
 import android.util.Log
 import android.view.MotionEvent
 import android.view.View
+import androidx.core.view.doOnLayout
 import androidx.core.view.isVisible
 import androidx.indexscroll.widget.SeslIndexScrollView.OnIndexBarEventListener
+import androidx.lifecycle.findViewTreeLifecycleOwner
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.RecyclerView.SCROLL_STATE_IDLE
 import com.google.android.material.floatingactionbutton.FloatingActionButton
+import dev.oneuiproject.oneui.layout.ToolbarLayout.OnBottomOcclusionChangedListener
 import dev.oneuiproject.oneui.layout.internal.util.ToolbarLayoutUtils.InternalLayoutInfo
 import dev.oneuiproject.oneui.layout.internal.util.ToolbarLayoutUtils.getLayoutLocationInfo
 import kotlinx.coroutines.Runnable
@@ -24,6 +27,11 @@ import java.lang.ref.WeakReference
  * [ToolbarLayout][dev.oneuiproject.oneui.layout.ToolbarLayout]. This specialized FAB
  * provides functionality to automatically hide itself during scrolling events
  * within a [RecyclerView] and with [AutoHideIndexScrollView].
+ *
+ * It can be placed directly inside the main content of a
+ * [ToolbarLayout][dev.oneuiproject.oneui.layout.ToolbarLayout] or inside the view of a
+ * [Fragment][androidx.fragment.app.Fragment] hosted there. In both cases, it keeps itself above
+ * the [bottom occlusion][dev.oneuiproject.oneui.layout.ToolbarLayout.getBottomOcclusion].
  *
  * @see hideOnScroll
  */
@@ -64,8 +72,16 @@ class ScrollAwareFloatingActionButton @JvmOverloads constructor(
         }
     }
 
-    private val bottomOffsetListener: (Float) -> Unit by lazy(LazyThreadSafetyMode.NONE) {
-        { translationY = -it }
+    private val bottomOcclusionListener: OnBottomOcclusionChangedListener by lazy(LazyThreadSafetyMode.NONE) {
+        OnBottomOcclusionChangedListener { occlusion, _, ablCurrentHeight ->
+            val tbl = layoutLocationInfo?.tblParent ?: return@OnBottomOcclusionChangedListener
+            // The main container sits below the visible part of the app bar and may be taller
+            // than the space left under it (a hideable app bar sizes it to the full height),
+            // so its bottom can extend past the coordinator's bottom edge.
+            val containerOverflow = (ablCurrentHeight + tbl.mainContainer.height -
+                    tbl.adpCoordinatorLayout.height).coerceAtLeast(0)
+            translationY = -(containerOverflow + occlusion).toFloat()
+        }
     }
 
     /**
@@ -220,7 +236,10 @@ class ScrollAwareFloatingActionButton @JvmOverloads constructor(
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         onAttachedToWindowInternal()
-        offsetYIfInsideMainContainer(true)
+        // Inside a Fragment, this view can be attached before the ToolbarLayout is laid out.
+        doOnLayout {
+            if (isAttachedToWindow) registerTBLBottomOcclusionListener(true)
+        }
     }
 
     override fun onDetachedFromWindow() {
@@ -234,18 +253,20 @@ class ScrollAwareFloatingActionButton @JvmOverloads constructor(
             removeOnItemTouchListener(this@ScrollAwareFloatingActionButton)
         }
         indexScrollViewWR?.get()?.removeOnIndexEventListener(indexBarEventListener)
-        offsetYIfInsideMainContainer(false)
+        registerTBLBottomOcclusionListener(false)
     }
 
     private var layoutLocationInfo: InternalLayoutInfo? = null
 
-    private fun offsetYIfInsideMainContainer(register: Boolean) {
+    private fun registerTBLBottomOcclusionListener(register: Boolean) {
         layoutLocationInfo = layoutLocationInfo ?: getLayoutLocationInfo()
         layoutLocationInfo?.takeIf { it.isInsideTBLMainContainer }?.tblParent?.apply {
             if (register) {
-                addOnBottomOffsetChangedListener(bottomOffsetListener)
+                // Inside a Fragment, this resolves to its view lifecycle owner.
+                addOnBottomOcclusionChangedListener(findViewTreeLifecycleOwner(), bottomOcclusionListener)
             } else {
-                removeOnBottomOffsetChangedListener(bottomOffsetListener)
+                removeOnBottomOcclusionChangedListener(bottomOcclusionListener)
+                this@ScrollAwareFloatingActionButton.translationY = 0f
                 layoutLocationInfo = null
             }
         } ?: run { layoutLocationInfo = null }

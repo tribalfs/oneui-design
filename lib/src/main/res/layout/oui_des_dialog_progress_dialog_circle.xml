@@ -32,6 +32,7 @@
         android:textSize="@dimen/sesl_progress_dialog_circle_message_text_size"
         android:textColor="@color/oui_des_progress_dialog_text_color"
         android:fontFamily="@string/sesl_font_family_regular"
+        android:layout_marginTop="4dp"
         android:visibility="gone" />
 
 </RelativeLayout>

@@ -22,8 +22,9 @@ import androidx.core.view.isVisible
 import androidx.core.view.marginStart
 import androidx.core.view.updateLayoutParams
 import dev.oneuiproject.oneui.design.R
+import dev.oneuiproject.oneui.ktx.asInflated
 import dev.oneuiproject.oneui.ktx.defaultSummaryColor
-import dev.oneuiproject.oneui.ktx.getThemeAttributeValue
+import dev.oneuiproject.oneui.ktx.getListPreferredItemPaddingStart
 import dev.oneuiproject.oneui.ktx.userUpdatableSummaryColor
 import dev.oneuiproject.oneui.utils.SemTouchFeedbackAnimator
 
@@ -212,7 +213,7 @@ class CardItemView @JvmOverloads constructor(
         set(value) {
             if (value) {
                 (badgeFrame
-                    ?: (findViewById<ViewStub>(R.id.viewstub_badge_frame).inflate() as LinearLayout).also { badgeFrame = it }
+                    ?: findViewById<ViewStub>(R.id.viewstub_badge_frame).asInflated<LinearLayout>().also { badgeFrame = it }
                 ).isVisible = true
             } else {
                 badgeFrame?.isVisible = false
@@ -222,9 +223,7 @@ class CardItemView @JvmOverloads constructor(
     init {
         orientation = VERTICAL
         val resources = context.resources
-        context.getThemeAttributeValue(android.R.attr.listPreferredItemPaddingStart)!!.run {
-            resources.getDimensionPixelSize(resourceId)
-        }.let {
+        context.getListPreferredItemPaddingStart().let {
             containerLeftPaddingNoIcon = it
             containerLeftPaddingWithIcon = it - 4
         }
@@ -283,7 +282,7 @@ class CardItemView @JvmOverloads constructor(
 
     private fun ensureInflatedIconView(){
         if (iconImageView == null) {
-            val iconFrame = (findViewById<ViewStub>(R.id.viewstub_icon_frame).inflate() as FrameLayout)
+            val iconFrame = findViewById<ViewStub>(R.id.viewstub_icon_frame).asInflated<FrameLayout>()
             titleTextView.updateLayoutParams<ConstraintLayout.LayoutParams> {
                 startToEnd = iconFrame.id
             }
@@ -297,7 +296,7 @@ class CardItemView @JvmOverloads constructor(
 
     private fun ensureInflatedEndView(){
         if (endImageView == null) {
-            endImageView = (findViewById<ViewStub>(R.id.viewstub_end_view).inflate() as ImageView)
+            endImageView = findViewById<ViewStub>(R.id.viewstub_end_view).asInflated<ImageView>()
             titleTextView.updateLayoutParams<ConstraintLayout.LayoutParams> {
                 endToStart = endImageView!!.id
             }

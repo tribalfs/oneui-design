@@ -6,8 +6,6 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.text.format.DateFormat
 import android.view.ContextThemeWrapper
-import android.view.LayoutInflater
-import android.view.View
 import android.view.View.inflate
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -51,7 +49,9 @@ class StartEndTimePickerDialog(
     private var timePicker: SeslTimePicker? = null
     private var timePickerDialog: ViewGroup? = null
 
+    /** Listener for the times picked in [StartEndTimePickerDialog]. */
     fun interface TimePickerChangeListener {
+        /** Called with the picked [startTime] and [endTime], in minutes from midnight (0-1439). */
         fun onTimeSet(startTime: Int, endTime: Int)
     }
 
@@ -81,9 +81,7 @@ class StartEndTimePickerDialog(
                 }
 
             },
-            timeFormatter = {
-                timeFormatter(it)
-            }
+            timeFormatter = { timeFormatter(it) }
         )
         tabLayout!!.select(0)
     }

@@ -15,13 +15,13 @@ import dev.rikka.tools.refine.Refine
  * or all are set to null, the pop-over mode will be disabled.
  *
  * @param widths Optional. The widths of the pop-over window for each orientation.
- *               Index 0 is for portrait, index 1 is for landscape.
+ *               Index 0 is for landscape, index 1 is for portrait.
  * @param heights Optional. The heights of the pop-over window for each orientation.
- *                Index 0 is for portrait, index 1 is for landscape.
+ *                Index 0 is for landscape, index 1 is for portrait.
  * @param anchorsMarginsDp Optional. The margins of the anchor view in dp for each orientation.
- *                        Index 0 is for portrait, index 1 is for landscape.
+ *                        Index 0 is for landscape, index 1 is for portrait.
  * @param anchorPositions Optional. The anchor positions for each orientation.
- *                        Index 0 is for portrait, index 1 is for landscape.
+ *                        Index 0 is for landscape, index 1 is for portrait.
  *
  * @return The current [ActivityOptions] object, allowing for method chaining.
  */

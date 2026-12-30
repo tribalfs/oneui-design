@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="@dimen/oui_des_pillar_tab_height"
+    android:background="@drawable/oui_des_pillar_tab_background"
+    android:duplicateParentState="true"
+    android:focusable="true">
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:duplicateParentState="true"
+        android:gravity="center"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:id="@android:id/icon"
+            android:layout_width="@dimen/oui_des_pillar_tab_icon_size"
+            android:layout_height="@dimen/oui_des_pillar_tab_icon_size"
+            android:contentDescription="@null"
+            android:duplicateParentState="true"
+            android:minWidth="@dimen/oui_des_pillar_tab_icon_size"
+            android:minHeight="@dimen/oui_des_pillar_tab_icon_size"
+            android:scaleType="fitCenter"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@android:id/text1"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:duplicateParentState="true"
+            android:ellipsize="end"
+            android:singleLine="true"
+            android:textColor="@color/oui_des_pillar_tab_icon_tint_selector"
+            android:textSize="14sp"
+            android:visibility="gone" />
+    </LinearLayout>
+
+</FrameLayout>

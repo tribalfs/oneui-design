@@ -52,19 +52,21 @@
                 app:layout_constrainedWidth="true"
                 app:layout_constraintVertical_chainStyle="packed"
                 tools:text="Title"
-                android:gravity="center_vertical|start"/>
+                android:gravity="center_vertical|start"
+                tools:ignore="PrivateResource" />
 
             <ViewStub
                 android:id="@+id/viewstub_badge_frame"
                 android:inflatedId="@+id/badge_frame"
                 android:layout="@layout/oui_des_widget_item_badge"
-                android:layout_width="10dp"
-                android:layout_height="10dp"
+                android:layout_width="@dimen/sesl_preference_dot_frame_size"
+                android:layout_height="@dimen/sesl_preference_dot_frame_size"
                 app:layout_constraintStart_toEndOf="@id/cardview_title"
                 app:layout_constraintTop_toTopOf="@id/cardview_title"
                 app:contentDescription="New notification"
                 android:gravity="center"
-                android:orientation="vertical"/>
+                android:orientation="vertical"
+                tools:ignore="PrivateResource" />
 
             <TextView android:id="@+id/cardview_summary"
                 android:textAppearance="?android:attr/textAppearanceSmall"
@@ -79,8 +81,11 @@
                 app:layout_constraintEnd_toStartOf="@id/viewstub_end_view"
                 app:layout_constraintHorizontal_bias="0.0"
                 app:layout_constrainedWidth="true"
+                android:paddingTop="@dimen/sesl_preference_summary_padding_top"
+                android:maxLines="10"
                 android:layout_marginEnd="@dimen/sesl_preference_dot_frame_size"
-                android:visibility="gone" />
+                android:visibility="gone"
+                tools:ignore="PrivateResource" />
 
             <Space
                 android:id="@+id/bottom_spacer"

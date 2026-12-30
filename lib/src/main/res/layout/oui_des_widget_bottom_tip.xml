@@ -18,13 +18,13 @@
         android:layout_height="wrap_content"
         android:layout_gravity="start"
         tools:text="Tip Title"
-        android:textAppearance="@style/RobotoRegular"
-        android:textSize="@dimen/sesl_text_size_medium" />
+        android:textAppearance="@style/RobotoMedium"
+        android:textSize="15sp" />
 
     <TextView
         android:id="@+id/tv_tip_content"
         style="@style/OneUI.BottomToolTipTextStyle"
-        android:layout_marginTop="@dimen/sesl_list_subheader_padding_top"
+        android:layout_marginTop="6dp"
         android:focusable="true"
         tools:text="This is a sample tip message."
         android:textSize="@dimen/sesl_description_text_size" />
@@ -39,6 +39,6 @@
         android:paddingTop="3dp"
         android:paddingBottom="3dp"
         android:textAppearance="@style/RobotoMedium"
-        android:textColor="?colorPrimaryDark"
+        android:textColor="@color/basic_token_sys_primary_high"
         android:textSize="@dimen/sesl_description_text_size" />
 </merge>

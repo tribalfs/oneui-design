@@ -4,11 +4,12 @@
     xmlns:tools="http://schemas.android.com/tools"
     tools:viewBindingIgnore="true"
     android:id="@+id/badge_frame"
-    android:layout_width="10dp"
-    android:layout_height="10dp"
+    android:layout_width="@dimen/sesl_preference_dot_frame_size"
+    android:layout_height="@dimen/sesl_preference_dot_frame_size"
     android:contentDescription="@string/mtrl_badge_numberless_content_description"
     android:gravity="center"
-    android:orientation="vertical">
+    android:orientation="vertical"
+    tools:ignore="PrivateResource">
 
     <View
         android:layout_width="6dp"

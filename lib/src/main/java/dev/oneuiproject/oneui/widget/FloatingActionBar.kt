@@ -19,7 +19,10 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.withStyledAttributes
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.doOnLayout
+import androidx.lifecycle.findViewTreeLifecycleOwner
 import dev.oneuiproject.oneui.design.R
+import dev.oneuiproject.oneui.layout.ToolbarLayout
+import dev.oneuiproject.oneui.layout.ToolbarLayout.OnAppBarOffsetChangedListener
 import dev.oneuiproject.oneui.layout.internal.util.ToolbarLayoutUtils.InternalLayoutInfo
 import dev.oneuiproject.oneui.layout.internal.util.ToolbarLayoutUtils.getLayoutLocationInfo
 import dev.oneuiproject.oneui.utils.internal.CachedInterpolatorFactory
@@ -63,6 +66,7 @@ class FloatingActionBar @JvmOverloads constructor(
      * Interface definition for a callback to be invoked when a button is selected.
      */
     fun interface OnButtonSelectedListener {
+        /** Called when the button at [index] (0 or 1) becomes selected. */
         fun onButtonSelected(@IntRange(from = 0, to = 1) index: Int)
     }
 
@@ -77,11 +81,16 @@ class FloatingActionBar @JvmOverloads constructor(
 
     private var buttonIcons: Array<Drawable?> = arrayOfNulls(2)
     private var onButtonSelectedListener: OnButtonSelectedListener? = null
-    private val bottomOffsetListener: (Float) -> Unit by lazy(LazyThreadSafetyMode.NONE) {
-        { translationY = -it }
+
+    private val bottomOffsetListener: OnAppBarOffsetChangedListener by lazy(LazyThreadSafetyMode.NONE) {
+        ToolbarLayout.OnAppBarOffsetChangedListener { abl, verticalOffset, offsetRatio ->
+            translationY = -(verticalOffset + abl.totalScrollRange).toFloat()
+        }
     }
+
     private var layoutLocationInfo: InternalLayoutInfo? = null
 
+    /** The index (0 or 1) of the selected button. */
     var selectedIndex: Int = 0
         private set
 
@@ -158,6 +167,7 @@ class FloatingActionBar @JvmOverloads constructor(
         }
     }
 
+    /** Selects the button at [index] (0 or 1), animating the selection and notifying the listener. */
     fun setSelectedButton(index: Int) {
         if (selectedIndex == index) return
 
@@ -336,9 +346,9 @@ class FloatingActionBar @JvmOverloads constructor(
         layoutLocationInfo = layoutLocationInfo ?: getLayoutLocationInfo()
         layoutLocationInfo?.takeIf { it.isInsideTBLMainContainer }?.tblParent?.apply {
             if (register) {
-                addOnBottomOffsetChangedListener(bottomOffsetListener)
+                addOnAppBarOffsetChangedListener(findViewTreeLifecycleOwner(), bottomOffsetListener)
             } else {
-                removeOnBottomOffsetChangedListener(bottomOffsetListener)
+                removeOnAppBarOffsetChangedListener(bottomOffsetListener)
                 layoutLocationInfo = null
             }
         } ?: run { layoutLocationInfo = null }

@@ -1,0 +1,344 @@
+package dev.oneuiproject.oneui.widget
+
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.res.Configuration
+import android.content.res.Resources
+import android.os.Parcelable
+import android.util.SparseArray
+import android.view.ContextThemeWrapper
+import android.view.LayoutInflater
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.runner.AndroidJUnit4
+import dev.oneuiproject.oneui.design.R
+import dev.oneuiproject.oneui.design.test.R as TestR
+import dev.oneuiproject.oneui.ktx.getTabView
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class BottomTabLayoutTest {
+    private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
+    private fun main(block: () -> Unit) = instrumentation.runOnMainSync(block)
+
+    @Test
+    fun testDefaultMaxVisibleTabs() = main {
+        val context = instrumentation.targetContext
+        val bottomTabLayout = BottomTabLayout(context, null)
+        assertEquals(4, bottomTabLayout.maxVisibleTabs)
+    }
+
+    @Test
+    fun testMaxVisibleTabsClamping() = main {
+        val context = instrumentation.targetContext
+        val bottomTabLayout = BottomTabLayout(context, null)
+
+        bottomTabLayout.maxVisibleTabs = 2
+        assertEquals(3, bottomTabLayout.maxVisibleTabs)
+
+        bottomTabLayout.maxVisibleTabs = 6
+        assertEquals(5, bottomTabLayout.maxVisibleTabs)
+
+        bottomTabLayout.maxVisibleTabs = 3
+        assertEquals(3, bottomTabLayout.maxVisibleTabs)
+
+        bottomTabLayout.maxVisibleTabs = 5
+        assertEquals(5, bottomTabLayout.maxVisibleTabs)
+    }
+
+    @Test
+    fun testPopulateItemsWith3MaxVisibleTabs() = main {
+        val context = instrumentation.targetContext
+        val bottomTabLayout = BottomTabLayout(context, null)
+        bottomTabLayout.maxVisibleTabs = 3
+
+        for (i in 1..5) {
+            bottomTabLayout.bottomTabLayoutMenu.add(0, i, 0, "Item $i")
+        }
+
+        // 5 menu items with maxVisibleTabs = 3 -> 2 direct tabs + 1 overflow "More" tab = 3 tabs
+        assertEquals(3, bottomTabLayout.tabCount)
+        assertNotNull(bottomTabLayout.findTab(R.id.bottom_tab_menu_show_grid_dialog))
+        assertNotNull(bottomTabLayout.findTab(1))
+        assertNotNull(bottomTabLayout.findTab(2))
+        assertNull(bottomTabLayout.findTab(3))
+    }
+
+    @Test
+    fun testPopulateItemsWith4MaxVisibleTabs() = main {
+        val context = instrumentation.targetContext
+        val bottomTabLayout = BottomTabLayout(context, null)
+        bottomTabLayout.maxVisibleTabs = 4
+
+        for (i in 1..5) {
+            bottomTabLayout.bottomTabLayoutMenu.add(0, i, 0, "Item $i")
+        }
+
+        // 5 menu items with maxVisibleTabs = 4 -> 3 direct tabs + 1 overflow "More" tab = 4 tabs
+        assertEquals(4, bottomTabLayout.tabCount)
+        assertNotNull(bottomTabLayout.findTab(R.id.bottom_tab_menu_show_grid_dialog))
+        assertNotNull(bottomTabLayout.findTab(1))
+        assertNotNull(bottomTabLayout.findTab(2))
+        assertNotNull(bottomTabLayout.findTab(3))
+        assertNull(bottomTabLayout.findTab(4))
+    }
+
+    @Test
+    fun testPopulateItemsWith5MaxVisibleTabs() = main {
+        val context = instrumentation.targetContext
+        val bottomTabLayout = BottomTabLayout(context, null)
+        bottomTabLayout.maxVisibleTabs = 5
+
+        for (i in 1..5) {
+            bottomTabLayout.bottomTabLayoutMenu.add(0, i, 0, "Item $i")
+        }
+
+        // 5 menu items with maxVisibleTabs = 5 -> all 5 direct tabs, no overflow tab
+        assertEquals(5, bottomTabLayout.tabCount)
+        assertNull(bottomTabLayout.findTab(R.id.bottom_tab_menu_show_grid_dialog))
+        assertNotNull(bottomTabLayout.findTab(1))
+        assertNotNull(bottomTabLayout.findTab(2))
+        assertNotNull(bottomTabLayout.findTab(3))
+        assertNotNull(bottomTabLayout.findTab(4))
+        assertNotNull(bottomTabLayout.findTab(5))
+    }
+
+    @Test
+    fun testPopulateItemsWith5MaxVisibleTabsAnd6Items() = main {
+        val context = instrumentation.targetContext
+        val bottomTabLayout = BottomTabLayout(context, null)
+        bottomTabLayout.maxVisibleTabs = 5
+
+        for (i in 1..6) {
+            bottomTabLayout.bottomTabLayoutMenu.add(0, i, 0, "Item $i")
+        }
+
+        // 6 menu items with maxVisibleTabs = 5 -> 4 direct tabs + 1 overflow "More" tab = 5 tabs
+        assertEquals(5, bottomTabLayout.tabCount)
+        assertNotNull(bottomTabLayout.findTab(R.id.bottom_tab_menu_show_grid_dialog))
+        assertNotNull(bottomTabLayout.findTab(1))
+        assertNotNull(bottomTabLayout.findTab(2))
+        assertNotNull(bottomTabLayout.findTab(3))
+        assertNotNull(bottomTabLayout.findTab(4))
+        assertNull(bottomTabLayout.findTab(5))
+    }
+
+    @Test
+    fun testNoOverflowWhenItemCountBelowMaxVisibleTabs() = main {
+        val context = instrumentation.targetContext
+        val bottomTabLayout = BottomTabLayout(context, null)
+
+        for (i in 1..3) {
+            bottomTabLayout.bottomTabLayoutMenu.add(0, i, 0, "Item $i")
+        }
+
+        // 3 menu items with default maxVisibleTabs = 4 -> all 3 direct tabs, no overflow tab
+        assertEquals(3, bottomTabLayout.tabCount)
+        assertNull(bottomTabLayout.findTab(R.id.bottom_tab_menu_show_grid_dialog))
+    }
+
+    @Test
+    fun testNoOverflowWhenItemCountEqualDefaultMaxVisibleTabs() = main {
+        val context = instrumentation.targetContext
+        val bottomTabLayout = BottomTabLayout(context, null)
+
+        for (i in 1..4) {
+            bottomTabLayout.bottomTabLayoutMenu.add(0, i, 0, "Item $i")
+        }
+
+        // 4 menu items with default maxVisibleTabs = 4 -> all 4 direct tabs, no overflow tab
+        assertEquals(4, bottomTabLayout.tabCount)
+        assertNull(bottomTabLayout.findTab(R.id.bottom_tab_menu_show_grid_dialog))
+    }
+
+    @Test
+    fun testHiddenItemsDoNotCountTowardsOverflow() = main {
+        val context = instrumentation.targetContext
+        val bottomTabLayout = BottomTabLayout(context, null)
+
+        for (i in 1..6) {
+            bottomTabLayout.bottomTabLayoutMenu.add(0, i, 0, "Item $i")
+        }
+        bottomTabLayout.bottomTabLayoutMenu.findItem(5).isVisible = false
+        bottomTabLayout.bottomTabLayoutMenu.findItem(6).isVisible = false
+
+        // 6 items but only 4 visible with default max = 4 -> all 4 direct tabs, no overflow tab
+        assertEquals(4, bottomTabLayout.tabCount)
+        assertNull(bottomTabLayout.findTab(R.id.bottom_tab_menu_show_grid_dialog))
+        assertNotNull(bottomTabLayout.findTab(4))
+    }
+
+    @Test
+    fun testOverflowRemovedWhenItemCountDropsToMaxVisibleTabs() = main {
+        val context = instrumentation.targetContext
+        val bottomTabLayout = BottomTabLayout(context, null)
+
+        for (i in 1..5) {
+            bottomTabLayout.bottomTabLayoutMenu.add(0, i, 0, "Item $i")
+        }
+
+        // 5 items with default max = 4 -> overflow present
+        assertEquals(4, bottomTabLayout.tabCount)
+        assertNotNull(bottomTabLayout.findTab(R.id.bottom_tab_menu_show_grid_dialog))
+
+        bottomTabLayout.bottomTabLayoutMenu.removeItem(5)
+
+        // 4 items == maxVisibleTabs -> overflow tab disappears, all items direct
+        assertEquals(4, bottomTabLayout.tabCount)
+        assertNull(bottomTabLayout.findTab(R.id.bottom_tab_menu_show_grid_dialog))
+    }
+
+    @Test
+    fun testDynamicChangeOfMaxVisibleTabsRepopulates() = main {
+        val context = instrumentation.targetContext
+        val bottomTabLayout = BottomTabLayout(context, null)
+
+        for (i in 1..5) {
+            bottomTabLayout.bottomTabLayoutMenu.add(0, i, 0, "Item $i")
+        }
+
+        assertEquals(4, bottomTabLayout.tabCount) // default max 4
+
+        bottomTabLayout.maxVisibleTabs = 5
+        assertEquals(5, bottomTabLayout.tabCount) // 5 direct tabs
+
+        bottomTabLayout.maxVisibleTabs = 3
+        assertEquals(3, bottomTabLayout.tabCount) // 2 direct + 1 overflow
+    }
+
+    @Test
+    fun testChangeMaxVisibleTabsFrom3To4ClearsRecycledTouchListener() = main {
+        val context = instrumentation.targetContext
+        val bottomTabLayout = BottomTabLayout(context, null)
+        bottomTabLayout.maxVisibleTabs = 3
+
+        for (i in 1..5) {
+            bottomTabLayout.bottomTabLayoutMenu.add(0, i, 0, "Item $i")
+        }
+
+        // At maxVisibleTabs = 3: index 2 is the overflow "More" tab
+        assertEquals(3, bottomTabLayout.tabCount)
+        assertEquals(R.id.bottom_tab_menu_show_grid_dialog, bottomTabLayout.getTabAt(2)?.id)
+
+        // Change maxVisibleTabs from 3 to 4
+        bottomTabLayout.maxVisibleTabs = 4
+
+        // At maxVisibleTabs = 4: index 2 is Item 3 (not More tab)
+        assertEquals(4, bottomTabLayout.tabCount)
+        assertEquals(3, bottomTabLayout.getTabAt(2)?.id)
+
+        var clickedItemId = -1
+        bottomTabLayout.setOnMenuItemClickListener { menuItem ->
+            clickedItemId = menuItem.itemId
+            true
+        }
+
+        val tabView2 = bottomTabLayout.getTabView(2)
+        assertNotNull(tabView2)
+        tabView2?.performClick()
+
+        // Tab at index 2 should now correctly select Item 3 (id = 3) instead of opening the "More" dialog
+        assertEquals(3, clickedItemId)
+    }
+
+    @Test
+    fun testResourceMaxVisibleTabsFollowsConfigurationChange() = main {
+        val context = widthContext(NARROW_WIDTH_DP)
+        val bottomTabLayout = inflateResourceBacked(context)
+
+        // values/ -> 3: 2 direct tabs + 1 overflow "More" tab
+        assertEquals(3, bottomTabLayout.maxVisibleTabs)
+        assertEquals(3, bottomTabLayout.tabCount)
+
+        bottomTabLayout.changeWidth(context, WIDE_WIDTH_DP)
+
+        // values-w900dp/ -> 5: all 5 direct tabs, no overflow tab
+        assertEquals(5, bottomTabLayout.maxVisibleTabs)
+        assertEquals(5, bottomTabLayout.tabCount)
+        assertNull(bottomTabLayout.findTab(R.id.bottom_tab_menu_show_grid_dialog))
+    }
+
+    @Test
+    fun testMaxVisibleTabsSetInCodeIgnoresConfigurationChange() = main {
+        val context = widthContext(NARROW_WIDTH_DP)
+        val bottomTabLayout = inflateResourceBacked(context)
+        bottomTabLayout.maxVisibleTabs = 4
+
+        bottomTabLayout.changeWidth(context, WIDE_WIDTH_DP)
+
+        assertEquals(4, bottomTabLayout.maxVisibleTabs)
+        assertEquals(4, bottomTabLayout.tabCount)
+    }
+
+    @Test
+    fun testResourceMaxVisibleTabsNotOverriddenByRestoredState() = main {
+        val narrow = inflateResourceBacked(widthContext(NARROW_WIDTH_DP))
+        assertEquals(3, narrow.maxVisibleTabs)
+        val savedState = SparseArray<Parcelable>().also { narrow.saveHierarchyState(it) }
+
+        // Recreated in a wider configuration
+        val wide = inflateResourceBacked(widthContext(WIDE_WIDTH_DP))
+        wide.restoreHierarchyState(savedState)
+
+        assertEquals(5, wide.maxVisibleTabs)
+        assertEquals(5, wide.tabCount)
+    }
+
+    @Test
+    fun testMaxVisibleTabsSetInCodeSurvivesRestoreAndConfigurationChange() = main {
+        val narrow = inflateResourceBacked(widthContext(NARROW_WIDTH_DP))
+        narrow.maxVisibleTabs = 4
+        val savedState = SparseArray<Parcelable>().also { narrow.saveHierarchyState(it) }
+
+        val wideContext = widthContext(WIDE_WIDTH_DP)
+        val wide = inflateResourceBacked(wideContext)
+        wide.restoreHierarchyState(savedState)
+        assertEquals(4, wide.maxVisibleTabs)
+        assertEquals(4, wide.tabCount)
+
+        wide.changeWidth(wideContext, NARROW_WIDTH_DP)
+        assertEquals(4, wide.maxVisibleTabs)
+        assertEquals(4, wide.tabCount)
+    }
+
+    /** Context whose resources can be swapped to simulate a handled configuration change. */
+    private class ConfigurableResourcesContext(base: Context) : ContextWrapper(base) {
+        var res: Resources = base.resources
+        override fun getResources(): Resources = res
+    }
+
+    private fun widthConfig(widthDp: Int) =
+        Configuration(instrumentation.targetContext.resources.configuration).apply {
+            screenWidthDp = widthDp
+        }
+
+    private fun widthContext(widthDp: Int) = ConfigurableResourcesContext(
+        ContextThemeWrapper(
+            instrumentation.targetContext.createConfigurationContext(widthConfig(widthDp)),
+            R.style.OneUITheme
+        )
+    )
+
+    private fun inflateResourceBacked(context: ConfigurableResourcesContext): BottomTabLayout =
+        (LayoutInflater.from(instrumentation.targetContext).cloneInContext(context)
+            .inflate(TestR.layout.test_bottom_tab_resource_max_visible_tabs, null) as BottomTabLayout)
+            .apply {
+                for (i in 1..5) {
+                    bottomTabLayoutMenu.add(0, i, 0, "Item $i")
+                }
+            }
+
+    private fun BottomTabLayout.changeWidth(context: ConfigurableResourcesContext, widthDp: Int) {
+        val config = widthConfig(widthDp)
+        context.res = instrumentation.targetContext.createConfigurationContext(config).resources
+        dispatchConfigurationChanged(config)
+    }
+
+    private companion object {
+        const val NARROW_WIDTH_DP = 360
+        const val WIDE_WIDTH_DP = 1000
+    }
+}

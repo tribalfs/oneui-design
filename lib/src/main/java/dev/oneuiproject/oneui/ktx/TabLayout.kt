@@ -94,6 +94,7 @@ inline fun <T: TabLayout>T.addTab(
         text = tabTitle
         icon = tabIcon
         customTabViewRes?.let { setCustomView(LayoutInflater.from(context).inflate(it, view, false)) }
+        view.setOnTouchListener(null)
         addTab(this)
     }
 }
@@ -151,6 +152,13 @@ fun <T: TabLayout>T.addCustomTab(
     val newTab = newTab().apply {
         text = tabTitle
         icon = tabIcon
+        setBackgroundResource(
+            if (context.isLightMode())  {
+                com.google.android.material.R.drawable.sesl_tablayout_maintab_background_light
+            } else {
+                com.google.android.material.R.drawable.sesl_tablayout_maintab_background_dark
+            }
+        )
         addTab(this)
         view.setOnTouchListener { v, event ->
             val selectedTabPos = selectedTabPosition

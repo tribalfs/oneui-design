@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.appcompat.widget.AppCompatEditText xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="0dp"
+    android:layout_height="wrap_content"
+    android:background="@null"
+    android:padding="0dp"
+    android:minHeight="0dp"
+    android:textAlignment="viewStart"
+    android:gravity="center_vertical|start"
+    android:textAppearance="?attr/textAppearanceListItem"
+    android:inputType="text"
+    android:imeOptions="actionDone"
+    tools:viewBindingIgnore="true" />

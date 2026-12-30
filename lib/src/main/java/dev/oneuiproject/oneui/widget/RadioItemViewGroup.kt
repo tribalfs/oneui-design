@@ -4,12 +4,10 @@ package dev.oneuiproject.oneui.widget
 
 import android.content.Context
 import android.content.res.TypedArray
-import android.graphics.Rect
 import android.os.Build
 import android.text.TextUtils
 import android.util.AttributeSet
 import android.util.Log
-import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityNodeInfo
@@ -413,6 +411,10 @@ class RadioItemViewGroup @JvmOverloads constructor(
             return count
         }
 
+    /**
+     * Returns the index of [child] among the visible [RadioItemView]s of this group,
+     * or -1 if it is not a [RadioItemView] of this group.
+     */
     fun getIndexWithinVisibleButtons(child: View?): Int {
         if (child !is RadioItemView) {
             return -1

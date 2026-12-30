@@ -107,6 +107,7 @@ class BottomTipView @JvmOverloads constructor(
         tipContentView.text = summaryText
     }
 
+    /** Sets the summary text of the tip view from a string resource. */
     fun setSummary(@StringRes summaryStringRes: Int){
         setSummary(context.getString(summaryStringRes))
     }

@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    tools:parentTag="LinearLayout"
+    tools:viewBindingIgnore="true">
+
+    <FrameLayout
+        android:id="@+id/inputcard_container"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="?attr/listChoiceBackgroundIndicator"
+        android:clickable="true"
+        android:focusable="true">
+
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:id="@+id/main_content"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingStart="?android:attr/listPreferredItemPaddingStart"
+            android:paddingEnd="?android:attr/listPreferredItemPaddingEnd"
+            android:gravity="center_vertical|start"
+            android:minHeight="?attr/listPreferredItemHeightSmall">
+
+            <ViewStub
+                android:id="@+id/viewstub_icon_frame"
+                android:inflatedId="@+id/inputcard_icon_frame"
+                android:layout="@layout/oui_des_widget_card_item_icon"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintBottom_toBottomOf="parent" />
+
+            <!-- Shown only when there is an input. -->
+            <TextView
+                android:id="@+id/inputcard_title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="5"
+                android:layout_marginTop="@dimen/oui_des_widget_item_vertical_padding"
+                android:textAlignment="viewStart"
+                android:layout_marginEnd="@dimen/sesl_preference_dot_frame_size"
+                android:textAppearance="?android:attr/textAppearanceSmall"
+                android:textSize="13sp"
+                app:layout_constraintBottom_toTopOf="@+id/inputcard_input"
+                app:layout_constraintEnd_toStartOf="@+id/viewstub_end_view"
+                app:layout_constraintHorizontal_bias="0.0"
+                app:layout_constraintStart_toEndOf="@id/viewstub_icon_frame"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constrainedWidth="true"
+                app:layout_constraintVertical_chainStyle="packed"
+                android:gravity="start"
+                android:visibility="gone"
+                tools:visibility="visible"
+                tools:text="Title"
+                tools:ignore="PrivateResource" />
+
+            <TextView
+                android:id="@+id/inputcard_input"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="5"
+                android:textAlignment="viewStart"
+                android:layout_marginEnd="@dimen/sesl_preference_dot_frame_size"
+                android:textAppearance="?attr/textAppearanceListItem"
+                app:layout_goneMarginTop="@dimen/oui_des_widget_item_vertical_padding"
+                app:layout_constraintBottom_toTopOf="@+id/bottom_spacer"
+                app:layout_constraintEnd_toStartOf="@+id/viewstub_end_view"
+                app:layout_constraintHorizontal_bias="0.0"
+                app:layout_constraintStart_toEndOf="@id/viewstub_icon_frame"
+                app:layout_constraintTop_toBottomOf="@+id/inputcard_title"
+                app:layout_constrainedWidth="true"
+                android:gravity="center_vertical|start"
+                tools:text="Input"
+                tools:ignore="PrivateResource" />
+
+            <ViewStub
+                android:id="@+id/viewstub_badge_frame"
+                android:inflatedId="@+id/badge_frame"
+                android:layout="@layout/oui_des_widget_item_badge"
+                android:layout_width="@dimen/sesl_preference_dot_frame_size"
+                android:layout_height="@dimen/sesl_preference_dot_frame_size"
+                app:layout_constraintStart_toEndOf="@id/inputcard_input"
+                app:layout_constraintTop_toTopOf="@id/inputcard_input"
+                app:contentDescription="New notification"
+                android:gravity="center"
+                android:orientation="vertical"
+                tools:ignore="PrivateResource" />
+
+            <Space
+                android:id="@+id/bottom_spacer"
+                android:layout_width="0dp"
+                android:layout_height="@dimen/oui_des_widget_item_vertical_padding"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintTop_toBottomOf="@+id/inputcard_input"
+                app:layout_constraintStart_toStartOf="parent"/>
+
+            <ViewStub
+                android:id="@+id/viewstub_end_view"
+                android:inflatedId="@+id/end_view"
+                android:layout="@layout/oui_des_widget_card_item_end_image"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintTop_toTopOf="parent"/>
+
+        </androidx.constraintlayout.widget.ConstraintLayout>
+
+    </FrameLayout>
+
+</merge>

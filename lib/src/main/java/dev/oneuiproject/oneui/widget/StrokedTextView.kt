@@ -6,9 +6,20 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.util.AttributeSet
 import android.widget.TextView
+import androidx.annotation.ColorInt
 import androidx.core.content.withStyledAttributes
 import dev.oneuiproject.oneui.design.R
 
+/**
+ * A [TextView] that can draw an outline (stroke) around its glyph shapes.
+ *
+ * The text is first drawn as a stroked outline in [strokeColor], then drawn
+ * again filled with the normal text colors, producing text with a contrasting
+ * border. Useful for text overlaid on images or wallpapers.
+ *
+ * Configurable via the `textViewStroke`, `textViewStrokeWidth` and
+ * `textViewStrokeColor` XML attributes.
+ */
 class StrokedTextView @JvmOverloads constructor(
     context: Context,
     attributeSet: AttributeSet? = null
@@ -47,7 +58,7 @@ class StrokedTextView @JvmOverloads constructor(
             val textColors = getTextColors()
             paint.apply {
                 style = Paint.Style.STROKE
-                strokeWidth = strokeWidth
+                strokeWidth = this@StrokedTextView.strokeWidth
             }
             setTextColor(strokeColor)
             super.onDraw(canvas)
@@ -69,14 +80,17 @@ class StrokedTextView @JvmOverloads constructor(
         )
     }
 
+    /** Enables or disables the text outline. */
     fun setStroke(enable: Boolean) {
         this.stroke = enable
     }
 
-    fun setStrokeColor(color: Int) {
+    /** Sets the outline color. Call [setStroke] to enable it. */
+    fun setStrokeColor(@ColorInt color: Int) {
         this.strokeColor = color
     }
 
+    /** Sets the outline width in pixels. Call [setStroke] to enable it. */
     fun setStrokeWidth(width: Int) {
         this.strokeWidth = width.toFloat()
     }

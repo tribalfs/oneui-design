@@ -53,7 +53,9 @@ open class RoundedNestedScrollView @JvmOverloads constructor(
     override fun dispatchDraw(canvas: Canvas) {
         if (fillHorizontalPadding) {
             if (paddingStart > 0 || paddingEnd > 0) {
-                edgeInsets = Insets.of(paddingStart, edgeInsets.top, paddingEnd, edgeInsets.bottom)
+                if (edgeInsets.left != paddingStart || edgeInsets.right != paddingEnd) {
+                    edgeInsets = Insets.of(paddingStart, edgeInsets.top, paddingEnd, edgeInsets.bottom)
+                }
             }
         }
         if (drawOverEdge) {

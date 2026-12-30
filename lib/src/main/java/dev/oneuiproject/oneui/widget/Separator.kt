@@ -1,6 +1,8 @@
 package dev.oneuiproject.oneui.widget
 
+import android.annotation.SuppressLint
 import android.content.Context
+import android.content.res.Configuration
 import android.util.AttributeSet
 import android.view.View.MeasureSpec.makeMeasureSpec
 import android.widget.TextView
@@ -28,7 +30,8 @@ class Separator @JvmOverloads constructor(
     defStyleRes: Int = appcompatR.style.Widget_AppCompat_Light_TextView_ListSeparator
 ) : TextView(context, attrs, defStyleAttr, defStyleRes) {
 
-    private val minHeight =
+    @SuppressLint("PrivateResource")
+    private var minHeight =
         resources.getDimensionPixelSize(appcompatR.dimen.sesl_list_subheader_min_height)
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
@@ -39,6 +42,12 @@ class Separator @JvmOverloads constructor(
             } else
                 makeMeasureSpec(minHeight, MeasureSpec.EXACTLY)
         )
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration?) {
+        super.onConfigurationChanged(newConfig)
+        @SuppressLint("PrivateResource")
+        minHeight = resources.getDimensionPixelSize(appcompatR.dimen.sesl_list_subheader_min_height)
     }
 
     override fun canScrollVertically(direction: Int) = false

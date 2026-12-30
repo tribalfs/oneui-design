@@ -2,7 +2,6 @@ package dev.oneuiproject.oneui.widget
 
 import android.content.Context
 import android.util.AttributeSet
-import android.util.Log
 import android.view.View
 import android.view.animation.AnimationUtils
 import android.widget.LinearLayout
@@ -11,10 +10,12 @@ import androidx.core.content.withStyledAttributes
 import androidx.core.view.doOnLayout
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
+import androidx.lifecycle.findViewTreeLifecycleOwner
 import dev.oneuiproject.oneui.ktx.setListener
 import dev.oneuiproject.oneui.layout.internal.util.ToolbarLayoutUtils.InternalLayoutInfo
 import dev.oneuiproject.oneui.layout.internal.util.ToolbarLayoutUtils.getLayoutLocationInfo
 import dev.oneuiproject.oneui.design.R
+import dev.oneuiproject.oneui.layout.ToolbarLayout.OnBottomOcclusionChangedListener
 
 /**
  * A custom [LinearLayout] designed to provide a floating container, typically positioned at the
@@ -22,6 +23,8 @@ import dev.oneuiproject.oneui.design.R
  *
  * This layout allows constraining the width of its children via the `maxChildWidth` attribute,
  * which is particularly useful for maintaining readability and consistent UI on wide screens or
+ *
+ * **Important** : Don't confuse this with sesl-material [FloatingBottomLayout][com.google.android.material.oneui.floatingactioncontainer.FloatingBottomLayout]
  */
 class BottomFloatingLayout @JvmOverloads constructor(
     context: Context,
@@ -48,8 +51,20 @@ class BottomFloatingLayout @JvmOverloads constructor(
 
         fitsSystemWindows = false
     }
-    private val bottomOffsetListener: (Float) -> Unit by lazy(LazyThreadSafetyMode.NONE) {
-        { translationY = -it }
+    /** Upward shift that keeps this layout above the visible bottom edge of the main container. */
+    private var floatingOffset = 0f
+
+    private val bottomOcclusionListener: OnBottomOcclusionChangedListener by lazy(LazyThreadSafetyMode.NONE) {
+        OnBottomOcclusionChangedListener { occlusion, _, ablCurrentHeight ->
+            val tbl = layoutLocationInfo?.tblParent ?: return@OnBottomOcclusionChangedListener
+            // The main container sits below the visible part of the app bar and may be taller
+            // than the space left under it (a hideable app bar sizes it to the full height),
+            // so its bottom can extend past the coordinator's bottom edge.
+            val containerOverflow = (ablCurrentHeight + tbl.mainContainer.height -
+                    tbl.adpCoordinatorLayout.height).coerceAtLeast(0)
+            floatingOffset = -(containerOverflow + occlusion).toFloat()
+            translationY = floatingOffset
+        }
     }
 
     override fun measureChildWithMargins(
@@ -134,8 +149,8 @@ class BottomFloatingLayout @JvmOverloads constructor(
         }
     }
 
+    /** Hides this layout, sliding it down if [animate] is true. */
     fun hide(animate: Boolean) {
-        Log.d(TAG, "hide($animate), isVisible: $isVisible")
         isShowAnimating = false
         clearAnimation()
         if (isGone) return
@@ -146,11 +161,11 @@ class BottomFloatingLayout @JvmOverloads constructor(
         }
     }
 
+    /** Shows this layout, sliding it up if [animate] is true. */
     fun show(animate: Boolean) {
-        Log.d(TAG, "show($animate), isVisible: $isVisible")
         isShowAnimating = true
         clearAnimation()
-        translationY = 0f
+        translationY = floatingOffset
         if (isVisible) return
         isVisible = true
         if (animate) {
@@ -174,9 +189,9 @@ class BottomFloatingLayout @JvmOverloads constructor(
         layoutLocationInfo = layoutLocationInfo ?: getLayoutLocationInfo()
         layoutLocationInfo?.takeIf { it.isInsideTBLMainContainer }?.tblParent?.apply {
             if (register) {
-                addOnBottomOffsetChangedListener(bottomOffsetListener)
+                addOnBottomOcclusionChangedListener(findViewTreeLifecycleOwner(), bottomOcclusionListener)
             } else {
-                removeOnBottomOffsetChangedListener(bottomOffsetListener)
+                removeOnBottomOcclusionChangedListener(bottomOcclusionListener)
                 layoutLocationInfo = null
             }
         } ?: run { layoutLocationInfo = null }

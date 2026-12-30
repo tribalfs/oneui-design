@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_selected="true" android:color="@color/oui_des_pillar_tab_selected_icon_tint" />
+    <item android:color="@color/oui_des_pillar_tab_icon_tint" />
+</selector>

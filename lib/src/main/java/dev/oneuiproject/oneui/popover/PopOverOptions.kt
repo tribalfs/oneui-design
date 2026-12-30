@@ -3,7 +3,6 @@ package dev.oneuiproject.oneui.popover
 import android.content.Context
 import android.graphics.Point
 import android.view.View.LAYOUT_DIRECTION_RTL
-import dev.oneuiproject.oneui.utils.DeviceLayoutUtil.isTabletLayout
 
 /**
  * Represents the configuration options for a PopOver.
@@ -12,12 +11,12 @@ import dev.oneuiproject.oneui.utils.DeviceLayoutUtil.isTabletLayout
  * - [centerAnchored]: Returns options for a centered pop-over.
  * - [topCenterAnchored]: Returns options for a top-centered pop-over.
  * - [bottomCenterAnchored]: Returns options for a bottom-centered pop-over.
- * - [topLeftAnchored]: Returns options for a top-left anchored pop-over.
- * - [centerLeftAnchored]: Returns options for a center-left anchored pop-over.
- * - [bottomLeftAnchored]: Returns options for a bottom-left anchored pop-over.
- * - [topRightAnchored]: Returns options for a top-right anchored pop-over.
- * - [centerRightAnchored]: Returns options for a center-right anchored pop-over.
- * - [bottomRightAnchored]: Returns options for a bottom-right anchored pop-over.
+ * - [topStartAnchored]: Returns options for a top-left anchored pop-over.
+ * - [centerStartAnchored]: Returns options for a center-left anchored pop-over.
+ * - [bottomStartAnchored]: Returns options for a bottom-left anchored pop-over.
+ * - [topEndAnchored]: Returns options for a top-right anchored pop-over.
+ * - [centerEndAnchored]: Returns options for a center-right anchored pop-over.
+ * - [bottomEndAnchored]: Returns options for a bottom-right anchored pop-over.
  *
  * @property anchor The anchor points for the PopOver in landscape and portrait orientations.
  *                  The first value in the pair is for landscape, and the second is for portrait.
@@ -85,7 +84,7 @@ data class PopOverOptions @JvmOverloads constructor(
          * @param context The context to use for determining layout direction and device type.
          * @return A [PopOverOptions] object for top-left anchored pop-over activity.
          */
-        fun topLeftAnchored(context: Context) = PopOverOptions(
+        fun topStartAnchored(context: Context) = PopOverOptions(
             popOverSize = PopOverSize.defaultSize(context),
             anchorPositions = if (context.resources.configuration.layoutDirection == LAYOUT_DIRECTION_RTL) {
                 PopOverPositions(PopOverPosition.TOP_RIGHT, PopOverPosition.TOP_RIGHT)
@@ -103,7 +102,7 @@ data class PopOverOptions @JvmOverloads constructor(
          * @param context The context to use for determining layout direction and device type.
          * @return A [PopOverOptions] object for center-left anchored pop-over activity.
          */
-        fun centerLeftAnchored(context: Context) = PopOverOptions(
+        fun centerStartAnchored(context: Context) = PopOverOptions(
             popOverSize = PopOverSize.defaultSize(context),
             anchorPositions = if (context.resources.configuration.layoutDirection == LAYOUT_DIRECTION_RTL) {
                 PopOverPositions(PopOverPosition.CENTER_RIGHT, PopOverPosition.CENTER_RIGHT)
@@ -121,7 +120,7 @@ data class PopOverOptions @JvmOverloads constructor(
          * @param context The context to use for determining layout direction and device type.
          * @return A [PopOverOptions] object for bottom-left anchored pop-over activity.
          */
-        fun bottomLeftAnchored(context: Context) = PopOverOptions(
+        fun bottomStartAnchored(context: Context) = PopOverOptions(
             popOverSize = PopOverSize.defaultSize(context),
             anchorPositions = if (context.resources.configuration.layoutDirection == LAYOUT_DIRECTION_RTL) {
                 PopOverPositions(PopOverPosition.BOTTOM_RIGHT, PopOverPosition.BOTTOM_RIGHT)
@@ -139,7 +138,7 @@ data class PopOverOptions @JvmOverloads constructor(
          * @param context The current context, used to determine layout direction and device type.
          * @return A PopOverOptions object for top-right anchored pop-over activity.
          */
-        fun topRightAnchored(context: Context) = PopOverOptions(
+        fun topEndAnchored(context: Context) = PopOverOptions(
             popOverSize = PopOverSize.defaultSize(context),
             anchorPositions = if (context.resources.configuration.layoutDirection == LAYOUT_DIRECTION_RTL) {
                 PopOverPositions(PopOverPosition.TOP_LEFT, PopOverPosition.TOP_LEFT)
@@ -157,7 +156,7 @@ data class PopOverOptions @JvmOverloads constructor(
          * @param context The current context, used to determine layout direction and device type.
          * @return A PopOverOptions object for center-right anchored pop-over activity.
          */
-        fun centerRightAnchored(context: Context) = PopOverOptions(
+        fun centerEndAnchored(context: Context) = PopOverOptions(
             popOverSize = PopOverSize.defaultSize(context),
             anchorPositions = if (context.resources.configuration.layoutDirection == LAYOUT_DIRECTION_RTL) {
                 PopOverPositions(PopOverPosition.CENTER_LEFT, PopOverPosition.CENTER_LEFT)
@@ -175,7 +174,7 @@ data class PopOverOptions @JvmOverloads constructor(
          * @param context The context to use for determining layout direction and device type.
          * @return A [PopOverOptions] object for bottom-right anchored pop-over activity.
          */
-        fun bottomRightAnchored(context: Context) = PopOverOptions(
+        fun bottomEndAnchored(context: Context) = PopOverOptions(
             popOverSize = PopOverSize.defaultSize(context),
             anchorPositions = if (context.resources.configuration.layoutDirection == LAYOUT_DIRECTION_RTL) {
                 PopOverPositions(PopOverPosition.BOTTOM_LEFT, PopOverPosition.BOTTOM_RIGHT)
@@ -222,29 +221,35 @@ data class PopOverSize(
     fun getWidthArray() = intArrayOf(widthLandscape, widthPortrait)
 
     companion object {
-        const val DEFAULT_HEIGHT_PORTRAIT = 731
-        const val DEFAULT_WIDTH_PORTRAIT = 360
-        const val DEFAULT_HEIGHT_LANDSCAPE = 574
-        const val DEFAULT_HEIGHT_LANDSCAPE_TABLET = 731
-        const val DEFAULT_WIDTH_LANDSCAPE = 360
+        /** Default pop-over height in portrait, in dp. */
+        const val DEFAULT_HEIGHT_PORTRAIT = 909
+        /** Default pop-over width in portrait, in dp. */
+        const val DEFAULT_WIDTH_PORTRAIT = 400
+        /** Default pop-over height in landscape, in dp. */
+        const val DEFAULT_HEIGHT_LANDSCAPE = 909
+        /** Default pop-over height in landscape on tablets, in dp. */
+        @Deprecated(
+            "One UI 9 uses the same landscape height on every device",
+            ReplaceWith("DEFAULT_HEIGHT_LANDSCAPE")
+        )
+        const val DEFAULT_HEIGHT_LANDSCAPE_TABLET = 909
+        /** Default pop-over width in landscape, in dp. */
+        const val DEFAULT_WIDTH_LANDSCAPE = 400
 
         /**
          * Creates and returns a default [PopOverSize] object with dimensions suitable for most use cases.
          *
-         * The dimensions are:
-         * - Portrait: 731dp height, 360dp width
-         * - Landscape (Tablet): 731dp height, 360dp width
-         * - Landscape (Phone): 574dp height, 360dp width
+         * The dimensions are 909dp height and 400dp width in both orientations,
+         * matching One UI 9 Samsung apps (e.g. Gallery's settings).
          *
-         * @param context The context used to determine if the device is a tablet.
+         * @param context Unused; kept for compatibility.
          * @return A [PopOverSize] object with default dimensions.
          */
+        @Suppress("UNUSED_PARAMETER")
         fun defaultSize(context: Context) = PopOverSize(
             DEFAULT_HEIGHT_PORTRAIT,
             DEFAULT_WIDTH_PORTRAIT,
-            if (isTabletLayout(context.resources)) {
-                DEFAULT_HEIGHT_LANDSCAPE_TABLET
-            } else DEFAULT_HEIGHT_LANDSCAPE,
+            DEFAULT_HEIGHT_LANDSCAPE,
             DEFAULT_WIDTH_LANDSCAPE
         )
     }
@@ -264,6 +269,7 @@ data class PopOverAnchor(
     val landscape: Point,
 ) {
 
+    /** Returns the anchor points as `[landscape, portrait]`. */
     fun getPointArray(): Array<Point> {
         return arrayOf(landscape, portrait)
     }
@@ -281,6 +287,7 @@ data class PopOverPositions(
     @JvmField
     val landscape: PopOverPosition,
 ) {
+    /** Returns the position flags as `[landscape, portrait]`. */
     fun getFlagArray(): IntArray {
         return intArrayOf(landscape.flag, portrait.flag)
 

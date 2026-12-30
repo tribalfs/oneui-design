@@ -8,11 +8,9 @@ import android.content.DialogInterface
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.os.Bundle
-import android.os.Handler
 import android.text.Spannable
 import android.text.SpannableString
 import android.text.style.StyleSpan
-import android.util.Log
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
@@ -21,14 +19,11 @@ import androidx.annotation.StyleRes
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.DialogTitle
 import androidx.appcompat.widget.SeslProgressBar
+import androidx.appcompat.widget.SeslProgressBar.MODE_GRADIENT_CIRCLE
+import androidx.appcompat.widget.SeslProgressBar.MODE_GRADIENT_HORIZONTAL
 import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
 import dev.oneuiproject.oneui.design.R
-import dev.oneuiproject.oneui.dialog.ProgressDialog.Companion.show
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import androidx.appcompat.R as appcompatR
 
@@ -44,7 +39,6 @@ import androidx.appcompat.R as appcompatR
 class ProgressDialog @JvmOverloads constructor(
     context: Context,
     @StyleRes theme: Int = 0,
-    private val coroutineScope: CoroutineScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
 ) : AlertDialog(context, theme) {
 
     private var contentView: View? = null
@@ -59,6 +53,7 @@ class ProgressDialog @JvmOverloads constructor(
         NumberFormat.getPercentInstance().apply { maximumFractionDigits = 0 }
     private var maxProgress = 0
     private var progressVal = 0
+    private var applyPendingProgress = false
     private var secondaryProgressVal = 0
     private var incrementBy = 0
     private var incrementSecondaryBy = 0
@@ -67,7 +62,6 @@ class ProgressDialog @JvmOverloads constructor(
     private var message: CharSequence? = null
     private var indeterminate = false
     private var hasStarted = false
-    private var viewUpdateHandler: Handler? = null
 
     override fun show() {
         super.show()
@@ -89,10 +83,10 @@ class ProgressDialog @JvmOverloads constructor(
             ProgressStyle.HORIZONTAL -> {
                 contentView =
                     inflater.inflate(R.layout.oui_des_dialog_progress_dialog_horizontal, null).apply {
-                        progressBar = findViewById<SeslProgressBar>(R.id.progress)
-                        progressNumberView = findViewById<TextView>(R.id.progress_number)
-                        progressPercentView = findViewById<TextView>(R.id.progress_percent)
-                        messageView = findViewById<TextView>(R.id.message)
+                        progressBar = findViewById(R.id.progress)
+                        progressNumberView = findViewById(R.id.progress_number)
+                        progressPercentView = findViewById(R.id.progress_percent)
+                        messageView = findViewById(R.id.message)
                     }
                 setView(contentView)
             }
@@ -119,7 +113,14 @@ class ProgressDialog @JvmOverloads constructor(
         if (secondaryProgressVal > 0) secondaryProgress = secondaryProgressVal
         if (incrementBy > 0) incrementProgressBy(incrementBy)
         if (incrementSecondaryBy > 0) incrementSecondaryProgressBy(incrementSecondaryBy)
-        progressDrawable?.let { setProgressDrawable(it) }
+        progressDrawable?.let { setProgressDrawable(it) } ?: run {
+            if (progressStyle == ProgressStyle.HORIZONTAL) {
+                progressBar?.setMode(MODE_GRADIENT_HORIZONTAL)
+            }
+            if (progressStyle == ProgressStyle.CIRCLE) {
+                progressBar?.setMode(MODE_GRADIENT_CIRCLE)
+            }
+        }
         indeterminateDrawable?.let { setIndeterminateDrawable(it) }
         message?.let { setMessage(it) }
         isIndeterminate = indeterminate
@@ -135,9 +136,22 @@ class ProgressDialog @JvmOverloads constructor(
         seslSetBackgroundBlurEnabled()
     }
 
-    override fun onStart() { super.onStart(); hasStarted = true }
+    override fun onStart() {
+        super.onStart()
+        hasStarted = true
+        if (applyPendingProgress) {
+            progressBar?.progress = progressVal
+            applyPendingProgress = false
+        }
+        onProgressChanged()
+    }
 
-    override fun onStop() { super.onStop(); hasStarted = false }
+    override fun onStop() {
+        hasStarted = false
+        progressNumberView?.removeCallbacks(progressTextUpdate)
+        progressTextUpdatePending = false
+        super.onStop()
+    }
 
     /**
      * The current progress, a value between 0 and [max]
@@ -145,6 +159,8 @@ class ProgressDialog @JvmOverloads constructor(
     var progress: Int
         get() = progressBar?.progress ?: progressVal
         set(value) {
+            progressVal = value
+            applyPendingProgress = !hasStarted
             if (hasStarted) {
                 progressBar!!.progress = value
                 onProgressChanged()
@@ -315,6 +331,7 @@ class ProgressDialog @JvmOverloads constructor(
      */
     fun setProgressNumberFormat(format: String) {
         progressNumberFormat = format
+        textFormatVersion++
         onProgressChanged()
     }
 
@@ -328,15 +345,28 @@ class ProgressDialog @JvmOverloads constructor(
      */
     fun setProgressPercentFormat(format: NumberFormat) {
         progressPercentFormat = format
+        textFormatVersion++
         onProgressChanged()
     }
 
-    private fun onProgressChanged() {
-        if (progressStyle == ProgressStyle.HORIZONTAL && !isIndeterminate) {
-            coroutineScope.launch {
-                updateProgressTextViews()
-            }
+    private var lastTextProgress = Int.MIN_VALUE
+    private var lastTextMax = Int.MIN_VALUE
+    private var lastTextDirection = -1
+    private var textFormatVersion = 0
+    private var lastTextFormatVersion = -1
+    private var progressTextUpdatePending = false
+    private val progressTextUpdate = Runnable {
+        progressTextUpdatePending = false
+        if (hasStarted && progressStyle == ProgressStyle.HORIZONTAL && !isIndeterminate) {
+            updateProgressTextViews()
         }
+    }
+
+    private fun onProgressChanged() {
+        if (!hasStarted || progressStyle != ProgressStyle.HORIZONTAL || isIndeterminate || progressTextUpdatePending) return
+        val view = progressNumberView ?: return
+        progressTextUpdatePending = true
+        view.postOnAnimation(progressTextUpdate)
     }
 
     private fun updateProgressTextViews() {
@@ -347,28 +377,42 @@ class ProgressDialog @JvmOverloads constructor(
         val currentProgress = currentProgressBar.progress
         val currentMax = currentProgressBar.max
 
+        val direction = currentProgressNumberView.layoutDirection
+        if (lastTextProgress == currentProgress && lastTextMax == currentMax &&
+            lastTextDirection == direction && lastTextFormatVersion == textFormatVersion) return
+        lastTextProgress = currentProgress
+        lastTextMax = currentMax
+        lastTextDirection = direction
+        lastTextFormatVersion = textFormatVersion
+
         val (firstFormatArg, secondFormatArg) = if (currentProgressNumberView.layoutDirection == View.LAYOUT_DIRECTION_RTL) {
             currentMax to currentProgress
         } else {
             currentProgress to currentMax
         }
-        currentProgressNumberView.text =
-            String.format(progressNumberFormat, firstFormatArg, secondFormatArg)
+        val number = String.format(progressNumberFormat, firstFormatArg, secondFormatArg)
+        if (currentProgressNumberView.text.toString() != number) currentProgressNumberView.text = number
 
         if (currentMax > 0) {
             val percent = currentProgress / currentMax.toDouble()
             val formattedPercent = progressPercentFormat.format(percent)
-            currentProgressPercentView.text = SpannableString(formattedPercent).apply {
+            if (currentProgressPercentView.text.toString() != formattedPercent) currentProgressPercentView.text = SpannableString(formattedPercent).apply {
                 setSpan(
                     StyleSpan(Typeface.NORMAL),
                     0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
                 )
             }
         } else {
-            currentProgressPercentView.text = "N/A"
+            if (currentProgressPercentView.text.toString() != "N/A") currentProgressPercentView.text = "N/A"
         }
     }
 
+    /**
+     * Progress indicator styles for [ProgressDialog]:
+     * - [SPINNER]: indeterminate spinner with a message.
+     * - [HORIZONTAL]: horizontal bar with progress number and percentage.
+     * - [CIRCLE]: circular progress on a transparent background, without a title.
+     */
     enum class ProgressStyle {
         SPINNER,
         HORIZONTAL,

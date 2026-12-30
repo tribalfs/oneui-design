@@ -9,7 +9,7 @@
     tools:viewBindingIgnore="true">
 
     <View
-        style="@style/OneUI.RadioOItemDividerStyle"
+        style="@style/OneUI.RadioItemDividerStyle"
         android:id="@+id/top_divider"/>
 
     <RelativeLayout

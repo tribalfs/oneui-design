@@ -37,16 +37,16 @@ internal class BasicTextView @JvmOverloads constructor(
     init {
         @Suppress("DEPRECATION") val scaledDensity = context.resources.displayMetrics.scaledDensity
         val density = context.resources.displayMetrics.density
-        val textSizeInScaledPixels = round(textSize / scaledDensity).toFloat()
+        val textSizeInScaledPixels = round(textSize / scaledDensity)
         val fontScale = context.resources.configuration.fontScale
         var targetTextScale = fontScale.coerceAtMost(FONT_SCALE_LARGE)
         setTextSize(TypedValue.COMPLEX_UNIT_PX, textSizeInScaledPixels * targetTextScale * density)
 
         if (Build.VERSION.SDK_INT >= 26 && autoSizeTextType == AUTO_SIZE_TEXT_TYPE_UNIFORM) {
-            val autoSizeMinTextSizeInScaledPixels = round(autoSizeMinTextSize / scaledDensity).toFloat()
+            val autoSizeMinTextSizeInScaledPixels = round(autoSizeMinTextSize / scaledDensity)
             val scaledMinTextSizeInPixels = (autoSizeMinTextSizeInScaledPixels * targetTextScale * density).toInt()
-            val scaledMaxTextSizeInPixels = (round(autoSizeMaxTextSize / scaledDensity).toFloat() * targetTextScale * density).toInt()
-            val scaledStepGranularityInPixels = (round(autoSizeStepGranularity / scaledDensity).toFloat() * targetTextScale * density).toInt()
+            val scaledMaxTextSizeInPixels = (round(autoSizeMaxTextSize / scaledDensity) * targetTextScale * density).toInt()
+            val scaledStepGranularityInPixels = (round(autoSizeStepGranularity / scaledDensity) * targetTextScale * density).toInt()
             setAutoSizeTextTypeUniformWithConfiguration(
                 scaledMinTextSizeInPixels.coerceAtLeast(1),
                 scaledMaxTextSizeInPixels.coerceAtLeast(1),

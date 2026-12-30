@@ -9,7 +9,6 @@ import android.graphics.drawable.Drawable
 import android.os.Build
 import android.text.SpannableString
 import android.util.AttributeSet
-import android.util.Log
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
@@ -31,6 +30,7 @@ import androidx.core.view.marginStart
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePaddingRelative
 import dev.oneuiproject.oneui.design.R
+import dev.oneuiproject.oneui.ktx.asInflated
 import dev.oneuiproject.oneui.ktx.defaultSummaryColor
 import dev.oneuiproject.oneui.ktx.dpToPx
 import dev.oneuiproject.oneui.ktx.getThemeAttributeValue
@@ -273,7 +273,7 @@ class SwitchItemView @JvmOverloads constructor(
         set(value) {
             if (value) {
                 if (badgeFrame == null) {
-                    badgeFrame = (findViewById<ViewStub>(R.id.viewstub_badge_frame).inflate() as LinearLayout)
+                    badgeFrame = findViewById<ViewStub>(R.id.viewstub_badge_frame).asInflated<LinearLayout>()
                 }
                 badgeFrame!!.isVisible = true
             } else {
@@ -451,7 +451,7 @@ class SwitchItemView @JvmOverloads constructor(
 
     private fun ensureInflatedIconView() {
         if (iconImageView == null) {
-            val iconFrame = findViewById<ViewStub>(R.id.viewstub_switch_item_icon_frame).inflate() as FrameLayout
+            val iconFrame = findViewById<ViewStub>(R.id.viewstub_switch_item_icon_frame).asInflated<FrameLayout>()
             iconImageView = iconFrame.findViewById(R.id.switch_item_icon)
             iconImageView!!.updateLayoutParams {
                 width = iconSize
@@ -504,7 +504,7 @@ class SwitchItemView @JvmOverloads constructor(
                         it.paint.measureText(it.getText().toString())
                     } else 0.0f
                     if (summaryLen < availableWidth) isLargeLayout = false
-                } ?: run { isLargeLayout = false }
+                }
             }
         }
 
@@ -582,9 +582,11 @@ class SwitchItemView @JvmOverloads constructor(
         return iconImageView!!
     }
 
+    private val switchBounds = Rect()
+
     override fun dispatchTouchEvent(motionEvent: MotionEvent): Boolean {
         if (Build.VERSION.SDK_INT >= 29 && isEnabled && (isClickable || isFocusable)) {
-            val switchBounds = Rect().apply { switchView.getHitRect(this) }
+            switchView.getHitRect(switchBounds)
             val isTouchOnSwitch = switchBounds.contains(motionEvent.x.toInt(), motionEvent.y.toInt())
             if (!isTouchOnSwitch) {
                 semTouchFeedbackAnimator.animate(motionEvent)

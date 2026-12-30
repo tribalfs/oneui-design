@@ -4,7 +4,6 @@ package dev.oneuiproject.oneui.widget
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.text.TextUtils
 import android.util.AttributeSet
 import android.view.LayoutInflater
 import android.view.View
@@ -13,6 +12,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.util.Pools
 import androidx.core.view.updateLayoutParams
 import androidx.core.widget.TextViewCompat
+import androidx.reflect.SeslBaseReflector
 import com.google.android.material.tabs.TabLayout
 import dev.oneuiproject.oneui.design.R
 import androidx.appcompat.R as appcompatR
@@ -37,11 +37,10 @@ import androidx.appcompat.R as appcompatR
 open class RoundedTabLayout @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
-    defStyleAttr: Int = com.google.android.material.R.attr.tabStyle
+    defStyleAttr: Int = R.attr.roundedTabStyle
 ) : TabLayout(context, attrs, defStyleAttr) {
 
     private val layoutInflater: LayoutInflater = LayoutInflater.from(context)
-    private var prevSelectedTabPosition: Int = -1
     private var customTabViewPool: Pools.Pool<View> = Pools.SimplePool(12)
 
     init {
@@ -50,11 +49,24 @@ open class RoundedTabLayout @JvmOverloads constructor(
         tabGravity = GRAVITY_FILL
     }
 
+    override fun setTabGravity(gravity: Int) {
+        super.setTabGravity(gravity)
+        syncFirstTabGravity(gravity)
+    }
+
+    @SuppressLint("RestrictedApi")
+    private fun syncFirstTabGravity(gravity: Int) {
+        SeslBaseReflector.getDeclaredField(TabLayout::class.java, "mFirstTabGravity")?.let { field ->
+            SeslBaseReflector.set(this, field, gravity)
+        }
+    }
+
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         updateLayoutParams<MarginLayoutParams> {
             height = resources.getDimensionPixelSize(R.dimen.oui_des_rounded_tab_min_height)
         }
+        updateAllTabs()
     }
 
     override fun newTab(): Tab {
@@ -68,21 +80,30 @@ open class RoundedTabLayout @JvmOverloads constructor(
     }
 
     override fun selectTab(tab: Tab?, updateIndicator: Boolean) {
-        val selectedTab = tab ?: return
-        val previouslySelectedTab = getTabAt(prevSelectedTabPosition)
-        if (selectedTab == previouslySelectedTab) return
-
-        (previouslySelectedTab?.tag as? TextView)?.let { updateTextStyle(it, false) }
-        (selectedTab.tag as? TextView)?.let { updateTextStyle(it, true) }
-        super.selectTab(selectedTab, updateIndicator)
+        super.selectTab(tab, updateIndicator)
+        updateAllTabs()
     }
 
     override fun removeTabAt(position: Int) {
         val tabToRemove = getTabAt(position)
         super.removeTabAt(position)
         tabToRemove?.customView?.let { customView ->
+            customView.isSelected = false
             (tabToRemove.tag as? TextView)?.let { updateTextStyle(it, false) }
             customTabViewPool.release(customView)
+        }
+    }
+
+    private fun updateAllTabs() {
+        for (i in 0 until tabCount) {
+            val t = getTabAt(i) ?: continue
+            val isSelected = t.isSelected
+            val textView = (t.tag as? TextView) ?: t.customView?.findViewById(android.R.id.text1)
+            if (textView != null) {
+                t.tag = textView
+                updateTextStyle(textView, isSelected)
+            }
+            t.customView?.isSelected = isSelected
         }
     }
 
@@ -108,14 +129,16 @@ open class RoundedTabLayout @JvmOverloads constructor(
         }
         val textView = tabView.findViewById<TextView>(android.R.id.text1)
         tab.tag = textView
-        tabView!!.setFocusable(true)
+        tabView.isFocusable = true
+        tabView.isSelected = tab.isSelected
 
         textView.text = tab.text ?: ""
         if (tab.contentDescription.isNullOrEmpty()) {
-            tabView.setContentDescription(tab.text)
+            tabView.contentDescription = tab.text
         } else {
-            tabView.setContentDescription(tab.contentDescription)
+            tabView.contentDescription = tab.contentDescription
         }
+        updateTextStyle(textView, tab.isSelected)
         return tabView
     }
 

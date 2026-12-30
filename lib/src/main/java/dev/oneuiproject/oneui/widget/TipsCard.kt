@@ -59,10 +59,10 @@ class TipsCard @JvmOverloads constructor(
     private var titleContainer: RelativeLayout
 
     init {
-        setOrientation(VERTICAL)
+        orientation = VERTICAL
         setPadding(0, 18.dpToPx(resources), 0, 0)
         LayoutInflater.from(context).inflate(R.layout.oui_des_widget_tips_card, this, true)
-        cancelButton = findViewById<ImageView>(R.id.tips_cancel_button)
+        cancelButton = findViewById(R.id.tips_cancel_button)
         bottomBar = findViewById(R.id.tips_bottom_bar)
         titleContainer = findViewById(R.id.tips_title_container)
         titleView = findViewById(android.R.id.title)

@@ -4,6 +4,7 @@ package dev.oneuiproject.oneui.dialog
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Point
 import android.graphics.drawable.Drawable
 import android.os.Build
 import android.os.Build.VERSION.SDK_INT
@@ -76,7 +77,7 @@ import androidx.appcompat.R as appcompatR
  */
 class GridMenuDialog @JvmOverloads constructor(
     context: Context,
-    @StyleRes theme: Int = R.style.MoreMenuDialogStyle
+    @StyleRes theme: Int = R.style.OneUI_MoreMenuDialogStyle
 ) : AppCompatDialog(context, theme) {
 
     private var message: CharSequence? = null
@@ -93,6 +94,11 @@ class GridMenuDialog @JvmOverloads constructor(
      * [GridMenuDialog] has been clicked.
      */
     fun interface OnItemClickListener {
+        /**
+         * Called when [item] is clicked.
+         *
+         * @return `true` to dismiss the dialog.
+         */
         fun onClick(item: GridItem): Boolean
     }
 
@@ -154,17 +160,15 @@ class GridMenuDialog @JvmOverloads constructor(
     }
 
     private fun updateDialogWidthAndPosition() {
-        if (SDK_INT >= 22) {
-            window!!.setElevation(0f)
-        }
+        window!!.setElevation(0f)
 
         val windowLp = WindowManager.LayoutParams()
         windowLp.copyFrom(window!!.attributes)
 
         if (isPhoneLandscapeOrTablet(context)) {
             val context = context
-            val resources = context.resources
-            val config = resources.configuration
+            val res = context.resources
+            val config = res.configuration
 
             window!!.apply {
                 val decorView = context.activity!!.window.decorView
@@ -177,13 +181,10 @@ class GridMenuDialog @JvmOverloads constructor(
                 )).toInt()
 
                 if (DeviceLayoutUtil.isTabletLayoutOrDesktop(context)) {
-                    dialogWidth =
-                        dialogWidth.coerceAtMost(resources.getDimensionPixelOffset(R.dimen.oui_des_more_menu_dialog_max_width))
+                    dialogWidth = dialogWidth.coerceAtMost(res.getDimensionPixelOffset(R.dimen.oui_des_more_menu_dialog_max_width))
                     if (DeviceLayoutUtil.isLandscape(config) && !isInMultiWindowModeCompat(context)) {
                         dialogWidth = dialogWidth.coerceAtLeast(
-                            resources.getDimensionPixelOffset(
-                                R.dimen.oui_des_more_menu_dialog_min_width
-                            )
+                            res.getDimensionPixelOffset(R.dimen.oui_des_more_menu_dialog_min_width)
                         )
                     }
                 }
@@ -191,13 +192,19 @@ class GridMenuDialog @JvmOverloads constructor(
                 val isRTL = config.layoutDirection == LAYOUT_DIRECTION_RTL
                 attributes = windowLp.apply wlp@{
                     this@wlp.width = dialogWidth
-                    this@wlp.y =
-                        resources.getDimensionPixelOffset(R.dimen.oui_des_more_menu_dialog_y_offset)
-                    getAnchorViewHorizontalCenter()?.let {
-                        this@wlp.x = (it - dialogWidth / 2).toInt()
+                    val anchorViewCenter = getAnchorViewCenter()
+                    // Gravity.BOTTOM: y is measured upward from the window bottom,
+                    // so aligning the dialog bottom to the anchor top gives y = height - anchorTop.
+                    val anchorTop = anchorViewCenter?.let { center ->
+                        currentAnchorView?.let { anchor -> center.y - anchor.height / 2 }
                     }
-                    this@wlp.windowAnimations =
-                        if (isRTL) R.style.MoreMenuDialogSlideRight else R.style.MoreMenuDialogSlideLeft
+                    this@wlp.y = if (anchorTop != null) {
+                        (getWindowHeight(context) - anchorTop).coerceAtLeast(0)
+                    } else {
+                        res.getDimensionPixelOffset(R.dimen.oui_des_more_menu_dialog_y_offset)
+                    }
+                    anchorViewCenter?.x?.let { this@wlp.x = (it - dialogWidth / 2) }
+                    this@wlp.windowAnimations = if (isRTL) R.style.OneUI_MoreMenuDialogSlideRight else R.style.OneUI_MoreMenuDialogSlideLeft
                     gravity = Gravity.BOTTOM or Gravity.START
                 }
             }
@@ -236,16 +243,37 @@ class GridMenuDialog @JvmOverloads constructor(
         gridListView.setLayoutParams(gridViewLP)
     }
 
+    private var pendingAnchorUpdate: View? = null
+
+    private fun cancelAnchorUpdate() {
+        pendingAnchorUpdate?.removeCallbacks(updateDialogWidthAndPositionRunnable)
+        pendingAnchorUpdate = null
+    }
+
     private val updateDialogWidthAndPositionRunnable = Runnable {
+        val anchor = pendingAnchorUpdate ?: return@Runnable
+        cancelAnchorUpdate()
+        if (anchor !== currentAnchorView || !anchor.isAttachedToWindow) return@Runnable
         updateDialogWidthAndPosition()
         show()
     }
 
-    private val onLayoutChangeListener = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-        currentAnchorView?.apply {
-            removeCallbacks(updateDialogWidthAndPositionRunnable)
+    private val onLayoutChangeListener = View.OnLayoutChangeListener { view, l, t, r, b, ol, ot, or, ob ->
+        currentAnchorView?.takeIf {
+            it === view && it.isAttachedToWindow && (isShowing || pendingAnchorUpdate === it) &&
+                (l != ol || t != ot || r != or || b != ob)
+        }?.apply {
+            cancelAnchorUpdate()
+            pendingAnchorUpdate = this
             hide()
             postDelayed(updateDialogWidthAndPositionRunnable, 500)
+        }
+    }
+
+    private val anchorAttachListener = object : View.OnAttachStateChangeListener {
+        override fun onViewAttachedToWindow(view: View) = Unit
+        override fun onViewDetachedFromWindow(view: View) {
+            if (view === currentAnchorView) dismiss()
         }
     }
 
@@ -256,15 +284,20 @@ class GridMenuDialog @JvmOverloads constructor(
      * @param anchor The view to anchor the dialog to.
      */
     fun setAnchor(anchor: View?) {
+        val restoreVisibility = pendingAnchorUpdate != null
+        cancelAnchorUpdate()
         currentAnchorView?.removeOnLayoutChangeListener(onLayoutChangeListener)
+        currentAnchorView?.removeOnAttachStateChangeListener(anchorAttachListener)
         currentAnchorView = anchor
         anchor?.apply {
             addOnLayoutChangeListener(onLayoutChangeListener)
+            addOnAttachStateChangeListener(anchorAttachListener)
             updateDialogWidthAndPosition()
         }
+        if (restoreVisibility) show()
     }
 
-    private fun getAnchorViewHorizontalCenter(): Float? {
+    private fun getAnchorViewCenter(): Point? {
         return currentAnchorView?.let { view ->
             val location = IntArray(2)
             if (SDK_INT >= 29) {
@@ -272,12 +305,14 @@ class GridMenuDialog @JvmOverloads constructor(
             } else {
                 view.getLocationInWindow(location)
             }
-            location[0] + view.width / 2f
+            Point((location[0] + view.width / 2f).toInt(), (location[1] + view.height / 2f).toInt())
         }
     }
 
     override fun dismiss() {
+        cancelAnchorUpdate()
         currentAnchorView?.removeOnLayoutChangeListener(onLayoutChangeListener)
+        currentAnchorView?.removeOnAttachStateChangeListener(anchorAttachListener)
         currentAnchorView = null
         super.dismiss()
     }
@@ -375,36 +410,39 @@ class GridMenuDialog @JvmOverloads constructor(
 
     /**
      * Updates the list of items displayed in the grid menu.
-     * This will clear the existing items and add all items from the provided list.
+     * This will clear the existing items and add all visible items from the provided list.
      * The adapter is then notified of the data set change to refresh the UI.
      *
-     * @param gridItems The new list of [GridItem]s to display.
+     * @param gridItems The new list of [GridItem]s to display. Items with
+     * [GridItem.isVisible] set to false are ignored.
      */
     fun updateItems(gridItems: List<GridItem>) {
         this.gridItems.clear()
-        this.gridItems.addAll(gridItems)
+        gridItems.filterTo(this.gridItems) { it.isVisible }
         notifyDataSetChanged()
     }
 
     /**
      * Adds a [GridItem] to the end of the list of items in the dialog.
      *
-     * @param gridItem The item to add.
+     * @param gridItem The item to add. Ignored if [GridItem.isVisible] is false.
      */
     fun addItem(gridItem: GridItem) {
+        if (!gridItem.isVisible) return
         gridItems.add(gridItem)
-        notifyDataSetChanged()
+        adapter.notifyItemInserted(gridItems.lastIndex)
     }
 
     /**
      * Adds a [GridItem] to the list of items at the specified [index].
      *
      * @param index The index at which to add the item.
-     * @param gridItem The item to add.
+     * @param gridItem The item to add. Ignored if [GridItem.isVisible] is false.
      */
     fun addItem(index: Int, gridItem: GridItem) {
+        if (!gridItem.isVisible) return
         gridItems.add(index, gridItem)
-        notifyDataSetChanged()
+        adapter.notifyItemInserted(index)
     }
 
     /**
@@ -430,13 +468,15 @@ class GridMenuDialog @JvmOverloads constructor(
      */
     fun removeItem(index: Int) {
         gridItems.removeAt(index)
-        notifyDataSetChanged()
+        adapter.notifyItemRemoved(index)
     }
 
+    /** Removes the item with the given [id], if present. */
     fun removeItemWithId(@IdRes id: Int) {
         findItem(id)?.let {
-            gridItems.remove(it)
-            notifyDataSetChanged()
+            val index = gridItems.indexOf(it)
+            gridItems.removeAt(index)
+            adapter.notifyItemRemoved(index)
         } ?: Log.e(
             TAG, "removeItemWithId: couldn't find item with id 0x"
                     + Integer.toHexString(id)
@@ -531,7 +571,9 @@ class GridMenuDialog @JvmOverloads constructor(
 
             return GridListViewHolder(view).apply {
                 itemView.setOnClickListener {
-                    val gridItem = gridItems[bindingAdapterPosition]
+                    val position = bindingAdapterPosition
+                    if (position == RecyclerView.NO_POSITION) return@setOnClickListener
+                    val gridItem = gridItems[position]
                     val result = onClickMenuItem?.onClick(gridItem) ?: false
                     if (result) {
                         dismiss()

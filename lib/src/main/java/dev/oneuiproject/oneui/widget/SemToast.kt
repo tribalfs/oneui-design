@@ -14,11 +14,18 @@ import dev.oneuiproject.oneui.design.R
  */
 open class SemToast (context: Context?) : android.widget.Toast(context) {
     companion object {
+        /** Shows the toast for a short time. Same as [android.widget.Toast.LENGTH_SHORT]. */
         @get:JvmStatic
         const val LENGTH_SHORT = android.widget.Toast.LENGTH_SHORT
+        /** Shows the toast for a long time. Same as [android.widget.Toast.LENGTH_LONG]. */
         @get:JvmStatic
         const val LENGTH_LONG = android.widget.Toast.LENGTH_LONG
 
+        /**
+         * Creates a toast showing [text].
+         *
+         * @param duration [LENGTH_SHORT] or [LENGTH_LONG].
+         */
         @JvmStatic
         fun makeText(context: Context, text: CharSequence?, duration: Int): SemToast {
             return SemToast(context).apply {
@@ -32,6 +39,11 @@ open class SemToast (context: Context?) : android.widget.Toast(context) {
             }
         }
 
+        /**
+         * Creates a toast showing the string resource [resId].
+         *
+         * @param duration [LENGTH_SHORT] or [LENGTH_LONG].
+         */
         @JvmStatic
         @Throws(Resources.NotFoundException::class)
         fun makeText(context: Context, @StringRes resId: Int, duration: Int): SemToast {

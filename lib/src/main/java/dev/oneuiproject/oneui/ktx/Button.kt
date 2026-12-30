@@ -35,8 +35,15 @@ import dev.oneuiproject.oneui.design.R
  * @throws IllegalStateException If the button does not have a parent [ViewGroup].
  */
 @JvmOverloads
-fun <T : Button> T.showProgress(asOverlay: Boolean = false): SeslProgressBar {
+fun Button.showProgress(asOverlay: Boolean = false): SeslProgressBar {
     val parentView = parent as? ViewGroup ?: throw IllegalStateException("Button must have a parent")
+    if (parentView.id == R.id.oui_des_button_progress_overlay) {
+        val childAt1 = parentView.getChildAt(1)
+        if (childAt1 is SeslProgressBar) {
+          return childAt1
+        }
+    }
+
     val btnIndex = parentView.indexOfChild(this)
     val btnWidth = width
     val btnHeight = height
@@ -70,6 +77,7 @@ fun <T : Button> T.showProgress(asOverlay: Boolean = false): SeslProgressBar {
     val frameLayout = FrameLayout(parentView.context).apply {
         layoutParams = frozenLp
         background = null
+        id = R.id.oui_des_button_progress_overlay
     }
 
     val progressView = SeslProgressBar(context, null, android.R.attr.progressBarStyleSmall).apply {
@@ -104,7 +112,7 @@ fun <T : Button> T.showProgress(asOverlay: Boolean = false): SeslProgressBar {
  *
  * This function has no effect if [showProgress] was not previously called on this button.
  */
-fun <T : Button> T.hideProgress() {
+fun Button.hideProgress() {
     val originalLp = getTag(R.id.tag_button_show_progress_lp) as? ViewGroup.LayoutParams ?: return
     val originalWidth = getTag(R.id.tag_button_original_width) as? Int ?: return
     val originalHeight = getTag(R.id.tag_button_original_height) as? Int ?: return
@@ -131,7 +139,14 @@ fun <T : Button> T.hideProgress() {
     setTag(R.id.tag_button_original_height, null)
 }
 
+/** Click callback for [setOnClickListenerWithProgress]. */
 fun interface OnClickWithProgressListener {
+    /**
+     * Called when the button is clicked and the progress bar is shown.
+     *
+     * @param button The clicked button.
+     * @param progressBar The progress bar shown for the click.
+     */
     fun onClick(button: Button?, progressBar: SeslProgressBar)
 }
 
@@ -146,7 +161,7 @@ fun interface OnClickWithProgressListener {
  * @param listener The [OnClickWithProgressListener] to be invoked when this button is clicked.
  */
 @JvmOverloads
-fun <T: Button> T.setOnClickListenerWithProgress(
+fun Button.setOnClickListenerWithProgress(
     asOverlay: Boolean = false,
     listener: OnClickWithProgressListener
 ){

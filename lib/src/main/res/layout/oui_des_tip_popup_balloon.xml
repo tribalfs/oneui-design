@@ -30,19 +30,25 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent">
 
-        <ImageView
-            android:id="@+id/oui_des_tip_popup_balloon_bg_01"
+        <FrameLayout
+            android:id="@+id/oui_des_tip_popup_balloon_bg"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:background="@drawable/oui_des_tip_popup_balloon_bg_left"
-            android:backgroundTint="@color/oui_des_tip_popup_background_color" />
+            android:layout_height="match_parent">
 
-        <ImageView
-            android:id="@+id/oui_des_tip_popup_balloon_bg_02"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:background="@drawable/oui_des_tip_popup_balloon_bg_right"
-            android:backgroundTint="@color/oui_des_tip_popup_background_color" />
+            <ImageView
+                android:id="@+id/oui_des_tip_popup_balloon_bg_01"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/oui_des_tip_popup_balloon_bg_left"
+                android:backgroundTint="@color/oui_des_tip_popup_background_color" />
+
+            <ImageView
+                android:id="@+id/oui_des_tip_popup_balloon_bg_02"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/oui_des_tip_popup_balloon_bg_right"
+                android:backgroundTint="@color/oui_des_tip_popup_background_color" />
+        </FrameLayout>
 
         <FrameLayout
             android:id="@+id/oui_des_tip_popup_balloon_content"
