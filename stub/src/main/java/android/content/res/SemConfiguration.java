@@ -20,4 +20,9 @@ public class SemConfiguration {
         throw new RuntimeException("Stub!");
     }
 
+    @TargetApi(31)
+    public boolean semIsPopOver() {
+        throw new RuntimeException("Stub!");
+    }
+
 }

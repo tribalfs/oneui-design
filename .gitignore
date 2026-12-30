@@ -11,4 +11,5 @@ local.properties
 /lint/build
 /github.properties
 /buildSrc/build
-.kotlin/sessions
+.kotlin/
+/trace_processor

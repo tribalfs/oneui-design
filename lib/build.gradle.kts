@@ -2,8 +2,7 @@ import org.jetbrains.dokka.gradle.engine.parameters.VisibilityModifier
 
 plugins {
     alias(libs.plugins.android.library)
-    alias(libs.plugins.kotlin.serialization)
-    alias(libs.plugins.kotlin.parcelize)
+    alias(libs.plugins.rikka.refine)
     alias(libs.plugins.maven.publish)
     alias(libs.plugins.dokka)
     alias(libs.plugins.dokka.javadoc)
@@ -11,29 +10,28 @@ plugins {
 
 android {
     namespace = "dev.oneuiproject.oneui.design"
-    compileSdk = 37
-    compileSdkMinor = 1
 
     defaultConfig {
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
             useSupportLibrary = true
         }
     }
     buildTypes.all { consumerProguardFiles("consumer-rules.pro") }
     lint { baseline = file("lint-baseline.xml") }
-}
-
-kotlin {
-    compilerOptions {
-        freeCompilerArgs.add("-Xcontext-parameters")
-    }
+    // Clear soft references on every collection so GC-dependent tests are deterministic.
+    testOptions.unitTests.all { it.jvmArgs("-XX:SoftRefLRUPolicyMSPerMB=0") }
 }
 
 dependencies {
-    api(libs.bundles.sesl.androidx)
-    api(libs.sesl.material)
+    api(libs.bundles.sesl.androidx) {
+        isChanging = true
+    }
+    api(libs.sesl.material){
+        isChanging = true
+    }
 
-    api(libs.androidx.annotation)
+    implementation(libs.androidx.annotation)
 
     implementation(libs.zxing.core)
     implementation(libs.lottie)
@@ -41,14 +39,23 @@ dependencies {
     implementation(libs.androidx.datastore.preferences.core)
     implementation(libs.androidx.preference.ktx)
     implementation(libs.androidx.activityKtx)
+    implementation(libs.androidx.transition)
 
     compileOnly(project(":stub"))
 
     api(libs.bundles.androidx.navigation)
+    lintChecks(project(":lint"))
     lintPublish(project(":lint"))
 
-    api(libs.bundles.mlkitBarcodeScanning)
-    api(libs.bundles.androidx.camera)
+    // Scanner consumers provide ML Kit and CameraX explicitly.
+    compileOnly(libs.bundles.mlkitBarcodeScanning)
+    androidTestImplementation(libs.bundles.mlkitBarcodeScanning)
+    compileOnly(libs.bundles.androidx.camera)
+    androidTestImplementation(libs.bundles.androidx.camera)
+
+    androidTestImplementation(libs.androidx.runner)
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
 }
 
 
@@ -73,8 +80,9 @@ dokka {
     }
 
     dokkaSourceSets {
-        register("main") {
-            sourceRoots.setFrom(file("src/main/java"))
+        // Dokka registers the Android variant source set (src/main/java) itself;
+        // registering another set with the same root fails its validity check.
+        configureEach {
             skipDeprecated.set(true)
             displayName.set("main")
             reportUndocumented.set(true)

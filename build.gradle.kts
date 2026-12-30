@@ -9,11 +9,16 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 import java.util.Properties
 
+buildscript {
+    dependencies {
+        classpath(libs.kotlin.gradle.plugin)
+    }
+}
+
 plugins {
     alias(libs.plugins.android.application) apply false
     alias(libs.plugins.android.library) apply false
     alias(libs.plugins.rikka.refine) apply false
-    alias(libs.plugins.kotlin.serialization) apply false
     alias(libs.plugins.dokka) apply false
     alias(libs.plugins.dokka.javadoc) apply false
     alias(libs.plugins.hilt.android) apply false
@@ -88,14 +93,13 @@ allprojects {
 
 
 subprojects {
-    plugins.withType<com.android.build.gradle.api.AndroidBasePlugin> {
-        plugins.apply("dev.rikka.tools.refine")
+    fun configureAndroidBase(project: Project) {
         val android = project.extensions.findByName("android")
         if (android is CommonExtension) {
-            android.compileOptions.sourceCompatibility = JavaVersion.VERSION_21
-            android.compileOptions.targetCompatibility = JavaVersion.VERSION_21
+            android.compileOptions.sourceCompatibility = JavaVersion.VERSION_24
+            android.compileOptions.targetCompatibility = JavaVersion.VERSION_24
             
-            project.configurations.all {
+            project.configurations.configureEach {
                 exclude(group = "androidx.core", module = "core")
                 exclude(group = "androidx.core", module = "core-ktx")
                 exclude(group = "androidx.fragment", module = "fragment-ktx")
@@ -112,13 +116,17 @@ subprojects {
                 exclude(group = "androidx.swiperefreshlayout", module = "swiperefreshlayout")
                 // Exclude official material components lib
                 exclude(group = "com.google.android.material", module = "material")
+                resolutionStrategy.cacheChangingModulesFor(120, TimeUnit.MINUTES)
             }
         }
     }
 
+    plugins.withId("com.android.library") { configureAndroidBase(project) }
+    plugins.withId("com.android.application") { configureAndroidBase(project) }
+
     tasks.withType<KotlinCompile>().configureEach {
         compilerOptions {
-            jvmTarget.set(JvmTarget.JVM_21)
+            jvmTarget.set(JvmTarget.JVM_24)
         }
     }
 
@@ -162,11 +170,16 @@ subprojects {
                         val readmeContent = readText()
                         val newVersionString = "$group:$artifact:$designVersion"
                         val oneuiVersion = "oneui\\d+".toRegex().find(designVersion)?.value ?: ""
+                        // Match the whole version token (including suffixes like -internal)
+                        // of the current OneUI generation only.
                         val pattern =
-                            "io\\.github\\.tribalfs:$artifact:\\S+$oneuiVersion".toRegex()
+                            "io\\.github\\.tribalfs:$artifact:[^\"\\s]*$oneuiVersion[^\"\\s]*".toRegex()
 
-                        writeText(readmeContent.replace(pattern, newVersionString))
-                        println("Updated README.md with version: $newVersionString")
+                        val updatedContent = readmeContent.replace(pattern, newVersionString)
+                        if (updatedContent != readmeContent) {
+                            writeText(updatedContent)
+                            println("Updated README.md with version: $newVersionString")
+                        }
                     }
                 }
             }

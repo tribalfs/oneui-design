@@ -18,11 +18,11 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 2
-      - name: Set up JDK 21
+      - name: Set up JDK 24
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '21'
+          java-version: '24'
       - name: Check if sample-app version changed
         id: check_sample_app
         run: |
@@ -50,6 +50,7 @@ jobs:
         run: ./gradlew generateReleaseApk
 
       - name: Commit generated sample-app/release artifacts
+        if: steps.check_sample_app.outputs.changed == 'true'
         run: |
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
