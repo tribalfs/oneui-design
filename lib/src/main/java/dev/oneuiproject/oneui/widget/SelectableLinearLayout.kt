@@ -2,7 +2,8 @@ package dev.oneuiproject.oneui.widget
 
 import android.content.Context
 import android.graphics.drawable.ColorDrawable
-import android.os.Build
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.LayerDrawable
 import android.util.AttributeSet
 import android.util.Log
 import android.view.Gravity
@@ -72,12 +73,18 @@ class SelectableLinearLayout @JvmOverloads constructor(
     private var checkMode: Int = CHECK_MODE_CHECKBOX
 
     //For CHECK_MODE_CHECKBOX
+    //Created on first selection mode; constructing it loads the animated check drawable
     private var checkBox: CheckBox? = null
+    private var checkBoxSpacing = 14
+    private var checkBoxChecked = false
 
     //For CHECK_MODE_OVERLAY
     private var checkDrawable: SelectableAnimatedDrawable? = null
     private var imageTargetId: Int? = null
     private var imageTarget: ImageView? = null
+
+    private var originalBackground: Drawable? = background
+    private var isSettingInternalBackground = false
 
     init {
         context.withStyledAttributes(attrs, R.styleable.SelectableLinearLayout) {
@@ -88,20 +95,8 @@ class SelectableLinearLayout @JvmOverloads constructor(
 
             when (checkMode){
                 0 ->{
-                    val spacing = getDimensionPixelSize(
-                        R.styleable.SelectableLinearLayout_checkableButtonSpacing, 14)
-                    checkBox = AppCompatCheckBox(context).apply {
-                        layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
-                            gravity = Gravity.CENTER
-                            marginEnd = spacing
-                            marginStart = -4
-                        }
-                        isClickable = false
-                        isLongClickable = false
-                        isGone = true
-                        background = null //to remove ripple
-                    }
-                    addView(checkBox, 0)
+                    checkBoxSpacing = getDimensionPixelSize(
+                        R.styleable.SelectableLinearLayout_checkableButtonSpacing, checkBoxSpacing)
                 }
                 1 -> {
                     checkDrawable = SelectableAnimatedDrawable.create(context, R.drawable.oui_des_list_item_selection_anim_selector, context.theme)
@@ -116,16 +111,20 @@ class SelectableLinearLayout @JvmOverloads constructor(
         }
     }
 
+    @Suppress("OVERRIDE_DEPRECATION", "DEPRECATION")
+    override fun setBackgroundDrawable(drawable: Drawable?) {
+        if (!isSettingInternalBackground) {
+            originalBackground = drawable
+        }
+        super.setBackgroundDrawable(drawable)
+    }
+
     override fun onFinishInflate() {
         super.onFinishInflate()
         if (checkMode == CHECK_MODE_OVERLAY) {
             imageTarget = findViewById(imageTargetId!!)!!
             imageTargetId = null
-            if (Build.VERSION.SDK_INT >= 23) {
-                imageTarget!!.foreground = checkDrawable
-            }else{
-                imageTarget!!.background = checkDrawable
-            }
+            imageTarget!!.foreground = checkDrawable
         }
     }
 
@@ -137,10 +136,25 @@ class SelectableLinearLayout @JvmOverloads constructor(
             if (field == value) return
             field = value
             when (checkMode){
-                0 -> checkBox!!.isVisible = value
+                0 -> if (value) ensureCheckBox().isVisible = true else checkBox?.isGone = true
                 else -> Unit
             }
         }
+
+    private fun ensureCheckBox(): CheckBox = checkBox ?: AppCompatCheckBox(context).apply {
+        layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
+            gravity = Gravity.CENTER
+            marginEnd = checkBoxSpacing
+            marginStart = -4
+        }
+        isClickable = false
+        isLongClickable = false
+        background = null //to remove ripple
+        isChecked = checkBoxChecked
+    }.also {
+        checkBox = it
+        addView(it, 0)
+    }
 
     /**
      * Use to toggle selected state indicators on this view
@@ -157,15 +171,33 @@ class SelectableLinearLayout @JvmOverloads constructor(
      */
     fun setSelectedAnimate(isSelected: Boolean){
         when (checkMode){
-            0 -> checkBox!!.isChecked = isSelected
+            0 -> {
+                checkBoxChecked = isSelected
+                checkBox?.isChecked = isSelected
+            }
             1 -> {
-                if (Build.VERSION.SDK_INT < 23) {
-                    imageTarget!!.imageAlpha = if (!isSelected) 255 else 0
-                }
                 imageTarget!!.isSelected = isSelected
             }
         }
-        background = if (isSelected) selectedHighlightColor else null
+        applyHighlightBackground(isSelected)
+    }
+
+    @Suppress("DEPRECATION")
+    private fun applyHighlightBackground(isSelected: Boolean) {
+        isSettingInternalBackground = true
+        if (isSelected) {
+            val orig = originalBackground
+            if (orig != null) {
+                val origCopy = orig.constantState?.newDrawable()?.mutate() ?: orig
+                val highlightCopy = selectedHighlightColor.constantState?.newDrawable()?.mutate() ?: selectedHighlightColor
+                super.setBackgroundDrawable(LayerDrawable(arrayOf(origCopy, highlightCopy)))
+            } else {
+                super.setBackgroundDrawable(selectedHighlightColor)
+            }
+        } else {
+            super.setBackgroundDrawable(originalBackground)
+        }
+        isSettingInternalBackground = false
     }
 
     /**

@@ -2,16 +2,24 @@
 
 package dev.oneuiproject.oneui.recyclerview.ktx
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
 import android.app.Activity
+import android.graphics.Canvas
+import android.view.MotionEvent
 import android.view.View
+import android.view.animation.LinearInterpolator
+import android.view.animation.PathInterpolator
 import android.widget.SectionIndexer
 import androidx.annotation.ColorInt
 import androidx.annotation.DrawableRes
+import androidx.annotation.FloatRange
 import androidx.annotation.Px
-import androidx.annotation.RequiresApi
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.collection.MutableScatterSet
 import androidx.core.graphics.toColorInt
+import androidx.core.view.doOnLayout
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
@@ -23,6 +31,7 @@ import androidx.recyclerview.widget.RecyclerView.SCROLL_STATE_DRAGGING
 import androidx.recyclerview.widget.RecyclerView.ViewHolder
 import androidx.recyclerview.widget.SeslSwipeListAnimator
 import androidx.recyclerview.widget.SeslSwipeListAnimator.SwipeConfiguration
+import dev.oneuiproject.oneui.delegates.ItemOutlineClipper
 import dev.oneuiproject.oneui.delegates.SwipeActionListener
 import dev.oneuiproject.oneui.delegates.SwipeItemCallbackDelegate
 import dev.oneuiproject.oneui.design.R
@@ -31,6 +40,8 @@ import dev.oneuiproject.oneui.ktx.doOnAttachedStateChanged
 import dev.oneuiproject.oneui.ktx.dpToPx
 import dev.oneuiproject.oneui.ktx.hideSoftInput
 import dev.oneuiproject.oneui.layout.ToolbarLayout
+import dev.oneuiproject.oneui.recyclerview.model.FastScrollerAppBarBinding
+import dev.oneuiproject.oneui.utils.internal.areAnimatorsEnabledCompat
 import kotlin.math.max
 import kotlin.math.min
 
@@ -225,38 +236,72 @@ inline fun RecyclerView.doOnBlockMultiSelection(
 }
 
 /**
- * Syntactic sugar equivalent to calling:
+ * Enables core Samsung OneUI (SESL) features and extensions on this [RecyclerView].
  *
- * ```
- * RecyclerView.apply{
- *     seslSetFillBottomEnabled(true)
- *     seslSetLastRoundedCorner(true)
- *     seslSetFastScrollerEnabled(true)
- *     seslSetGoToTopEnabled(true)
- *     seslSetSmoothScrollEnabled(true)
- *     seslSetIndexTipEnabled(adapter is SectionIndexer)
- *     seslSetFillHorizontalPaddingEnabled(true)
- * }
- * ```
+ * @param fillBottom Whether to enable filling empty space at the bottom of the list. Default is `true`.
+ * @param lastRoundedCorner Whether to enable rounded bottom corners on the last list item. Default is `true`.
+ * @param fastScrollerEnabled Whether to enable the SESL fast scroller. Default is `true`.
+ * @param fastScrollerTopPadding Additional top padding for the fast scroller in pixels. Default is `0`.
+ * @param fastScrollerBottomPadding Additional bottom padding for the fast scroller in pixels. Default is `0`.
+ * @param showFastScrollerOnlyOnHiddenAppBar Whether to show the fast scroller only while the associated
+ * app bar is hidden. Lists without an app bar always show it. Default is `true`.
+ * @param goToTopEnabled Whether to enable the "go to top" button when scrolling down. Default is `true`.
+ * @param smoothScrollEnabled Whether to enable smooth scrolling for fast scroller or "go to top" actions. Default is `true`.
+ * @param indexTipEnabled Whether to display index tip popups during fast scrolling.
+ * Defaults to `true` if [adapter][RecyclerView.getAdapter] implements [SectionIndexer], `false` otherwise.
+ * @param indexTipTopPadding Additional top padding offset for the index tip popup in pixels. Default is `0`.
+ * @param fillHorizontalPadding Whether to enable horizontal padding filling behavior. Default is `true`.
  */
 @JvmOverloads
 inline fun RecyclerView.enableCoreSeslFeatures(
     fillBottom: Boolean = true,
     lastRoundedCorner: Boolean = true,
     fastScrollerEnabled: Boolean = true,
+    fastScrollerTopPadding: Int = 0,
+    fastScrollerBottomPadding: Int = 0,
+    showFastScrollerOnlyOnHiddenAppBar: Boolean = true,
     goToTopEnabled: Boolean = true,
     smoothScrollEnabled: Boolean = true,
     indexTipEnabled: Boolean = adapter is SectionIndexer,
+    indexTipTopPadding: Int = 0,
     fillHorizontalPadding: Boolean = true
 ) {
     if (fillBottom) seslSetFillBottomEnabled(true)
     // This is already enabled by default
     if (!lastRoundedCorner) seslSetLastRoundedCorner(false)
-    if (fastScrollerEnabled) seslSetFastScrollerEnabled(true)
+    if (fastScrollerEnabled) {
+        // The fast scroller is the vertical scroll affordance and drag target.
+        seslSetFastScrollerEnabled(true)
+        showFastScrollerOnlyOnHiddenAppBar(showFastScrollerOnlyOnHiddenAppBar)
+        isVerticalScrollBarEnabled = false
+    } else {
+        showFastScrollerOnlyOnHiddenAppBar(false)
+        seslSetFastScrollerEnabled(false)
+    }
     if (goToTopEnabled) seslSetGoToTopEnabled(true)
     if (smoothScrollEnabled) seslSetSmoothScrollEnabled(true)
-    if (indexTipEnabled) seslSetIndexTipEnabled(true)
+    if (indexTipEnabled) seslSetIndexTipEnabled(true, indexTipTopPadding)
     if (fillHorizontalPadding) seslSetFillHorizontalPaddingEnabled(true)
+    seslSetFastScrollerAdditionalPadding(fastScrollerTopPadding, fastScrollerBottomPadding)
+}
+
+/**
+* Show the fast scroller only while the app bar is on hidden state.
+* The app bar is resolved on attachment from the nearest [ToolbarLayout], or the
+* root view's toolbar app bar for navigation content outside the toolbar.
+* Without an app bar, the fast scroller stays shown.
+*
+* @param enabled Whether to enable or disable hiding fast scroller when app bar is expanded.
+*/
+@PublishedApi
+internal fun RecyclerView.showFastScrollerOnlyOnHiddenAppBar(enabled: Boolean = true) {
+    val previous = getTag(R.id.tag_rv_fast_scroller_app_bar) as? FastScrollerAppBarBinding
+    previous?.dispose()
+    if (enabled) {
+        val binding = FastScrollerAppBarBinding(this)
+        setTag(R.id.tag_rv_fast_scroller_app_bar, binding)
+        binding.start()
+    }
 }
 
 /**
@@ -322,6 +367,7 @@ inline fun RecyclerView.configureItemSwipeAnimator(
     val seslSwipeListAnimator = SeslSwipeListAnimator(this, context).apply {
         setSwipeConfiguration(swipeConfiguration)
     }
+    setTag(R.id.tag_rv_swipe_list_animator, seslSwipeListAnimator)
 
     val swipeActionListener = object : SwipeActionListener {
         override fun isLeftSwipeEnabled(viewHolder: ViewHolder): Boolean {
@@ -356,6 +402,112 @@ inline fun RecyclerView.configureItemSwipeAnimator(
 }
 
 /**
+ * Plays a one-shot demo of the swipe actions configured with [configureItemSwipeAnimator]
+ * on the item at [position]: the item slides partway to reveal the left-to-right action,
+ * springs back, then does the same for the right-to-left action.
+ *
+ * Drawing goes through the same [SeslSwipeListAnimator] used for real swipes, so the hint
+ * looks identical to a user swipe. It is cancelled when the user touches the list or when
+ * this [RecyclerView] is detached.
+ *
+ * @param position Layout position of the item to animate. It must be laid out.
+ * @param peekFraction Fraction of the item width to slide in each direction.
+ * @param leftToRight Whether to demo the left-to-right swipe.
+ * @param rightToLeft Whether to demo the right-to-left swipe.
+ * @param onEnd Invoked once when the hint ends or is cancelled.
+ * @return The running [Animator], or null if nothing was played: [configureItemSwipeAnimator]
+ * was not called, the item is not laid out, or animators are disabled.
+ */
+fun RecyclerView.playItemSwipeHint(
+    position: Int,
+    @FloatRange(from = 0.0, to = 1.0) peekFraction: Float = 0.3f,
+    leftToRight: Boolean = true,
+    rightToLeft: Boolean = true,
+    onEnd: () -> Unit = {}
+): Animator? {
+    val swipeAnimator = getTag(R.id.tag_rv_swipe_list_animator) as? SeslSwipeListAnimator ?: return null
+    val itemView = findViewHolderForLayoutPosition(position)?.itemView ?: return null
+    if (!context.areAnimatorsEnabledCompat() || itemView.width == 0 || (!leftToRight && !rightToLeft)) return null
+
+    val peek = itemView.width * peekFraction
+    // (target dX, duration ms) segments; positive dX is a left-to-right swipe.
+    val segments = buildList {
+        if (leftToRight) {
+            add(peek to 400L); add(0f to 350L)
+        }
+        if (leftToRight && rightToLeft) add(0f to 450L)
+        if (rightToLeft) {
+            add(-peek to 400L); add(0f to 350L)
+        }
+    }
+    val interpolator = PathInterpolator(0.22f, 0.25f, 0f, 1f)
+    var currentDx = 0f
+
+    val outlineClipper = ItemOutlineClipper()
+    val decoration = object : RecyclerView.ItemDecoration() {
+        override fun onDraw(c: Canvas, parent: RecyclerView, state: RecyclerView.State) {
+            val saveCount = c.save()
+            outlineClipper.clip(c, itemView)
+            swipeAnimator.doMoveAction(c, itemView, currentDx, true)
+            c.restoreToCount(saveCount)
+        }
+    }
+
+    val animator = ValueAnimator.ofFloat(0f, segments.sumOf { it.second }.toFloat()).apply {
+        duration = segments.sumOf { it.second }
+        this.interpolator = LinearInterpolator()
+        addUpdateListener {
+            var elapsed = it.animatedValue as Float
+            var fromDx = 0f
+            for ((toDx, segDuration) in segments) {
+                if (elapsed <= segDuration) {
+                    currentDx = fromDx + (toDx - fromDx) * interpolator.getInterpolation(elapsed / segDuration)
+                    break
+                }
+                elapsed -= segDuration
+                fromDx = toDx
+                currentDx = toDx
+            }
+            invalidate()
+        }
+    }
+
+    val touchListener = object : RecyclerView.SimpleOnItemTouchListener() {
+        override fun onInterceptTouchEvent(rv: RecyclerView, e: MotionEvent): Boolean {
+            // Cancel outside of touch dispatch: cleanup removes this listener.
+            if (e.actionMasked == MotionEvent.ACTION_DOWN) post { animator.cancel() }
+            return false
+        }
+    }
+    val detachListener = object : View.OnAttachStateChangeListener {
+        override fun onViewAttachedToWindow(v: View) = Unit
+        override fun onViewDetachedFromWindow(v: View) = animator.cancel()
+    }
+
+    animator.addListener(object : AnimatorListenerAdapter() {
+        private var done = false
+        override fun onAnimationCancel(animation: Animator) = onAnimationEnd(animation)
+        override fun onAnimationEnd(animation: Animator) {
+            if (done) return
+            done = true
+            removeItemDecoration(decoration)
+            removeOnItemTouchListener(touchListener)
+            removeOnAttachStateChangeListener(detachListener)
+            swipeAnimator.clearSwipeAnimation(itemView)
+            itemView.alpha = 1f
+            invalidate()
+            onEnd()
+        }
+    })
+
+    addItemDecoration(decoration)
+    addOnItemTouchListener(touchListener)
+    addOnAttachStateChangeListener(detachListener)
+    animator.start()
+    return animator
+}
+
+/**
  * Hides soft input if showing when this [RecyclerView] is scrolled
  * and optionally clear  focus on the text input view.
  */
@@ -367,7 +519,7 @@ fun RecyclerView.hideSoftInputOnScroll(clearFocus: Boolean = true) {
     ) : OnScrollListener() {
         override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
             if (newState == SCROLL_STATE_DRAGGING) {
-                activity.hideSoftInput(clearFocus)
+                activity.hideSoftInput(clearFocus, windowToken)
             }
         }
     }
@@ -377,48 +529,23 @@ fun RecyclerView.hideSoftInputOnScroll(clearFocus: Boolean = true) {
         removeOnScrollListener(it)
     }
 
-    val scrollListener = HideOnScrollListener(context.activity!!, clearFocus)
-    setTag(R.id.tag_rv_hide_soft_input, scrollListener)
+    // Ensure is laid out
+    doOnLayout {
+        val scrollListener = HideOnScrollListener(context.activity!!, clearFocus)
+        setTag(R.id.tag_rv_hide_soft_input, scrollListener)
+        addOnScrollListener(scrollListener)
 
-    if (isAttachedToWindow) addOnScrollListener(scrollListener)
-
-    doOnAttachedStateChanged { _, isAttached ->
-        if (isAttached) addOnScrollListener(scrollListener)
-        else removeOnScrollListener(scrollListener)
-    }
-}
-
-/**
- * Automatically adjust bottom padding of GoToTop button
- * and fast scroller when immersive scroll is active.
- */
-@RequiresApi(30)
-fun RecyclerView.configureImmBottomPadding(toolbarLayout: ToolbarLayout, extraPadding: Int = 0) {
-    val tagKey = R.id.tag_rv_imm_bottom_padding_listener
-
-    @Suppress("UNCHECKED_CAST")
-    (getTag(tagKey) as? ((Float) -> Unit))?.let { oldListener ->
-        toolbarLayout.removeOnBottomOffsetChangedListener(oldListener)
-    }
-
-    val bottomOffsetChangedListener: (bottomOffset: Float) -> Unit = {
-        seslSetImmersiveScrollBottomPadding(extraPadding + it.toInt())
-    }
-    setTag(tagKey, bottomOffsetChangedListener)
-
-    if (isAttachedToWindow) {
-        toolbarLayout.addOnBottomOffsetChangedListener(bottomOffsetChangedListener)
-    }
-
-    doOnAttachedStateChanged { _, isViewAttached ->
-        if (isViewAttached) {
-            toolbarLayout.addOnBottomOffsetChangedListener(bottomOffsetChangedListener)
-        } else {
-            toolbarLayout.removeOnBottomOffsetChangedListener(bottomOffsetChangedListener)
+        doOnAttachedStateChanged { _, isAttached ->
+            if (isAttached) {
+                addOnScrollListener(scrollListener)
+            } else {
+                removeOnScrollListener(scrollListener)
+            }
         }
     }
 }
 
+/** Sets the same extra top and bottom padding, in pixels, for the fast scroller track. */
 inline fun RecyclerView.seslSetFastScrollerAdditionalPadding(verticalPadding: Int) {
     seslSetFastScrollerAdditionalPadding(verticalPadding, verticalPadding)
 }

@@ -22,6 +22,7 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.withStyledAttributes
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.os.LocaleListCompat
 import androidx.indexscroll.widget.SeslCursorIndexer
 import androidx.indexscroll.widget.SeslIndexScrollView
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -29,9 +30,8 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.RecyclerView.SCROLL_STATE_IDLE
 import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.appbar.AppBarLayout.OnOffsetChangedListener
+import java.util.concurrent.CopyOnWriteArraySet
 import dev.oneuiproject.oneui.design.R
-import dev.oneuiproject.oneui.layout.internal.util.ToolbarLayoutUtils.InternalLayoutInfo
-import dev.oneuiproject.oneui.layout.internal.util.ToolbarLayoutUtils.getLayoutLocationInfo
 import dev.oneuiproject.oneui.utils.internal.CachedInterpolatorFactory
 import dev.oneuiproject.oneui.utils.internal.CachedInterpolatorFactory.Type.SINE_IN_OUT_80
 import dev.oneuiproject.oneui.widget.AutoHideIndexScrollView.AppBarState.COLLAPSED
@@ -44,8 +44,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Locale
-import kotlin.LazyThreadSafetyMode.NONE
 import kotlin.math.abs
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * An extension of [SeslIndexScrollView] that adds an auto-hide feature for the index bar,
@@ -99,23 +99,16 @@ class AutoHideIndexScrollView @JvmOverloads constructor(
     private var appBarLayout: AppBarLayout? = null
     private var hideWhenExpandedListener: AppBarOffsetListener? = null
     private var autoHide: Boolean = true
-    private var indexEventListeners: MutableSet<OnIndexBarEventListener>? = null
-    private var layoutLocationInfo: InternalLayoutInfo? = null
+    private val indexEventListeners = CopyOnWriteArraySet<OnIndexBarEventListener>()
 
     private var onBackInvokedDispatcher: OnBackInvokedDispatcher? = null
     @RequiresApi(33)
     private var dummyOnBackInvokedCallback: OnBackInvokedCallback? = null
 
-    private var isImmersive = false
-
     private var mainJob: Job? = null
     private var scope: CoroutineScope? = null
     private var showMeJob: Job? = null
     private var hideMeJob: Job? = null
-
-    private val immersiveStateListener: (Float) -> Unit by lazy(NONE) {
-        { setIndexScrollMarginInternal(topMargin, bottomMargin + it.toInt()) }
-    }
 
     init{
         lastSetVisibility = visibility
@@ -152,7 +145,7 @@ class AutoHideIndexScrollView @JvmOverloads constructor(
     private fun startShowMe() {
         if (showMeJob?.isActive == true) return
         showMeJob = scope?.launch {
-            delay(100)
+            delay(100.milliseconds)
             if (hideWhenExpandedListener?.appBarState == SUBSTANTIALLY_EXPANDED
                 || lastSetVisibility != VISIBLE) return@launch
             animateVisibility(show = true)
@@ -163,7 +156,7 @@ class AutoHideIndexScrollView @JvmOverloads constructor(
     private fun startHideMe(delay: Long = 0) {
         if (hideMeJob?.isActive == true) return
         hideMeJob = scope?.launch {
-            delay(delay)
+            delay(delay.milliseconds)
             animateVisibility(show = false)
         }
     }
@@ -187,6 +180,9 @@ class AutoHideIndexScrollView @JvmOverloads constructor(
         super.attachToRecyclerView(recyclerView)
         if (this.recyclerView === recyclerView) return
         this.recyclerView?.removeOnScrollListener(rvScrollListener)
+        appBarLayout?.removeOnOffsetChangedListener(hideWhenExpandedListener)
+        appBarLayout = null
+        hideWhenExpandedListener = null
         this.recyclerView = recyclerView
         if (isAttachedToWindow){
             onAttachedToWindowInternal()
@@ -198,16 +194,12 @@ class AutoHideIndexScrollView @JvmOverloads constructor(
         super.onAttachedToWindow()
         scope = CoroutineScope(Dispatchers.Main + SupervisorJob().also { mainJob = it })
         onAttachedToWindowInternal()
-        layoutLocationInfo = layoutLocationInfo ?: getLayoutLocationInfo()
-        layoutLocationInfo?.takeIf { it.isInsideTBLMainContainer }?.tblParent?.apply {
-            isImmersive = isImmersiveScroll
-            addOnBottomOffsetChangedListener(immersiveStateListener)
-        }
     }
 
 
     private fun onAttachedToWindowInternal(){
         recyclerView?.apply {
+            isRVScrolling = scrollState != SCROLL_STATE_IDLE
             configureDummyCallback(true)
 
             if (hideWhenExpandedListener == null || appBarLayout == null){
@@ -218,7 +210,8 @@ class AutoHideIndexScrollView @JvmOverloads constructor(
             // Note: AppBarLayout internally guards duplicate listeners
             appBarLayout?.addOnOffsetChangedListener(hideWhenExpandedListener)
 
-            addOnScrollListener(rvScrollListener)
+            removeOnScrollListener(rvScrollListener)
+            if (autoHide) addOnScrollListener(rvScrollListener)
             setupIndexEventListener(layoutManager as LinearLayoutManager)
             updateVisibility()
         }
@@ -228,13 +221,16 @@ class AutoHideIndexScrollView @JvmOverloads constructor(
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
         super.setOnIndexBarEventListener(null)
-        if (autoHide) recyclerView?.removeOnScrollListener(rvScrollListener)
+        recyclerView?.removeOnScrollListener(rvScrollListener)
         configureDummyCallback(false)
 
-        layoutLocationInfo?.takeIf { it.isInsideTBLMainContainer }?.tblParent?.apply {
-            this@AutoHideIndexScrollView.appBarLayout?.removeOnOffsetChangedListener(hideWhenExpandedListener)
-            removeOnBottomOffsetChangedListener (immersiveStateListener)
-        }
+        appBarLayout?.removeOnOffsetChangedListener(hideWhenExpandedListener)
+        appBarLayout = null
+        hideWhenExpandedListener = null
+        animate().cancel()
+        alpha = 1f
+        isIndexBarPressed = false
+        isRVScrolling = false
         mainJob?.cancel()
         scope = null
     }
@@ -247,19 +243,19 @@ class AutoHideIndexScrollView @JvmOverloads constructor(
                         recyclerView!!.stopScroll()
                     }
                     layoutManager.scrollToPositionWithOffset(sectionIndex, 0)
-                    indexEventListeners?.forEach { it.onIndexChanged(sectionIndex) }
+                    indexEventListeners.forEach { it.onIndexChanged(sectionIndex) }
                 }
 
                 override fun onPressed(v: Float) {
                     isIndexBarPressed = true
                     hideMeJob?.cancel()
-                    indexEventListeners?.forEach { it.onPressed(v) }
+                    indexEventListeners.forEach { it.onPressed(v) }
                 }
 
                 override fun onReleased(v: Float) {
                     isIndexBarPressed = false
                     updateVisibility()
-                    indexEventListeners?.forEach { it.onReleased(v) }
+                    indexEventListeners.forEach { it.onReleased(v) }
                 }
             }
         )
@@ -279,12 +275,8 @@ class AutoHideIndexScrollView @JvmOverloads constructor(
      * @see OnIndexBarEventListener
      * @see removeOnIndexEventListener
      */
-    fun addOnIndexEventListener(listener: OnIndexBarEventListener){
-        if (indexEventListeners == null) {
-            indexEventListeners = mutableSetOf(listener)
-            return
-        }
-        indexEventListeners?.add(listener)
+    fun addOnIndexEventListener(listener: OnIndexBarEventListener) {
+        indexEventListeners.add(listener)
     }
 
     /**
@@ -294,11 +286,7 @@ class AutoHideIndexScrollView @JvmOverloads constructor(
      * @see addOnIndexEventListener
      */
     fun removeOnIndexEventListener(listener: OnIndexBarEventListener) {
-        indexEventListeners?.forEach {
-            if (it === listener) {
-                indexEventListeners?.remove(it)
-            }
-        }
+        indexEventListeners.remove(listener)
     }
 
 
@@ -354,7 +342,8 @@ class AutoHideIndexScrollView @JvmOverloads constructor(
         if (isInEditMode) return
         this.autoHide = autoHide
         if (autoHide) {
-            recyclerView?.addOnScrollListener(rvScrollListener)
+            recyclerView?.removeOnScrollListener(rvScrollListener)
+            if (isAttachedToWindow) recyclerView?.addOnScrollListener(rvScrollListener)
         } else {
             recyclerView?.removeOnScrollListener(rvScrollListener)
         }
@@ -363,17 +352,11 @@ class AutoHideIndexScrollView @JvmOverloads constructor(
 
     @SuppressLint("NewApi")
     private inline fun getIndexes(): Array<String> {
-        if (Build.VERSION.SDK_INT < 24 || isInEditMode){
+        if (isInEditMode){
             return "A,B,C,D,E,F,G,H,I,J,K,L,M,N,O,P,Q,R,S,T,U,V,W,X,Y,Z".split(",").toTypedArray()
         }
 
-        val locales = AppCompatDelegate.getApplicationLocales()
-        val alphabeticIndex = AlphabeticIndex<Int>(locales[0])
-        for (i in 1 until locales.size()) {
-            alphabeticIndex.addLabels(locales[i])
-        }
-        alphabeticIndex.addLabels(Locale.ENGLISH)
-        return alphabeticIndex.buildImmutableIndex().toSet().map { it.toString() }.toTypedArray()
+        return buildIndexLabels(AppCompatDelegate.getApplicationLocales())
     }
 
     private enum class AppBarState{ COLLAPSED, LITTLE_EXPANDED, SUBSTANTIALLY_EXPANDED }
@@ -396,15 +379,12 @@ class AutoHideIndexScrollView @JvmOverloads constructor(
         var appBarState: AppBarState = COLLAPSED
 
         override fun onOffsetChanged(appBarLayout: AppBarLayout, verticalOffset: Int) {
-            val immScrollOffset = if (isImmersive) appBarLayout.seslGetCollapsedHeight().toInt() else 0
-            val immScrollRange = appBarLayout.totalScrollRange - immScrollOffset
-
+            val immScrollRange = appBarLayout.totalScrollRange
             val scrollDelta = appBarLayout.totalScrollRange + verticalOffset
-            val scrollDeltaBottom = scrollDelta - immScrollOffset
 
             val newAppBarState = when{
-                scrollDeltaBottom > immScrollRange / 3 -> SUBSTANTIALLY_EXPANDED
-                scrollDeltaBottom == 0 -> COLLAPSED
+                scrollDelta > immScrollRange / 3 -> SUBSTANTIALLY_EXPANDED
+                scrollDelta == 0 -> COLLAPSED
                 else -> LITTLE_EXPANDED
             }
 
@@ -432,6 +412,7 @@ class AutoHideIndexScrollView @JvmOverloads constructor(
             MotionEvent.ACTION_DOWN -> {
                 downX = ev.x
                 downY = ev.y
+                hideMeJob?.cancel()
                 onBackInvokedDispatcher?.apply {
                     if (dumbCallbackRegistered || !shouldRegisterDummy(ev.x)) return@apply
                     dumbCallbackRegistered = true
@@ -470,6 +451,10 @@ class AutoHideIndexScrollView @JvmOverloads constructor(
                     dummyOnBackInvokedCallback = OnBackInvokedCallback { }
                 }
             } else {
+                if (dumbCallbackRegistered) {
+                    dummyOnBackInvokedCallback?.let { onBackInvokedDispatcher?.unregisterOnBackInvokedCallback(it) }
+                    dumbCallbackRegistered = false
+                }
                 onBackInvokedDispatcher = null
                 dummyOnBackInvokedCallback = null
             }
@@ -513,4 +498,22 @@ class AutoHideIndexScrollView @JvmOverloads constructor(
     private companion object{
         const val TAG = "AutoHideIndexScrollView"
     }
+}
+
+/**
+ * Builds the index labels for [locales], falling back to the default locale
+ * when no application locales are set. Underflow/overflow buckets are excluded.
+ */
+internal fun buildIndexLabels(locales: LocaleListCompat): Array<String> {
+    val primaryLocale = if (!locales.isEmpty) locales[0] else Locale.getDefault()
+    val alphabeticIndex = AlphabeticIndex<Int>(primaryLocale)
+    for (i in 1 until locales.size()) {
+        locales[i]?.let { alphabeticIndex.addLabels(it) }
+    }
+    alphabeticIndex.addLabels(Locale.ENGLISH)
+    return alphabeticIndex.buildImmutableIndex()
+        .filter { it.labelType == AlphabeticIndex.Bucket.LabelType.NORMAL }
+        .map { it.label }
+        .distinct()
+        .toTypedArray()
 }

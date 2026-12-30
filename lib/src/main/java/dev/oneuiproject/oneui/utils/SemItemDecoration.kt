@@ -32,7 +32,10 @@ import dev.oneuiproject.oneui.utils.ItemDecorRule.SELECTED
  *     SemItemDecoration(
  *         context = requireContext(),
  *         dividerRule = ItemDecorRule.ALL,
- *         subHeaderRule = ItemDecorRule.SELECTED { vh -> vh is MySubHeaderViewHolder }
+ *         subHeaderRule = ItemDecorRule.SELECTED { vh -> vh is MySubHeaderViewHolder },
+ *         subHeaderCorners = { vh ->
+ *             if (vh.bindingAdapterPosition == 0) SubheaderCorners.BOTTOM else SubheaderCorners.BOTH
+ *         }
  *     )
  * )
  * ```
@@ -41,12 +44,15 @@ import dev.oneuiproject.oneui.utils.ItemDecorRule.SELECTED
  * @param context The context used to resolve theme attributes and resources for drawing dividers and sub-headers.
  * @param dividerRule The [ItemDecorRule] that determines which items receive a divider. Defaults to [ItemDecorRule.ALL].
  * @param subHeaderRule The [ItemDecorRule] that determines which items receive a rounded sub-header background. Defaults to [ItemDecorRule.ALL].
+ * @param subHeaderCorners Returns the [SubheaderCorners] to draw for each view holder decorated by [subHeaderRule].
+ * Defaults to [SubheaderCorners.BOTH] for all items.
  */
 @SuppressLint("PrivateResource", "ResourceType")
 open class SemItemDecoration @JvmOverloads constructor(
     private val context: Context,
     private val dividerRule: ItemDecorRule = ALL,
     private val subHeaderRule: ItemDecorRule = ALL,
+    private val subHeaderCorners: (vh: ViewHolder) -> SubheaderCorners = { SubheaderCorners.BOTH },
 ) : RecyclerView.ItemDecoration() {
 
     private var divider: Drawable? = null
@@ -199,15 +205,19 @@ open class SemItemDecoration @JvmOverloads constructor(
         var child: View
         for (i in 0 until recyclerView.childCount) {
             child = recyclerView.getChildAt(i)
+            val viewHolder = recyclerView.getChildViewHolder(child)
             val applyDecor = when (subHeaderRule){
                 ALL -> true
                 is SELECTED -> {
-                    subHeaderRule.isEnabledFor(recyclerView.getChildViewHolder(child))
+                    subHeaderRule.isEnabledFor(viewHolder)
                 }
                 else -> false//not expected here
             }
             if (applyDecor) {
-                subheaderRoundedCorner!!.drawRoundedCorner(child, canvas)
+                subheaderRoundedCorner!!.apply {
+                    roundedCorners = subHeaderCorners(viewHolder).mode
+                    drawRoundedCorner(child, canvas)
+                }
             }
         }
     }
@@ -238,6 +248,26 @@ sealed class ItemDecorRule{
      * Do not apply decoration.
      */
     data object NONE: ItemDecorRule()
+}
+
+/**
+ * Defines which corners of a sub-header's rounded background are drawn by [SemItemDecoration].
+ */
+enum class SubheaderCorners(internal val mode: Int) {
+    /**
+     * Round only the top-left and top-right corners.
+     */
+    BOTTOM(SeslRoundedCorner.ROUNDED_CORNER_TOP_LEFT or SeslRoundedCorner.ROUNDED_CORNER_TOP_RIGHT),
+
+    /**
+     * Round only the bottom-left and bottom-right corners.
+     */
+    TOP(SeslRoundedCorner.ROUNDED_CORNER_BOTTOM_LEFT or SeslRoundedCorner.ROUNDED_CORNER_BOTTOM_RIGHT),
+
+    /**
+     * Round all four corners. This is the default.
+     */
+    BOTH(SeslRoundedCorner.ROUNDED_CORNER_ALL)
 }
 
 /**

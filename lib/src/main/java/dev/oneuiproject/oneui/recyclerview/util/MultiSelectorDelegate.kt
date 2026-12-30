@@ -2,14 +2,13 @@ package dev.oneuiproject.oneui.recyclerview.util
 
 import android.graphics.Rect
 import android.util.Log
+import androidx.collection.MutableScatterSet
 import androidx.collection.mutableScatterSetOf
-import androidx.core.view.WindowInsetsCompat.Type.navigationBars
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.RecyclerView.Adapter
 import androidx.recyclerview.widget.RecyclerView.NO_POSITION
 import dev.oneuiproject.oneui.layout.ToolbarLayout
 import dev.oneuiproject.oneui.layout.ToolbarLayout.AllSelectorState
-import dev.oneuiproject.oneui.layout.internal.util.ToolbarLayoutUtils.getLayoutLocationInfo
 import dev.oneuiproject.oneui.utils.internal.CachedInterpolatorFactory
 import dev.oneuiproject.oneui.utils.internal.CachedInterpolatorFactory.Type
 import dev.oneuiproject.oneui.recyclerview.ktx.doOnBlockMultiSelection
@@ -108,8 +107,8 @@ class MultiSelectorDelegate<SID>(
 
     // ScatterSet ftw => materially low O(1) constant for lookup and add/remove, no per-entry alloc
     private val selectedIds = mutableScatterSetOf<SID>()
-    private val mutableSelectableIds = mutableScatterSetOf<SID>()
-    private val currentListSet: Set<SID> = mutableSelectableIds.asSet()
+    private var mutableSelectableIds = mutableScatterSetOf<SID>()
+    private var currentListSet: Set<SID> = mutableSelectableIds.asSet()
     private lateinit var adapter: Adapter<*>
     private var bottomSelected = NO_POSITION
     private var currentAllSelectionState = AllSelectorState()
@@ -212,6 +211,13 @@ class MultiSelectorDelegate<SID>(
         }
     }
 
+    /** Takes ownership of a prepared lookup at the coordinated list commit boundary. */
+    internal fun installSelectableIds(prepared: MutableScatterSet<SID>) {
+        mutableSelectableIds = prepared
+        currentListSet = prepared.asSet()
+        if (isActionMode) updateAllSelectorState()
+    }
+
     override fun toggleActionMode(isActionMode: Boolean, initialSelectedIds: Set<SID>?) {
         if (this.isActionMode == isActionMode) return
         this.isActionMode = isActionMode
@@ -303,8 +309,7 @@ class MultiSelectorDelegate<SID>(
             val itemBottom = viewHolder.itemView.run { y + height }
             postOnAnimationDelayed({
                 val rvBottom = Rect().apply { getLocalVisibleRect(this) }.bottom
-                val bottomOffset = calculateBottomOffset()
-                val scrollDistance = (itemBottom - (rvBottom - bottomOffset)).toInt()
+                val scrollDistance = (itemBottom - rvBottom ).toInt()
                 if (scrollDistance > 0) {
                     val restoreNestScrolling = isNestedScrollingEnabled
                     isNestedScrollingEnabled = false
@@ -321,19 +326,6 @@ class MultiSelectorDelegate<SID>(
             }, 700)
         }
         bottomSelected = NO_POSITION
-    }
-
-    private fun RecyclerView.calculateBottomOffset(): Int {
-        val locInfo = getLayoutLocationInfo()
-        return if (locInfo.isInsideTBLMainContainer) {
-            locInfo.tblParent?.let {
-                if (it.isImmersiveScroll) {
-                    Rect().apply { it.footerParent.getLocalVisibleRect(this) }.let { rect ->
-                        (rect.bottom - rect.top) + rootWindowInsets.getInsets(navigationBars()).bottom
-                    }
-                } else 0
-            } ?: 0
-        } else 0
     }
 
     private companion object {

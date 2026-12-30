@@ -1,9 +1,11 @@
 package dev.oneuiproject.oneui.delegates
 
 import android.graphics.Canvas
-import android.os.Handler
-import android.os.Looper
-import android.util.Log
+import android.graphics.Outline
+import android.graphics.Path
+import android.graphics.Rect
+import android.graphics.RectF
+import android.os.Build
 import android.view.View
 import android.view.View.LAYOUT_DIRECTION_RTL
 import androidx.recyclerview.widget.ItemTouchHelper
@@ -13,8 +15,6 @@ import androidx.recyclerview.widget.ItemTouchHelper.ACTION_STATE_SWIPE
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.RecyclerView.ViewHolder
 import androidx.recyclerview.widget.SeslSwipeListAnimator
-import java.util.Locale
-import androidx.core.text.layoutDirection
 
 
 /**
@@ -32,22 +32,16 @@ class SwipeItemCallbackDelegate(
     private val swipeActionCallback: SwipeActionListener
 ) : ItemTouchHelper.Callback() {
 
-    companion object {
-        private const val TAG = "SemSwipeCallback"
-    }
-
-    private val isRTL = Locale.getDefault().layoutDirection == LAYOUT_DIRECTION_RTL
-
     private var swipeItemView: View? = null
     private var isSwipeInProgress = false
-    private var isDelayedActionPending = false
 
     private var startX = 0f
     private var allowAction = false
 
+    private val outlineClipper = ItemOutlineClipper()
+
     override fun onSelectedChanged(viewholder: ViewHolder?, actionState: Int) {
         super.onSelectedChanged(viewholder, actionState)
-        Log.d(TAG, "onSelectedChanged : $actionState")
 
         if (viewholder != null) {
             when (actionState) {
@@ -69,12 +63,7 @@ class SwipeItemCallbackDelegate(
     override fun onSwiped(viewholder: ViewHolder, direction: Int) {
         if (allowAction) {
             val state = if (startX > 0.0f) ACTION_STATE_IDLE else ACTION_STATE_SWIPE
-            if (swipeActionCallback.onSwiped(viewholder.layoutPosition, direction, state)) {
-                Handler(Looper.getMainLooper()).postDelayed(
-                    { isDelayedActionPending = false },
-                    1000L
-                )
-            }
+            swipeActionCallback.onSwiped(viewholder.layoutPosition, direction, state)
 
             seslSwipeListAnimator.onSwiped(swipeItemView!!)
             isSwipeInProgress = false
@@ -86,7 +75,6 @@ class SwipeItemCallbackDelegate(
         recyclerView: RecyclerView,
         viewholder: ViewHolder
     ) {
-        Log.d(TAG, "clearView")
         seslSwipeListAnimator.clearSwipeAnimation(swipeItemView!!)
         isSwipeInProgress = true
         super.clearView(recyclerView, viewholder)
@@ -108,7 +96,8 @@ class SwipeItemCallbackDelegate(
     ): Int {
         return makeFlag(ACTION_STATE_SWIPE,
             getSwipeDir(swipeActionCallback.isLeftSwipeEnabled(viewholder),
-                swipeActionCallback.isRightSwipeEnabled(viewholder))
+                swipeActionCallback.isRightSwipeEnabled(viewholder),
+                recyclerView.layoutDirection == LAYOUT_DIRECTION_RTL)
         )
     }
 
@@ -117,7 +106,6 @@ class SwipeItemCallbackDelegate(
         viewHolder: ViewHolder,
         target: ViewHolder
     ): Boolean {
-        Log.d(TAG, "onMove")
         return true
     }
 
@@ -130,14 +118,19 @@ class SwipeItemCallbackDelegate(
         actionState: Int,
         isCurrentlyActive: Boolean
     ) {
-        Log.d(TAG, "onChildDrawOver")
-        if (allowAction && !isDelayedActionPending) {
+        if (allowAction) {
             startX = dX
-            seslSwipeListAnimator.doMoveAction(canvas, swipeItemView!!, dX, isCurrentlyActive)
+            val itemView = swipeItemView!!
+            val saveCount = canvas.save()
+            // The swipe overlay is drawn on the RecyclerView canvas, so the item's own
+            // clipToOutline doesn't apply to it. Clip it to the item's outline instead.
+            outlineClipper.clip(canvas, itemView)
+            seslSwipeListAnimator.doMoveAction(canvas, itemView, dX, isCurrentlyActive)
+            canvas.restoreToCount(saveCount)
         }
     }
 
-    private fun getSwipeDir(isLeftSwipeEnabled: Boolean, isRightSwipeEnabled: Boolean): Int {
+    private fun getSwipeDir(isLeftSwipeEnabled: Boolean, isRightSwipeEnabled: Boolean, isRTL: Boolean): Int {
         var flags = 0
         if (isRightSwipeEnabled) {
             flags += if (isRTL) ItemTouchHelper.END else ItemTouchHelper.START
@@ -150,6 +143,36 @@ class SwipeItemCallbackDelegate(
 }
 
 
+/**
+ * Clips a canvas to an item view's rounded outline. Swipe overlays are drawn on the
+ * [RecyclerView] canvas, where the item's own `clipToOutline` doesn't apply.
+ */
+internal class ItemOutlineClipper {
+    private val outline = Outline()
+    private val outlineRect = Rect()
+    private val clipRect = RectF()
+    private val clipPath = Path()
+
+    fun clip(canvas: Canvas, itemView: View) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return
+        val provider = itemView.outlineProvider ?: return
+        outline.setEmpty()
+        provider.getOutline(itemView, outline)
+        if (outline.isEmpty || !outline.getRect(outlineRect)) return
+        clipRect.set(outlineRect)
+        clipRect.offset(itemView.left.toFloat(), itemView.top.toFloat())
+        clipPath.rewind()
+        clipPath.addRoundRect(clipRect, outline.radius, outline.radius, Path.Direction.CW)
+        canvas.clipPath(clipPath)
+    }
+}
+
+/**
+ * Listener interface for swipe actions handled by [SwipeItemCallbackDelegate].
+ *
+ * Reports swipe events per item and lets the app decide, per [ViewHolder],
+ * which swipe directions are enabled.
+ */
 interface SwipeActionListener {
     /**
      * Called when a ViewHolder is swiped by the user.
@@ -173,5 +196,9 @@ interface SwipeActionListener {
      */
     fun isRightSwipeEnabled(viewHolder: ViewHolder): Boolean
 
+    /**
+     * Called when the swiped item view has been cleared and its swipe
+     * animation finished, i.e. the item is back to its resting state.
+     */
     fun onCleared()
 }

@@ -1,12 +1,8 @@
 package dev.oneuiproject.oneui.recyclerview.util
 
 import android.icu.text.AlphabeticIndex
-import android.os.Build
 import android.widget.SectionIndexer
-import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AppCompatDelegate
-import androidx.collection.MutableScatterMap
-import androidx.collection.mutableScatterMapOf
 import dev.oneuiproject.oneui.recyclerview.adapter.IndexedSelectableListAdapter
 import java.util.Locale
 
@@ -41,50 +37,49 @@ class SectionIndexerDelegate<T>(
     private val labelExtractor: (T) -> CharSequence
 ) : SemSectionIndexer<T> {
 
-    private val sectionMap: MutableScatterMap<String, Int> = mutableScatterMapOf()
-    private var _sections: Array<String> = emptyArray()
-    private var positionToSectionIndex: IntArray = IntArray(0)
-    private var cachedAlphabeticIndex: AlphabeticIndex.ImmutableIndex<Int>? = null
+    internal class Snapshot(
+        val sections: Array<String> = emptyArray(),
+        val firstPositions: Map<String, Int> = emptyMap(),
+        val positionToSectionIndex: IntArray = IntArray(0)
+    )
 
-    private companion object {
-        const val TAG = "SectionIndexerDelegate"
-    }
+    @Volatile private var snapshot = Snapshot()
+    @Volatile private var cachedAlphabeticIndex: AlphabeticIndex.ImmutableIndex<Int>? = null
 
     override fun updateSections(list: List<T>, useAlphabeticIndex: Boolean) {
-        val localSectionMap = mutableScatterMapOf<String, Int>()
-        val localSectionsList = mutableListOf<String>()
-        val localPositionToSectionIndex = IntArray(list.size)
-
-        val indexFunction: (Int) -> CharSequence =
-            if (!useAlphabeticIndex || Build.VERSION.SDK_INT < 24) {
-                { i -> labelExtractor(list[i]) }
-            } else {
-                { i ->
-                    val label = labelExtractor(list[i])
-                    with(getAlphabeticIndex()) { getBucket(getBucketIndex(label)).label }
-                }
-            }
-
-        for (i in list.indices) {
-            val currentLabel = indexFunction(i).toString()
-            if (!localSectionMap.containsKey(currentLabel)) {
-                localSectionsList.add(currentLabel)
-                localSectionMap[currentLabel] = i
-            }
-            localPositionToSectionIndex[i] = localSectionsList.size - 1
-        }
-
-        synchronized(this) {
-            sectionMap.clear()
-            sectionMap.putAll(localSectionMap)
-            _sections = localSectionsList.toTypedArray()
-            positionToSectionIndex = localPositionToSectionIndex
-        }
-        sectionMap.trim()
+        install(prepare(list.map { labelExtractor(it).toString() }, useAlphabeticIndex))
     }
 
+    /** Builds an isolated snapshot without changing the index currently used by the adapter. */
+    internal fun prepare(labels: List<String>, useAlphabeticIndex: Boolean): Snapshot =
+        checkNotNull(prepare(labels, useAlphabeticIndex) { true })
 
-    @RequiresApi(Build.VERSION_CODES.N)
+    /** Returns null as soon as a superseded preparation is detected. */
+    internal fun prepare(labels: List<String>, useAlphabeticIndex: Boolean, isCurrent: () -> Boolean): Snapshot? {
+        if (!isCurrent()) return null
+        val firstPositions = LinkedHashMap<String, Int>()
+        val sectionIndices = HashMap<String, Int>()
+        val positions = IntArray(labels.size)
+        val alphabeticIndex = if (labels.isNotEmpty() && useAlphabeticIndex) getAlphabeticIndex() else null
+
+        labels.forEachIndexed { position, label ->
+            if (!isCurrent()) return null
+            val section = alphabeticIndex?.let { it.getBucket(it.getBucketIndex(label)).label } ?: label
+            if (!firstPositions.containsKey(section)) {
+                sectionIndices[section] = firstPositions.size
+                firstPositions[section] = position
+            }
+            positions[position] = checkNotNull(sectionIndices[section])
+        }
+
+        if (!isCurrent()) return null
+        return Snapshot(firstPositions.keys.toTypedArray(), firstPositions, positions)
+    }
+
+    internal fun install(prepared: Snapshot) {
+        snapshot = prepared
+    }
+
     private fun getAlphabeticIndex(): AlphabeticIndex.ImmutableIndex<Int> {
         cachedAlphabeticIndex?.let { return it }
         synchronized(this) {
@@ -104,26 +99,20 @@ class SectionIndexerDelegate<T>(
     }
 
     override fun getPositionForSection(sectionIndex: Int): Int {
-        val currentSections = synchronized(this) { _sections }
-        return if (sectionIndex < 0 || sectionIndex >= currentSections.size) {
-            if (positionToSectionIndex.isNotEmpty()) positionToSectionIndex.size - 1 else 0
-        } else {
-            sectionMap[currentSections[sectionIndex]] ?: 0
-        }
+        val current = snapshot
+        val section = current.sections.getOrNull(sectionIndex)
+        return section?.let { current.firstPositions[it] }
+            ?: (current.positionToSectionIndex.size - 1).coerceAtLeast(0)
     }
 
     override fun getSectionForPosition(position: Int): Int {
-        val currentPositionToSectionIndex = synchronized(this) { positionToSectionIndex }
-        return if (position < 0 || position >= currentPositionToSectionIndex.size) {
-            if (currentPositionToSectionIndex.isNotEmpty()) currentPositionToSectionIndex.size - 1 else 0
-        } else {
-            currentPositionToSectionIndex[position]
-        }
+        val current = snapshot
+        return current.positionToSectionIndex.getOrNull(position)
+            ?: (current.sections.size - 1).coerceAtLeast(0)
     }
 
-    override fun getSections(): Array<String> {
-        return synchronized(this) { _sections.copyOf() }
-    }
+    override fun getSections(): Array<String> = snapshot.sections.copyOf()
+
 }
 
 /**
