@@ -1961,6 +1961,21 @@ class ToolbarLayoutTest {
         }
     }
 
+    @Test fun appBarOffsetRatioIsOneExpandedAndZeroCollapsed() = withToolbar { layout ->
+        org.junit.Assume.assumeTrue(layout.isExpandable)
+        val ratios = mutableListOf<Float>()
+        main {
+            layout.setExpanded(true, false)
+            layout.addOnAppBarOffsetChangedListener(Owner()) { _, _, ratio -> ratios += ratio }
+        }
+        awaitMain("Expanded ratio is not 1: $ratios") { layout.isExpanded && ratios.lastOrNull() == 1f }
+        main { layout.setExpanded(false, false) }
+        awaitMain("Collapsed ratio is not 0: $ratios") {
+            layout.ablVerticalOffset < 0 && ratios.lastOrNull() == 0f
+        }
+        assertTrue("Ratio left 0..1: $ratios", ratios.all { it in 0f..1f })
+    }
+
     @Test fun removedCustomBottomLayoutIsNotBoundToLaterRecyclerViews() = withToolbar { layout ->
         main {
             fun customBottom() = FloatingBottomLayout(layout.context).also {

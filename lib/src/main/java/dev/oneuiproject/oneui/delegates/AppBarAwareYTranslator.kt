@@ -28,12 +28,11 @@ import java.lang.ref.WeakReference
  * class IconsFragment : AbsFloatingScrollFragment(R.layout.fragment_icons) {
  *
  *     // For a single view
- *     override fun getYTranslatableViews(): Set<View>? =
- *         binding?.let { setOf(it.tvNoItem) }
+ *     override fun getAppBarTranslationViews(): Set<View> = setOf(binding.tvNoItem)
  *
  *     // or for multiple views
- *     // override fun getYTranslatableViews(): Set<View>? =
- *     //     binding?.let { setOf(it.tvNoItem, it.progressBar) }
+ *     // override fun getAppBarTranslationViews(): Set<View> =
+ *     //     setOf(binding.tvNoItem, binding.progressBar)
  * }
  * ```
  * [dev.oneuiproject.oneui.app.AbsFloatingScrollFragment] and

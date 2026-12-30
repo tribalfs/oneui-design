@@ -418,7 +418,7 @@ open class ToolbarLayout @JvmOverloads constructor(
          *
          * @param abl The app bar layout.
          * @param verticalOffset The app bar's vertical offset, in pixels: 0 when expanded, negative when scrolled.
-         * @param offsetRatio The expanded fraction, from 1 (fully expanded) to 0 (collapsed).
+         * @param offsetRatio The expanded fraction, from 1 (fully expanded) to 0 (collapsed or hidden).
          */
         fun onOffsetChanged(abl: AppBarLayout, verticalOffset: Int, offsetRatio: Float)
     }
@@ -2826,8 +2826,9 @@ open class ToolbarLayout @JvmOverloads constructor(
     }
 
     private fun computeScrollRatio(): Float {
+        // The bar slides on past its collapsed offset when it hides; it is still fully collapsed there.
         return appBarLayout.totalScrollRange.toFloat()
-            .let { if (it == 0f) 0f else 1f + (ablVerticalOffset + it)/ it }
+            .let { if (it == 0f) 0f else (1f + ablVerticalOffset / it).coerceIn(0f, 1f) }
     }
 
     private fun dispatchAppBarOffsetChanged() {

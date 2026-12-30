@@ -42,11 +42,10 @@ import dev.oneuiproject.oneui.layout.DrawerLayout as OneUIDrawerLayout
  * - `app:tieredDrawerElevation`: Use the OneUI LG elevation tier for the expanded drawer
  *       and ZERO for the collapsed drawer. LARGE inline drawers have a 10dp edge inset.
  *       The background fades away when fully collapsed. Default: true.
- * - `app:navRailFloatingDrawer`: Overlay a rounded drawer below the width threshold;
- *       use an inline rail at or above it. Default: true. Outside taps and handled menu selections
- *       dismiss an unlocked floating drawer.
  * - `app:inlineDrawerWidthThreshold`: Available pane width at which the drawer becomes inline
- *       and stops using background blur. Default: 960dp. These options apply only to navigation rail mode.
+ *       and stops using background blur. Below it, the drawer opens as a rounded overlay, which outside
+ *       taps and handled menu selections dismiss while it is unlocked. Default: 960dp.
+ *       These options apply only to navigation rail mode.
  *
  * Floating drawers retain [closeNavRailOnBack], drawer locking, and predictive-back policies.
  *
