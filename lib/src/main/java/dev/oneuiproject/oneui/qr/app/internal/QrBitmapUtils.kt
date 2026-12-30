@@ -13,6 +13,7 @@ import android.graphics.Rect
 import android.graphics.RectF
 import androidx.camera.core.ImageProxy
 import androidx.camera.core.internal.utils.ImageUtil.rotateBitmap
+import androidx.core.graphics.createBitmap
 
 
 /**
@@ -57,7 +58,7 @@ internal fun Bitmap.cropToUprightSquare(cornerPoints: Array<Point>?): Bitmap? {
         setPolyToPoly(src, 0, dst, 0, 4)
     }
 
-    val out = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
+    val out = createBitmap(side, side)
     val canvas = Canvas(out)
     val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
 
@@ -71,7 +72,17 @@ internal fun Bitmap.cropToUprightSquare(cornerPoints: Array<Point>?): Bitmap? {
  * visually matches what the user sees in the PreviewView
  */
 @SuppressLint("RestrictedApi")
-internal fun ImageProxy.toFrameBitmap() = rotateBitmap(toBitmap(), imageInfo.rotationDegrees)
+internal fun ImageProxy.toFrameBitmap(): Bitmap {
+    val source = toBitmap()
+    try {
+        val upright = rotateBitmap(source, imageInfo.rotationDegrees)
+        if (upright !== source) source.recycle()
+        return upright
+    } catch (error: Exception) {
+        source.recycle()
+        throw error
+    }
+}
 
 internal fun getTargetRect(
     cornerPoints: Array<Point>?,

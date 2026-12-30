@@ -8,6 +8,7 @@ import android.view.View
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
+import androidx.core.graphics.toColorInt
 
 internal class CropOverlayView @JvmOverloads constructor(
     context: Context,
@@ -20,7 +21,7 @@ internal class CropOverlayView @JvmOverloads constructor(
     // ------------------------------------------------------------------------------------
 
     private val dimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#99000000")
+        color = "#99000000".toColorInt()
         style = Paint.Style.FILL
     }
 
@@ -45,6 +46,7 @@ internal class CropOverlayView @JvmOverloads constructor(
     }
 
     private val clipPath = Path()
+    private val frameRect = RectF()
 
     // ------------------------------------------------------------------------------------
     // State
@@ -197,7 +199,8 @@ internal class CropOverlayView @JvmOverloads constructor(
         canvas.drawPath(clipPath, dimPaint)
 
         val inset = max(0f, (handleStrokeWidth - frameStrokeWidth) / 2f)
-        val frameRect = RectF(cropRect).apply { inset(inset, inset) }
+        frameRect.set(cropRect)
+        frameRect.inset(inset, inset)
         canvas.drawRect(frameRect, framePaint)
 
         drawCornerHandles(canvas, cropRect)

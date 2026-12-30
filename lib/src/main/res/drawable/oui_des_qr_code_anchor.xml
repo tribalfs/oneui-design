@@ -1,14 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item>
-        <shape android:shape="oval">
-            <stroke android:width="5dp" android:color="#ff505050"/>
-            <size android:height="35dp" android:width="35dp"/>
-        </shape>
-    </item>
-    <item android:left="10dp" android:top="10dp" android:right="10dp" android:bottom="10dp">
-        <shape android:shape="oval">
-            <solid android:color="#ff505050"/>
-        </shape>
-    </item>
-</layer-list>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="35dp"
+    android:height="35dp"
+    android:viewportWidth="35"
+    android:viewportHeight="35">
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#ff505050"
+        android:strokeWidth="5"
+        android:pathData="M17.5,2.5A15,15 0,1 0,17.5,32.5A15,15 0,1 0,17.5,2.5" />
+    <path
+        android:fillColor="#ff505050"
+        android:pathData="M17.5,10A7.5,7.5 0,1 0,17.5,25A7.5,7.5 0,1 0,17.5,10" />
+</vector>

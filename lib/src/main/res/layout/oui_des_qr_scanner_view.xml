@@ -33,15 +33,16 @@
 
         <ImageView
             android:background="@drawable/oui_des_qr_gallery_btn"
-            android:contentDescription="Open gallery"
+            android:contentDescription="@string/oui_des_open_gallery"
             android:id="@+id/gallery_button"
             android:layout_height="@dimen/oui_des_qr_scanner_btn_size"
             android:layout_marginBottom="@dimen/oui_des_qr_scanner_btn_bottom_margin"
             android:layout_marginEnd="@dimen/oui_des_qr_scanner_btn_horizontal_margin"
             android:layout_width="@dimen/oui_des_qr_scanner_btn_size"
-            android:tooltipText="Open gallery"
+            android:tooltipText="@string/oui_des_open_gallery"
             app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toEndOf="parent" />
+            app:layout_constraintEnd_toEndOf="parent"
+            tools:targetApi="26" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 

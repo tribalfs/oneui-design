@@ -47,12 +47,15 @@ import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
 import dev.oneuiproject.oneui.design.R
 import dev.oneuiproject.oneui.ktx.dpToPx
+import dev.oneuiproject.oneui.qr.app.internal.QrBitmapProcessor
+import dev.oneuiproject.oneui.qr.app.internal.QrImageCropper
 import dev.oneuiproject.oneui.qr.app.internal.QrCodeScanEngine
 import dev.oneuiproject.oneui.qr.app.internal.cropToUprightSquare
 import dev.oneuiproject.oneui.qr.app.internal.distance
 import dev.oneuiproject.oneui.qr.app.internal.getAngleDegrees
 import dev.oneuiproject.oneui.qr.app.internal.getTargetRect
 import dev.oneuiproject.oneui.qr.app.internal.normalizeWith
+import dev.oneuiproject.oneui.qr.app.internal.suggestedTitle
 import dev.oneuiproject.oneui.qr.widget.internal.AnimatorFactory
 import dev.oneuiproject.oneui.qr.widget.internal.AnimatorFactory.defaultScanningPathInterpolator
 import dev.oneuiproject.oneui.qr.widget.internal.AnimatorFactory.sineInOut60
@@ -60,6 +63,27 @@ import dev.oneuiproject.oneui.widget.StrokedTextView
 
 /**
  * A high-level, self-contained UI component for scanning QR codes.
+ *
+ * **Important: declare the ML Kit and CameraX runtime dependencies in the consuming app.**
+ * OneUI Design uses ML Kit and CameraX as compile-only dependencies and does not bundle them.
+ * Declare compatible versions in the app module's dependencies, for example:
+ *
+ * ```kotlin
+ * implementation("com.google.mlkit:barcode-scanning:17.3.0")
+ * val cameraXVersion = "1.6.2"
+ * implementation("androidx.camera:camera-core:$cameraXVersion")
+ * implementation("androidx.camera:camera-camera2:$cameraXVersion")
+ * implementation("androidx.camera:camera-lifecycle:$cameraXVersion")
+ * implementation("androidx.camera:camera-view:$cameraXVersion")
+ * ```
+ *
+ * Versions `17.3.0` and `1.6.2` are examples, not exact version requirements.
+ * Keep CameraX modules on the same compatible version. Use `implementation` so
+ * CameraX types exposed by the scanner are also available at compile time.
+ *
+ * Declaring these as `compileOnly`, or adding only `barcode-scanning-common`, is
+ * insufficient. Do not combine bundled and Play Services scanner implementations.
+ * Missing these dependencies can cause runtime failures when scanning is used.
  *
  * `QrCodeScannerView` encapsulates:
  * - CameraX frame analysis via [imageAnalyzer]
@@ -114,6 +138,21 @@ class QrCodeScannerView @JvmOverloads constructor(
         fun onQRDetected(content: String): Boolean
 
         /**
+         * Called when a QR code has been successfully decoded, together with a title
+         * suggested from its content, such as a Wi-Fi SSID, a bookmark title or the link's
+         * host, a contact name, an event summary, or the first line of plain text.
+         *
+         * The default implementation ignores [suggestedTitle] and calls [onQRDetected].
+         *
+         * @param content The decoded QR payload.
+         * @param suggestedTitle A short title derived from [content], or `null` if none
+         *        could be derived.
+         * @return `true` if the content is accepted and handled.
+         *         Returning `false` triggers a "not supported" error dialog.
+         */
+        fun onQRDetected(content: String, suggestedTitle: String?): Boolean = onQRDetected(content)
+
+        /**
          * Called when decoding fails for a static input image
          * (e.g. gallery image or cropped bitmap).
          */
@@ -143,6 +182,10 @@ class QrCodeScannerView @JvmOverloads constructor(
          */
         fun onStaticImageModeChanged(isStaticImageMode: Boolean)
     }
+
+    private val imageCropper by lazy { QrImageCropper() }
+    private val detectionProcessor = QrBitmapProcessor()
+    private val orientationProcessor = QrBitmapProcessor()
 
     private var decodedImageBitmap: Bitmap? = null
     private var listener: Listener? = null
@@ -194,6 +237,7 @@ class QrCodeScannerView @JvmOverloads constructor(
     private var flashAnimator: ValueAnimator? = null
     private var qrDetectAnimation: AnimatorSet? = null
     private var qrCodeResult: String? = null
+    private var qrCodeSuggestedTitle: String? = null
     private var staticInputImage: InputImage? = null
     private var rotation: Float = 0f
 
@@ -294,6 +338,9 @@ class QrCodeScannerView @JvmOverloads constructor(
             override fun onAnimationEnd(animator: Animator) {
                 roiLottie.visibility = INVISIBLE
                 roi.visibility = VISIBLE
+                qrCodeScanEngine.setUiAnalysisPaused(
+                    isErrorDialogShowing() || isNotMatchedDialogShowing() || decodedImageBitmap != null
+                )
                 staticInputImage?.let {
                     qrCodeScanEngine.processSingleImage(it, it.bitmapInternal!!)
                 }
@@ -308,7 +355,11 @@ class QrCodeScannerView @JvmOverloads constructor(
      *              `false` to resume live scanning.
      */
     fun pauseAnalysis(pause: Boolean) {
+        imageCropper.cancel()
+        detectionProcessor.cancel()
+        orientationProcessor.cancel()
         if (pause) {
+            resetFlashButton()
             hideDefaultViews()
             resetRoiGroup()
             qrCodeScanEngine.pauseAnalysis()
@@ -339,81 +390,77 @@ class QrCodeScannerView @JvmOverloads constructor(
     }
 
     /**
-     * Crops the currently displayed decoded image and attempts QR decoding
-     * within the cropped region.
+     * Asynchronously crops the displayed image and then starts QR decoding in the cropped region.
      *
-     * @param cropRectView Crop rectangle in view coordinates.
-     * @param onDecodedImageUpdated Callback invoked after decoded image is updated
-     * to the cropped version.
+     * Call on the main thread. Crop coordinates and image bounds are captured immediately; bitmap
+     * copies run on a worker. The detector crop retains extra quiet-zone padding around the display
+     * crop. The cropped bitmap becomes available through [getDecodedImage] in the completion callback.
+     * New image/crop requests, clearing the image, changing analysis mode, canceling animations, or
+     * detaching this view cancel pending work without invoking its completion callback.
+     *
+     * @param cropRectView Crop rectangle in view coordinates; this method does not mutate it.
+     * @param onDecodedImageUpdated Called on the main thread after both crops have been installed and
+     * decoding animation has started. This signals image preparation, not successful QR detection.
      */
     fun cropAndDecode(cropRectView: RectF, onDecodedImageUpdated: () -> Unit) {
+        staticInputImage = null
+        cancelAnimation()
         decodedImage.visibility = INVISIBLE
-
         val bitmap = decodedImageBitmap ?: run {
             resetAndAnimateRoi()
             return
         }
-
-        // Bounds of decodedImage inside this view
-        val imageBounds = getDecodedImageBounds() // RectF in view coords
-
-        // Intersect to be safe
+        val imageBounds = getDecodedImageBounds()
         val effectiveCrop = RectF(cropRectView)
-        if (!effectiveCrop.intersect(imageBounds)) {
-            // Nothing valid to crop; reset
+        if (imageBounds.isEmpty || !effectiveCrop.intersect(imageBounds)) {
             resetAndAnimateRoi()
             return
         }
-
-        // User-visible cropped image
-        val normalizedCrop = effectiveCrop.normalizeWith(imageBounds, bitmap)
-        val nWidth = normalizedCrop.width().toInt()
-        val nHeight = normalizedCrop.height().toInt()
-        if (nWidth <= 0 || nHeight <= 0) {
-            resetAndAnimateRoi()
-           return
+        fun pixelRegion(crop: RectF): Rect {
+            val normalized = crop.normalizeWith(imageBounds, bitmap)
+            val left = normalized.left.toInt()
+            val top = normalized.top.toInt()
+            return Rect(left, top, left + normalized.width().toInt(), top + normalized.height().toInt())
         }
-        val cropped = Bitmap.createBitmap(
-            bitmap,
-            normalizedCrop.left.toInt(),
-            normalizedCrop.top.toInt(),
-            nWidth,
-            nHeight
-        )
-        updateToDecodedImageLayout()
-        showDecodedImage(cropped, false)
-
-        // For input bitmap, widen quit zone in case border is cropped too thinly
+        val displayRegion = pixelRegion(effectiveCrop)
+        // Preserve the existing quiet zone in view coordinates before mapping to source pixels.
         effectiveCrop.inset(-quitZoneInset, -quitZoneInset)
-        val inputNormalizedCrop = effectiveCrop.normalizeWith(imageBounds, bitmap)
-        val nInputWidth = inputNormalizedCrop.width().toInt()
-        val nHeight2 = inputNormalizedCrop.height().toInt()
-        if (nInputWidth <= 0 || nHeight2 <= 0) {
+        val detectorRegion = pixelRegion(effectiveCrop)
+        if (displayRegion.isEmpty || detectorRegion.isEmpty) {
             resetAndAnimateRoi()
             return
         }
-        val inputBitmap = Bitmap.createBitmap(
-            bitmap,
-            inputNormalizedCrop.left.toInt(),
-            inputNormalizedCrop.top.toInt(),
-            nInputWidth,
-            nHeight2
+        imageCropper.crop(bitmap, displayRegion, detectorRegion,
+            onLoaded = { display, detector ->
+                staticInputImage = InputImage.fromBitmap(detector, 0)
+                updateToDecodedImageLayout()
+                displayDecodedImage(display, false)
+                startQrRoiAnimation()
+                onDecodedImageUpdated()
+            },
+            onError = {
+                resetAndAnimateRoi()
+                if (isContextValid()) {
+                    showDetectErrorDialog()
+                    listener?.onInputImageError()
+                }
+            }
         )
-        staticInputImage = InputImage.fromBitmap(inputBitmap, 0)
-
-        startQrRoiAnimation()
-        onDecodedImageUpdated()
     }
 
     /**
      * Clears the currently decoded image and related state.
      */
     fun resetDecodedImage() {
+        imageCropper.cancel()
+        detectionProcessor.cancel()
+        orientationProcessor.cancel()
         decodedImage.visibility = INVISIBLE
         decodedImage.setImageBitmap(null)
         decodedImage.rotation = 0f
         decodedImageBitmap = null
         staticInputImage = null
+        updateAnalysisPauseState()
     }
 
     /**
@@ -443,7 +490,15 @@ class QrCodeScannerView @JvmOverloads constructor(
      * @param updateInputImage Whether this bitmap should be used for decoding.
      */
     fun showDecodedImage(bitmap: Bitmap, updateInputImage: Boolean = false) {
+        imageCropper.cancel()
+        detectionProcessor.cancel()
+        orientationProcessor.cancel()
+        displayDecodedImage(bitmap, updateInputImage)
+    }
+
+    private fun displayDecodedImage(bitmap: Bitmap, updateInputImage: Boolean) {
         decodedImageBitmap = bitmap
+        qrCodeScanEngine.setUiAnalysisPaused(true)
         decodedImage.visibility = VISIBLE
         decodedImage.setImageBitmap(bitmap)
         if (updateInputImage) {
@@ -472,6 +527,7 @@ class QrCodeScannerView @JvmOverloads constructor(
      * when resuming live scanning.
      */
     fun startQrRoiAnimation() {
+        qrCodeScanEngine.setUiAnalysisPaused(true)
         if (blackBg.isVisible && !decodedImage.isVisible) {
             blackBg.animate().apply {
                 alpha(0.0f)
@@ -491,7 +547,19 @@ class QrCodeScannerView @JvmOverloads constructor(
     /**
      * Cancels any running scan or detection animations.
      */
+    private fun updateAnalysisPauseState() {
+        qrCodeScanEngine.setUiAnalysisPaused(
+            isQrRoiAnimating() || isErrorDialogShowing() ||
+                isNotMatchedDialogShowing() || decodedImageBitmap != null
+        )
+    }
+
+    /** Cancels the running detection, crop and ROI animations and resumes analysis if nothing else pauses it. */
     fun cancelAnimation() {
+        blackBg.animate().cancel()
+        imageCropper.cancel()
+        detectionProcessor.cancel()
+        orientationProcessor.cancel()
         qrDetectAnimation?.apply {
             if (isStarted) cancel()
         }
@@ -499,6 +567,7 @@ class QrCodeScannerView @JvmOverloads constructor(
         if (isQrRoiAnimating()) {
             roiLottie.cancelAnimation()
         }
+        updateAnalysisPauseState()
     }
 
     /**
@@ -509,6 +578,7 @@ class QrCodeScannerView @JvmOverloads constructor(
      * @param rotation Rotation angle in degrees.
      */
     fun updateOrientation(rotation: Float) {
+        if (this.rotation == rotation) return
         this.rotation = rotation
         AnimatorFactory.rotation(flashButton, to = rotation).start()
         AnimatorFactory.rotation(galleryButton, to = rotation).start()
@@ -521,6 +591,7 @@ class QrCodeScannerView @JvmOverloads constructor(
      * Displays a decode failure dialog for static images.
      */
     fun showDetectErrorDialog() {
+        qrCodeScanEngine.setUiAnalysisPaused(true)
         listener?.onStaticImageModeChanged(true)
         detectErrorDialog = AlertDialog.Builder(getContext()).apply {
             setTitle(R.string.oui_des_qrdialog_decode_error_title)
@@ -545,6 +616,7 @@ class QrCodeScannerView @JvmOverloads constructor(
      * does not match the expected type.
      */
     fun showNotMatchedRequestedScanTypeErrorDialog() {
+        qrCodeScanEngine.setUiAnalysisPaused(true)
         listener?.onStaticImageModeChanged(true)
         notMatchedScanTypeErrorDialog = AlertDialog.Builder(getContext()).apply {
             setTitle(R.string.oui_des_qrdialog_not_matched_request_type_error_title)
@@ -696,6 +768,7 @@ class QrCodeScannerView @JvmOverloads constructor(
             scaleY = 1.0f
             visibility = INVISIBLE
         }
+        qrDetectedImage.setImageDrawable(null)
         qrDetectedImage.background = null
         qrScanningRectangle.visibility = INVISIBLE
     }
@@ -728,7 +801,10 @@ class QrCodeScannerView @JvmOverloads constructor(
 
     private fun updateDecodedImageOrientation(rotationDegrees: Int) {
         decodedImageBitmap?.let {
-            decodedImage.setImageBitmap(getRotatedBitmap(it, rotationDegrees))
+            orientationProcessor.process(it,
+                transform = { source -> getRotatedBitmap(source, rotationDegrees) },
+                onLoaded = { rotated -> decodedImage.setImageBitmap(rotated) },
+                onError = {})
         }
     }
 
@@ -745,6 +821,7 @@ class QrCodeScannerView @JvmOverloads constructor(
     }
 
 
+    /** Hides the default overlay views without animation. */
     fun hideDefaultViewsImmediate() {
         defaultViewGroup.animate().cancel()
         defaultViewGroup.alpha = 0f
@@ -811,6 +888,7 @@ class QrCodeScannerView @JvmOverloads constructor(
         flashButton.isActivated = !isActivated
     }
 
+    /** Returns whether the region-of-interest animation is playing. */
     fun isQrRoiAnimating(): Boolean = roiLottie.isAnimating
 
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
@@ -830,11 +908,13 @@ class QrCodeScannerView @JvmOverloads constructor(
         super.onDetachedFromWindow()
         cancelAnimation()
         flashAnimator?.cancel()
+        resetQrImageGroup()
         dismissDialog()
         // engine stays reusable: scanner client is recreated on next frame if detached again
         qrCodeScanEngine.release()
     }
 
+    /** Centers the region-of-interest frame vertically, as used when showing a decoded image. */
     fun updateToDecodedImageLayout() {
         roiGroup.updateLayoutParams<ConstraintLayout.LayoutParams> {
             topToTop = PARENT_ID
@@ -901,7 +981,7 @@ class QrCodeScannerView @JvmOverloads constructor(
     }
 
     private fun dispatchScanResult() {
-        if (listener?.onQRDetected(qrCodeResult ?: "") != true) {
+        if (listener?.onQRDetected(qrCodeResult ?: "", qrCodeSuggestedTitle) != true) {
             if (isContextValid()) {
                 showNotMatchedRequestedScanTypeErrorDialog()
             }
@@ -918,7 +998,7 @@ class QrCodeScannerView @JvmOverloads constructor(
         return ctx !is Activity || !ctx.isFinishing && !ctx.isDestroyed
     }
 
-    private inline fun processQR(
+    private fun processQR(
         qrContent: String,
         frameBitmap: Bitmap,
         barcode: Barcode,
@@ -927,9 +1007,9 @@ class QrCodeScannerView @JvmOverloads constructor(
         disableGalleryButton(true)
 
         this@QrCodeScannerView.qrCodeResult = qrContent
+        qrCodeSuggestedTitle = barcode.suggestedTitle()
         performHapticFeedback(HapticFeedbackConstants.CONFIRM)
 
-        val uprightQRImage = frameBitmap.cropToUprightSquare(barcode.cornerPoints) ?: return
         val angleDeg = getAngleDegrees(barcode.cornerPoints) ?: 0f
 
         val minSize = resources.getDimension(R.dimen.oui_des_qr_scanner_detected_image_min_size)
@@ -956,12 +1036,19 @@ class QrCodeScannerView @JvmOverloads constructor(
             )
         }
 
-        hideDefaultViews()
-        startQrDetectAnimation(uprightQRImage, targetRect, angleDeg)
-
-        if (!isCameraInput) {
-            staticInputImage = null
-        }
+        val corners = barcode.cornerPoints?.map { Point(it) }?.toTypedArray()
+        detectionProcessor.process(frameBitmap, ownsSource = isCameraInput,
+            transform = { it.cropToUprightSquare(corners) },
+            onLoaded = { uprightQRImage ->
+                hideDefaultViews()
+                startQrDetectAnimation(uprightQRImage, targetRect, angleDeg)
+                if (!isCameraInput) staticInputImage = null
+            },
+            onError = {
+                disableGalleryButton(false)
+                if (isCameraInput) qrCodeScanEngine.resumeAnalysis()
+                else showDetectErrorDialog()
+            })
     }
 
     private fun resetView() {
@@ -1064,4 +1151,3 @@ class QrCodeScannerView @JvmOverloads constructor(
         }
     }
 }
-

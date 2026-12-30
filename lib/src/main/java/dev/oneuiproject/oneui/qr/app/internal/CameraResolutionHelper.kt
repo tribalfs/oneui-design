@@ -6,7 +6,6 @@ import android.os.Build
 import android.os.Build.VERSION
 import android.util.Size
 import android.view.WindowManager
-import androidx.annotation.RequiresApi
 import androidx.camera.core.AspectRatio
 import androidx.camera.core.resolutionselector.AspectRatioStrategy
 import androidx.camera.core.resolutionselector.ResolutionSelector
@@ -50,7 +49,6 @@ internal object CameraResolutionHelper {
     /**
      * Decide whether 4:3 or 16:9 is closer to the actual device screen ratio.
      */
-    @RequiresApi(Build.VERSION_CODES.M)
     fun chooseDeviceFriendlyAspectRatio(context: Context): Int {
         val (w, h) = getWindowSize(context)
 

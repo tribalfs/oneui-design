@@ -1,6 +1,8 @@
 package dev.oneuiproject.oneui.qr.widget
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.drawable.Drawable
 import android.util.AttributeSet
@@ -14,9 +16,24 @@ import androidx.core.graphics.toColorInt
 import dev.oneuiproject.oneui.design.R
 import dev.oneuiproject.oneui.ktx.dpToPxFactor
 import dev.oneuiproject.oneui.qr.utils.QrEncoder
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.drawable.toDrawable
 
 /**
  * An [ImageView] subclass that displays a QR code.
+ *
+ * Generating and displaying QR codes does not require the optional ML Kit or CameraX scanning dependencies.
  *
  * This view renders a QR code based on the provided content and allows for
  * customization of its appearance.
@@ -28,15 +45,25 @@ import dev.oneuiproject.oneui.qr.utils.QrEncoder
  * - `qrSize`: The size of the QR code in pixels.
  * - `qrTintAnchor`: Whether the anchor points of the QR code should be tinted with the foreground color.
  * - `qrTintFrame`: Whether the frame of the QR code should be tinted with the foreground color.
+ * - `qrBorderWidth`: The width of the QR code's border in pixels.
+ * - `qrBorderRadius`: The corner radius of the QR code's border in pixels.
  *
  * **Important:** To apply changes made to these properties programmatically after the
  * view has been initially displayed, you must call [invalidate] to show the changes.
  * If `qrSize` is changed, calling [requestLayout] before [invalidate] may also be necessary
  * to ensure the view's dimensions are correctly updated
+ *
+ * Generation runs on a worker by default. Set [isAsyncGenerationEnabled] to false (or XML
+ * `app:qrAsyncGeneration="false"`) for synchronous rendering. In asynchronous mode the
+ * previous image remains visible until the latest request completes; detached views cancel pending
+ * publication and retry on attachment. Call setters and [invalidate] on the main thread.
+ * Styling changes reuse
+ * the encoded matrix for the current content; changing the content replaces that cache. Ordinary
+ * invalidation without pending changes reuses the displayed bitmap.
  * # Example usage:
  * **1. XML Layout:**
  * ```xml
- * <dev.oneuiproject.oneui.widget.QrImageView
+ * <dev.oneuiproject.oneui.qr.widget.QrImageView
  *    android:id="@+id/qr_image_1"
  *    android:layout_width="wrap_content"
  *    android:layout_height="wrap_content"
@@ -100,6 +127,48 @@ open class QrImageView @JvmOverloads constructor(
     private var tintAnchor = false
     private var tintFrame = false
     private var regenerate = false
+    private var cachedEncoder: QrEncoder? = null
+    private var encodedContent: String? = null
+    // Each cache has a single owner: serialized workers or the main thread.
+    private var cachedSyncEncoder: QrEncoder? = null
+    private var syncEncodedContent: String? = null
+    private val renderMutex = Mutex()
+    private var renderJob: Job? = null
+    private var renderGeneration = 0L
+    private var pendingRender = false
+    private val renderScope by lazy {
+        CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    }
+
+    /** Background generation is enabled by default; changes take effect on the next [invalidate]. */
+    var isAsyncGenerationEnabled: Boolean = true
+        set(value) {
+            if (field == value) return
+            field = value
+            if (pendingRender) cancelRender()
+            pendingRender = false
+            regenerate = true
+        }
+
+    /** True when the displayed QR image matches the applied properties and no render is pending. */
+    val isQrImageReady: Boolean get() = !regenerate && !pendingRender && drawable != null
+
+    /** Main-thread notification when rendering starts, completes, fails, or is canceled. */
+    var onQrImageReadyChanged: ((Boolean) -> Unit)? = null
+
+    private fun cancelRender() {
+        renderGeneration++
+        renderJob?.cancel()
+        renderJob = null
+    }
+
+    private data class RenderRequest(
+        val content: String, val size: Int,
+        val icon: Drawable?, val roundedFrame: Boolean,
+        val background: Int, val foreground: Int,
+        val tintAnchor: Boolean, val tintFrame: Boolean,
+        val borderWidth: Int, val borderRadius: Int
+    )
 
     private val dpToPx = context.dpToPxFactor
 
@@ -110,39 +179,154 @@ open class QrImageView @JvmOverloads constructor(
         attrs?.let {
             context.withStyledAttributes(
                 attrs,
-                R.styleable.QRImageView,
+                R.styleable.QrImageView,
                 defStyleAttr,
                 defStyleRes
             ) {
-                content = getString(R.styleable.QRImageView_qrContent)
+                content = getString(R.styleable.QrImageView_qrContent)
                 bgColor =
-                    getColor(R.styleable.QRImageView_qrBackgroundColor, "#fcfcfc".toColorInt())
-                fgColor = getColor(R.styleable.QRImageView_qrForegroundColor, Color.BLACK)
-                icon = getDrawable(R.styleable.QRImageView_qrIcon)
-                roundedFrame = getBoolean(R.styleable.QRImageView_qrRoundedFrame, true)
-                size = getDimensionPixelSize(R.styleable.QRImageView_qrSize, -1)
-                tintAnchor = getBoolean(R.styleable.QRImageView_qrTintAnchor, false)
-                tintFrame = getBoolean(R.styleable.QRImageView_qrTintFrame, false)
-                borderWidth = getDimensionPixelSize(R.styleable.QRImageView_qrBorderWidth, borderWidth)
-                borderRadius = getDimensionPixelSize(R.styleable.QRImageView_qrBorderRadius, borderRadius)
+                    getColor(R.styleable.QrImageView_qrBackgroundColor, "#fcfcfc".toColorInt())
+                fgColor = getColor(R.styleable.QrImageView_qrForegroundColor, Color.BLACK)
+                icon = getDrawable(R.styleable.QrImageView_qrIcon)
+                roundedFrame = getBoolean(R.styleable.QrImageView_qrRoundedFrame, true)
+                size = getDimensionPixelSize(R.styleable.QrImageView_qrSize, -1)
+                tintAnchor = getBoolean(R.styleable.QrImageView_qrTintAnchor, false)
+                tintFrame = getBoolean(R.styleable.QrImageView_qrTintFrame, false)
+                borderWidth = getDimensionPixelSize(R.styleable.QrImageView_qrBorderWidth, borderWidth)
+                borderRadius = getDimensionPixelSize(R.styleable.QrImageView_qrBorderRadius, borderRadius)
+                isAsyncGenerationEnabled = getBoolean(R.styleable.QrImageView_qrAsyncGeneration, true)
                 updateImage()
             }
         }
     }
 
     private fun updateImage() {
-        val qrEncoder = QrEncoder(context, content ?: "").apply {
-            if (size != -1) setSize(size)
-            setIcon(icon)
-            roundedFrame(roundedFrame)
-            setBackgroundColor(bgColor)
-            setForegroundColor(fgColor, tintAnchor, tintFrame)
-            setBorderWidth(borderWidth)
-            setBorderRadius(borderRadius)
+        if (pendingRender) cancelRender()
+        pendingRender = false
+        val currentContent = content ?: run {
+            regenerate = false
+            setImageDrawable(null)
+            onQrImageReadyChanged?.invoke(false)
+            return
         }
+        // Drawables can be shared with other views. Snapshot a small icon on main, restoring bounds,
+        // so the worker never changes the bounds/state of a caller-owned drawable.
+        val iconBitmap = if (isAsyncGenerationEnabled) icon?.let { drawable ->
+            val side = (48 * dpToPx).toInt().coerceAtLeast(1)
+            val bitmap = createBitmap(side, side)
+            val originalBounds = android.graphics.Rect(drawable.bounds)
+            try {
+                drawable.setBounds(0, 0, side, side)
+                drawable.draw(Canvas(bitmap))
+            } catch (error: Exception) {
+                bitmap.recycle()
+                throw error
+            } finally {
+                drawable.bounds = originalBounds
+            }
+            bitmap
+        } else null
+
+        val request = RenderRequest(
+            currentContent,
+            if (size == -1) (200 * dpToPx).toInt() else size,
+            iconBitmap?.toDrawable(resources) ?: icon,
+            roundedFrame,
+            bgColor,
+            fgColor,
+            tintAnchor,
+            tintFrame,
+            borderWidth,
+            borderRadius
+        )
+
         regenerate = false
-        //This internally calls super.invalidate()
-        setImageBitmap(qrEncoder.generate())
+
+        if (isAsyncGenerationEnabled && !isInEditMode) {
+            pendingRender = true
+            val token = renderGeneration
+            renderJob = renderScope.launch(start = CoroutineStart.UNDISPATCHED) {
+                var bitmap: Bitmap? = null
+                var published = false
+                try {
+                    withContext(Dispatchers.Default) {
+                        // Waiting for another render is cancellable, so obsolete requests never
+                        // block worker threads or begin encoding after acquiring the mutex.
+                        renderMutex.withLock {
+                            ensureActive()
+                            bitmap = render(request, asynchronous = true)
+                        }
+                    }
+
+                    ensureActive()
+                    if (token == renderGeneration) {
+                        pendingRender = false
+                        published = true
+                        setImageBitmap(bitmap)
+                        onQrImageReadyChanged?.invoke(isQrImageReady)
+                    }
+                } catch (e: Exception) {
+                    if (e is CancellationException) throw e
+
+                    ensureActive()
+                    if (token == renderGeneration) {
+                        pendingRender = false
+                        setImageDrawable(null)
+                        onQrImageReadyChanged?.invoke(false)
+                    }
+                } finally {
+                    if (!published) bitmap?.recycle()
+                    iconBitmap?.recycle()
+                }
+            }
+            onQrImageReadyChanged?.invoke(false)
+        } else {
+            try {
+                setImageBitmap(render(request, asynchronous = false))
+                onQrImageReadyChanged?.invoke(isQrImageReady)
+            } finally { iconBitmap?.recycle() }
+        }
+    }
+
+    private fun render(request: RenderRequest, asynchronous: Boolean): Bitmap? {
+        val encoder = if (asynchronous) {
+            cachedEncoder?.takeIf { encodedContent == request.content }
+                ?: QrEncoder(context, request.content)
+                    .also { cachedEncoder = it; encodedContent = request.content }
+        } else {
+            cachedSyncEncoder?.takeIf { syncEncodedContent == request.content }
+                ?: QrEncoder(context, request.content)
+                    .also { cachedSyncEncoder = it; syncEncodedContent = request.content }
+        }
+
+        try {
+            return encoder
+                .setSize(request.size)
+                .setIcon(request.icon)
+                .roundedFrame(request.roundedFrame)
+                .setBackgroundColor(request.background)
+                .setForegroundColor(request.foreground, request.tintAnchor, request.tintFrame)
+                .setBorderWidth(request.borderWidth)
+                .setBorderRadius(request.borderRadius)
+                .generate()
+        } finally {
+            encoder.setIcon(null)
+        }
+    }
+
+    override fun onDetachedFromWindow() {
+        if (pendingRender) {
+            regenerate = true
+            cancelRender()
+        }
+        pendingRender = false
+        onQrImageReadyChanged?.invoke(isQrImageReady)
+        super.onDetachedFromWindow()
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        if (regenerate) updateImage()
     }
 
     /**
@@ -181,7 +365,6 @@ open class QrImageView @JvmOverloads constructor(
      * Call [invalidate] to apply the changes.
      *
      * @param size The new size in pixels. Must be non-negative.
-     * @return This [QrImageView] instance for method chaining.
      */
     fun setSize(@Px @IntRange(from = 0) size: Int) {
         if (this.size != size) {
@@ -267,13 +450,13 @@ open class QrImageView @JvmOverloads constructor(
      *
      * Call [invalidate] to apply the changes.
      *
-     * @param borderWidth The new border width in pixels.
+     * @param width The new border width in pixels. Negative values are treated as zero.
      */
     fun setBorderWidth(@Px width: Int) = apply {
-        if (width < 0) {
-            this.borderWidth = 0
-        } else {
-            this.borderWidth = width
+        val newWidth = width.coerceAtLeast(0)
+        if (borderWidth != newWidth) {
+            borderWidth = newWidth
+            regenerate = true
         }
     }
 
@@ -282,13 +465,13 @@ open class QrImageView @JvmOverloads constructor(
      *
      * Call [invalidate] to apply the changes.
      *
-     * @param borderRadius The new radius in pixels.
+     * @param radius The new radius in pixels. Negative values are treated as zero.
      */
     fun setBorderRadius(@Px radius: Int) = apply {
-        if (radius < 0) {
-            this.borderRadius = 0
-        } else {
-            this.borderRadius = radius
+        val newRadius = radius.coerceAtLeast(0)
+        if (borderRadius != newRadius) {
+            borderRadius = newRadius
+            regenerate = true
         }
     }
 

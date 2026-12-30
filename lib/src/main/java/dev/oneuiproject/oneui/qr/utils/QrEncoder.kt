@@ -4,7 +4,6 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
@@ -24,10 +23,14 @@ import com.google.zxing.qrcode.encoder.ByteMatrix
 import com.google.zxing.qrcode.encoder.Encoder
 import dev.oneuiproject.oneui.design.R
 import dev.oneuiproject.oneui.ktx.dpToPxFactor
+import kotlin.math.roundToInt
 import java.util.Hashtable
+import androidx.core.graphics.withTranslation
 
 /**
  * A utility class for generating QR codes with various customization options.
+ *
+ * QR generation does not require the optional ML Kit or CameraX scanning dependencies.
  *
  * This class allows you to:
  * - Set the content (data) to be encoded in the QR code.
@@ -52,7 +55,7 @@ import java.util.Hashtable
  *
  * @property context The Android [android.content.Context] used for resource access and density calculations.
  * @property content The string content to be encoded in the QR code.
- * @see dev.oneuiproject.oneui.widget.QRImageView
+ * @see dev.oneuiproject.oneui.qr.widget.QrImageView
  */
 open class QrEncoder(private val context: Context, private val content: String) {
 
@@ -69,6 +72,13 @@ open class QrEncoder(private val context: Context, private val content: String) 
     private var qrTintBorder = false
     private var borderWidth = (12 * dpToPx).toInt()
     private var borderRadius = (32 * dpToPx).toInt()
+
+    // Content is immutable; styling changes can reuse its matrix without re-encoding.
+    private val encodedMatrix: ByteMatrix by lazy {
+        val hints = Hashtable<EncodeHintType, String>()
+        hints[EncodeHintType.CHARACTER_SET] = "utf-8"
+        Encoder.encode(content, ErrorCorrectionLevel.H, hints).matrix
+    }
 
     /**
      * Sets the size of the QR code.
@@ -152,32 +162,56 @@ open class QrEncoder(private val context: Context, private val content: String) 
         this.qrTintBorder = tintBorder
     }
 
+    /**
+     * Generates a new bitmap with the current styling.
+     * Returns `null` if the content cannot be encoded.
+     * The caller owns the returned bitmap.
+     */
     fun generate(): Bitmap? {
+        var output: Bitmap? = null
         try {
-            val hashtable = Hashtable<EncodeHintType, String>()
-            hashtable[EncodeHintType.CHARACTER_SET] = "utf-8"
-            val matrix = Encoder.encode(content, ErrorCorrectionLevel.H, hashtable).matrix
-            val qrcode = createBitmap(qrSize, qrSize)
-            qrcode.eraseColor(qrBGColor)
+            val matrix = encodedMatrix
+            val border = if (qrFrame) borderWidth else 0
+            val size = qrSize + border * 2
+            output = createBitmap(size, size)
+            val canvas = Canvas(output)
 
-            drawQrImage(qrcode, matrix)
-            drawAnchor(qrcode, matrix)
-            if (qrIcon != null) drawIcon(qrcode)
+            if (qrFrame) {
+                canvas.drawRoundRect(RectF(0f, 0f, size.toFloat(), size.toFloat()),
+                    borderRadius.toFloat(), borderRadius.toFloat(), paint)
+            }
 
-            if (qrFrame) return addFrame(qrcode)
-            return qrcode
+            canvas.withTranslation(border.toFloat(), border.toFloat()) {
+                canvas.clipRect(0, 0, qrSize, qrSize)
+                canvas.drawColor(qrBGColor)
+                drawQrImage(canvas, matrix)
+                drawAnchor(canvas, matrix)
+                if (qrIcon != null) drawIcon(canvas)
+            }
+
+            if (qrFrame) {
+                val framePaint = paint.apply {
+                    color = if (qrTintBorder) qrFGColor else "#d0d0d0".toColorInt()
+                    strokeWidth = 2f
+                    style = Paint.Style.STROKE
+                }
+                canvas.drawRoundRect(RectF(1f, 1f, (size - 1).toFloat(), (size - 1).toFloat()),
+                    borderRadius.toFloat(), borderRadius.toFloat(), framePaint)
+            }
+
+            return output.also { output = null }
         } catch (e: WriterException) {
-            Log.e("QREncoder", "Exception in encoding QR code")
-            e.printStackTrace()
+            Log.e("QREncoder", "Exception in encoding QR code", e)
             return null
+        } finally {
+            output?.recycle()
         }
     }
 
-    private fun drawQrImage(qrcode: Bitmap, byteMatrix: ByteMatrix) {
-        val canvas = Canvas(qrcode)
+    private fun drawQrImage(canvas: Canvas, byteMatrix: ByteMatrix) {
         val paint = paint
         paint.color = qrFGColor
-        val width = (qrcode.width * 1.0f) / byteMatrix.width
+        val width = (qrSize * 1.0f) / byteMatrix.width
         val radius = 0.382f * width
         val offset = width / 2.0f
         for (i in 0 until byteMatrix.height) {
@@ -189,46 +223,28 @@ open class QrEncoder(private val context: Context, private val content: String) 
         }
     }
 
-    private fun drawAnchor(qrcode: Bitmap, byteMatrix: ByteMatrix) {
-        val anchor = getBitmap(getDrawable(R.drawable.oui_des_qr_code_anchor)!!)
-        val width = qrcode.width
-        val height = qrcode.height
+    private fun drawAnchor(canvas: Canvas, byteMatrix: ByteMatrix) {
+        val anchor = getDrawable(R.drawable.oui_des_qr_code_anchor)!!.mutate()
+        val anchorWidth = getAnchorWidth(byteMatrix) * (qrSize.toFloat() / byteMatrix.width)
+        val far = qrSize - anchorWidth
+        val background = paint
 
-        val anchorWidth =
-            (getAnchorWidth(byteMatrix) * (((width * 1.0f) / byteMatrix.width)))
-        val paint = paint
-        val canvas = Canvas(qrcode)
-        canvas.drawRect(RectF(0.0f, 0.0f, anchorWidth, anchorWidth), paint)
-        canvas.drawRect(
-            RectF(
-                (width - anchorWidth),
-                0.0f,
-                width.toFloat(),
-                anchorWidth
-            ), paint
-        )
-        canvas.drawRect(
-            RectF(
-                0.0f,
-                (height - anchorWidth),
-                anchorWidth,
-                height.toFloat()
-            ), paint
-        )
+        canvas.drawRect(0f, 0f, anchorWidth, anchorWidth, background)
+        canvas.drawRect(far, 0f, qrSize.toFloat(), anchorWidth, background)
+        canvas.drawRect(0f, far, anchorWidth, qrSize.toFloat(), background)
 
-        val anchorTint = Paint()
-        anchorTint.isAntiAlias = true
-        anchorTint.style = Paint.Style.FILL
-        if (qrTintAnchor) {
-            anchorTint.setColorFilter(PorterDuffColorFilter(qrFGColor, PorterDuff.Mode.SRC_IN))
+        if (qrTintAnchor) anchor.colorFilter = PorterDuffColorFilter(qrFGColor, PorterDuff.Mode.SRC_IN)
+
+        val size = anchorWidth.roundToInt().coerceAtLeast(1)
+        anchor.setBounds(0, 0, size, size)
+
+        fun drawAt(x: Float, y: Float) {
+            canvas.withTranslation(x, y) { anchor.draw(canvas) }
         }
 
-        val scaleBitmap = getScaleBitmap(anchor, (anchorWidth) / anchor.width)
-        canvas.drawBitmap(scaleBitmap, 0.0f, 0.0f, anchorTint)
-        canvas.drawBitmap(scaleBitmap, (width - anchorWidth), 0.0f, anchorTint)
-        canvas.drawBitmap(scaleBitmap, 0.0f, (height - anchorWidth), anchorTint)
-        scaleBitmap.recycle()
-        anchor.recycle()
+        drawAt(0f, 0f)
+        drawAt(far, 0f)
+        drawAt(0f, far)
     }
 
     private fun getAnchorWidth(byteMatrix: ByteMatrix): Int {
@@ -239,15 +255,15 @@ open class QrEncoder(private val context: Context, private val content: String) 
         return i
     }
 
-    private fun drawIcon(qrCode: Bitmap) {
+    private fun drawIcon(canvas: Canvas) {
         val height = qrIconSize
         val width = qrIconSize
 
-        val iconTop = (qrCode.height / 2) - (height / 2)
-        val iconLeft = (qrCode.width / 2) - (width / 2)
+        val iconTop = (qrSize / 2) - (height / 2)
+        val iconLeft = (qrSize / 2) - (width / 2)
         val iconRadius = qrIconSize/2
         val iconPadding = (5f * dpToPx).toInt()
-        val canvas = Canvas(qrCode)
+
         val paint = paint
         val rectF = RectF(
             ((iconLeft - iconPadding).toFloat()),
@@ -260,31 +276,6 @@ open class QrEncoder(private val context: Context, private val content: String) 
         qrIcon!!.draw(canvas)
     }
 
-    private fun addFrame(qrcode: Bitmap): Bitmap {
-        val border = borderWidth
-        val radius= borderRadius
-
-        val newWidth = qrcode.width + border * 2
-        val newHeight = qrcode.height + border * 2
-        val output = createBitmap(newWidth, newHeight)
-        val canvas = Canvas(output)
-
-        val paint = paint
-        val rectF = RectF(0f, 0f, newWidth.toFloat(), newHeight.toFloat())
-        canvas.drawRoundRect(rectF, radius.toFloat(), radius.toFloat(), paint)
-
-        canvas.drawBitmap(qrcode, border.toFloat(), border.toFloat(), null)
-
-        paint.color = if (qrTintBorder) qrFGColor else "#d0d0d0".toColorInt()
-        paint.strokeWidth = 2f
-        paint.style = Paint.Style.STROKE
-        rectF[1.0f, 1.0f, (newWidth - 1).toFloat()] = (newHeight - 1).toFloat()
-        canvas.drawRoundRect(rectF, radius.toFloat(), radius.toFloat(), paint)
-
-        return output
-    }
-
-
     private val paint: Paint
         get() {
             val paint = Paint()
@@ -296,19 +287,5 @@ open class QrEncoder(private val context: Context, private val content: String) 
 
     private fun getDrawable(@DrawableRes id: Int): Drawable? {
         return AppCompatResources.getDrawable(context, id)
-    }
-
-    private fun getBitmap(drawable: Drawable): Bitmap {
-        val createBitmap = createBitmap(drawable.intrinsicWidth, drawable.intrinsicHeight)
-        val canvas = Canvas(createBitmap)
-        drawable.setBounds(0, 0, canvas.width, canvas.height)
-        drawable.draw(canvas)
-        return createBitmap
-    }
-
-    private fun getScaleBitmap(bitmap: Bitmap, scale: Float): Bitmap {
-        val matrix = Matrix()
-        matrix.postScale(scale, scale)
-        return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
     }
 }
