@@ -6,7 +6,6 @@ import com.intellij.psi.PsiParameter
 import com.intellij.psi.PsiType
 import org.jetbrains.uast.UBinaryExpression
 import org.jetbrains.uast.UExpression
-import org.jetbrains.uast.UParameter
 import org.jetbrains.uast.UQualifiedReferenceExpression
 import org.jetbrains.uast.UReferenceExpression
 import org.jetbrains.uast.USimpleNameReferenceExpression

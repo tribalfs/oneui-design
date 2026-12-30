@@ -1,5 +1,6 @@
 package dev.oneuiproject.oneui.delegates
 
+import android.annotation.SuppressLint
 import android.graphics.Color
 import android.util.Log
 import android.view.View
@@ -85,6 +86,7 @@ class FloatingScrollDelegate(
          * fading edge enabled via [shouldExtendEdgeEffectBottom]. The overrides only
          * customize the bottom edge; the top fading edge is unaffected.
          */
+        @SuppressLint("RestrictedApi")
         fun getBottomFadingEdgeOverrides(): SeslBottomFadingEdgeOverrides? = null
 
         /**
@@ -330,8 +332,6 @@ class FloatingScrollDelegate(
         // Combined with the global layout listener, a no-op write keeps
         // re-triggering itself and the app-bar content never settles.
         if (view.paddingBottom == targetBottomPadding) return
-
-        Log.d(TAG, "updateScrollableBottomPadding: $targetBottomPadding (initial: $initialPadding)")
 
         view.updatePaddingRelative(bottom = targetBottomPadding)
     }

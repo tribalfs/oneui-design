@@ -1,50 +1,29 @@
 package dev.oneuiproject.oneui.preference
 
-import com.android.tools.lint.detector.api.Category
-import com.android.tools.lint.detector.api.Detector
-import com.android.tools.lint.detector.api.Implementation
-import com.android.tools.lint.detector.api.Issue
-import com.android.tools.lint.detector.api.JavaContext
-import com.android.tools.lint.detector.api.Scope
-import com.android.tools.lint.detector.api.Severity
-import com.android.tools.lint.detector.api.SourceCodeScanner
-import com.intellij.psi.PsiLiteralExpression
+import com.android.ide.common.rendering.api.ResourceNamespace
+import com.android.resources.ResourceType
+import com.android.tools.lint.detector.api.*
 import com.intellij.psi.PsiMethod
 import com.intellij.psi.PsiType
 import com.intellij.psi.PsiVariable
 import dev.oneuiproject.oneui.util.getClassTypeForClassName
-import dev.oneuiproject.oneui.util.resolveXmlResNameFromArg
 import dev.oneuiproject.oneui.util.findResourceXmlFile
-import org.jetbrains.uast.UBinaryExpressionWithType
-import org.jetbrains.uast.UCallExpression
-import org.jetbrains.uast.UElement
-import org.jetbrains.uast.UExpression
-import org.jetbrains.uast.UQualifiedReferenceExpression
-import org.jetbrains.uast.USimpleNameReferenceExpression
-import org.jetbrains.uast.UVariable
-import org.jetbrains.uast.evaluateString
-import org.jetbrains.uast.getContainingUClass
+import org.jetbrains.kotlin.psi.KtProperty
+import org.jetbrains.uast.*
+import org.jetbrains.uast.visitor.AbstractUastVisitor
 import org.w3c.dom.Element
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
 class PreferenceKeyDetector : Detector(), SourceCodeScanner {
 
-    // Cache to store XML resource name per class
-    // Key: Fully qualified class name
-    // Value: The resolved XML resource name or null if not found/applicable
-    private val classToXmlResNameCache = mutableMapOf<String, String?>()
-
-    // Cache for the File object itself to avoid repeated file lookups
-    // Key: XML resource name
-    private val xmlResNameToProjectFileCache = mutableMapOf<String, File?>()
-
-    // Key: XML resource name
-    // Value: Map<String (key), String (xmlTagName)>
-    private val xmlFileToKeyAndTagCache = mutableMapOf<String, Map<String, String>>()
+    private data class PreferenceXml(val types: Map<String, String>, val complete: Boolean)
+    private val xmlCache = mutableMapOf<Pair<File, File>, PreferenceXml>()
 
     companion object {
+        private const val FRAGMENT = "androidx.preference.PreferenceFragmentCompat"
         private const val UNSPECIFIED_PREFERENCE = "T"
+        private const val MAX_KEY_ARG_RESOLUTION_DEPTH = 5
 
         private val PREFERENCE_TAG_TO_CLASS_MAP = mapOf(
             "CheckBoxPreference" to "androidx.preference.CheckBoxPreference",
@@ -104,50 +83,54 @@ class PreferenceKeyDetector : Detector(), SourceCodeScanner {
         )
     }
 
-    override fun applicableSuperClasses(): List<String> = listOf(
-        "androidx.preference.PreferenceFragmentCompat"
-    )
-
     override fun getApplicableMethodNames(): List<String> = listOf("findPreference")
 
-    // In visitMethodCall, after successfully finding the key in XML:
     override fun visitMethodCall(context: JavaContext, node: UCallExpression, method: PsiMethod) {
+        if (!context.evaluator.isMemberInSubClassOf(method, FRAGMENT, false)) return
         val containingClass = node.getContainingUClass() ?: return
-        val qualifiedClassName = containingClass.qualifiedName ?: return
-
-        var xmlResName = classToXmlResNameCache.computeIfAbsent(qualifiedClassName) {
-            containingClass.resolveXmlResNameFromArg("setPreferencesFromResource",0, "R.xml")
+        if (!context.evaluator.extendsClass(containingClass.javaPsi, FRAGMENT, false)) return
+        // A lookup on another fragment cannot be checked against this fragment's XML.
+        if (node.receiver != null && node.receiver !is UThisExpression && node.receiver !is USuperExpression) return
+        val names = linkedSetOf<String>()
+        var allResourcesResolved = true
+        containingClass.accept(object : AbstractUastVisitor() {
+            override fun visitClass(node: UClass): Boolean = node != containingClass
+            override fun visitCallExpression(node: UCallExpression): Boolean {
+                val call = node
+                if (call.methodName in setOf("setPreferencesFromResource", "addPreferencesFromResource") &&
+                    call.resolve()?.let { context.evaluator.isMemberInSubClassOf(it, FRAGMENT, false) } == true &&
+                    (call.receiver == null || call.receiver is UThisExpression || call.receiver is USuperExpression)
+                ) {
+                    val resource = call.valueArguments.firstOrNull()?.let {
+                        ResourceEvaluator.getResource(context.evaluator, unwrap(it))
+                    }
+                    if (resource?.type == ResourceType.XML) names += resource.name
+                    else allResourcesResolved = false
+                }
+                return super.visitCallExpression(call)
+            }
+        })
+        if (names.isEmpty()) return
+        val files = names.map { context.findResourceXmlFile("xml", "$it.xml") }
+        if (files.any { it == null }) allResourcesResolved = false
+        val parsed = files.filterNotNull().map { file ->
+            xmlCache.getOrPut(context.project.dir to file) { extractPreferences(context, file) }
         }
-        if (xmlResName == null) {
-            xmlResName = containingClass.resolveXmlResNameFromArg("addPreferencesFromResource",0, "R.xml")
-        }
-
-        if (xmlResName == null) return
-
-        val xmlFile = xmlResNameToProjectFileCache.computeIfAbsent(xmlResName) {
-            context.findResourceXmlFile("xml", "$xmlResName.xml")
-        }
-        if (xmlFile == null) return
-
-        // --- Parse Keys and Tags from XML ---
-        val keyAndTagInXml: Map<String, String> =
-            xmlFileToKeyAndTagCache.computeIfAbsent(xmlFile.absolutePath) { extractPreferenceKeyAndTagFromXml(xmlFile) }
-
-        // --- Perform the Key Existence Check ---
-        val keyArgExpression = node.valueArguments.getOrNull(0) ?: return
-        val preferenceKeyString = resolveKeyArgument(context, keyArgExpression) ?: return
-
-        val xmlTagName = keyAndTagInXml[preferenceKeyString]
-
-        if (xmlTagName == null) { // Key not found in XML
-            context.report(
-                ISSUE_KEY_NOT_FOUND,
-                node,
-                context.getLocation(keyArgExpression),
-                "Key \"$preferenceKeyString\" passed to findPreference does not exist in ${xmlFile.name}."
+        if (parsed.any { !it.complete }) allResourcesResolved = false
+        val keyArgExpression = node.valueArguments.firstOrNull() ?: return
+        val preferenceKeyString = resolveKeyArgument(keyArgExpression) ?: return
+        val expectedClasses = parsed.mapNotNull { it.types[preferenceKeyString] }.distinct()
+        if (expectedClasses.isEmpty()) {
+            if (allResourcesResolved) context.report(
+                ISSUE_KEY_NOT_FOUND, node, context.getLocation(keyArgExpression),
+                "Key \"$preferenceKeyString\" passed to findPreference does not exist in " +
+                    files.filterNotNull().joinToString { it.name } + "."
             )
             return
         }
+        // Different definitions across loaded resources do not identify one certain runtime type.
+        val expectedPreferenceClass = expectedClasses.singleOrNull()?.takeIf { it.isNotEmpty() } ?: return
+        val xmlTagName = expectedPreferenceClass.substringAfterLast('.')
 
         // --- Perform Type Check ---
 
@@ -205,7 +188,6 @@ class PreferenceKeyDetector : Detector(), SourceCodeScanner {
         }
 
         if (actualPreferenceType != null) {
-            val expectedPreferenceClass = PREFERENCE_TAG_TO_CLASS_MAP[xmlTagName] ?: return
             val expectedPreferenceType = node.getClassTypeForClassName(expectedPreferenceClass) ?: return
             val actualTypeName = actualPreferenceType.canonicalText.substringBefore('<')
 
@@ -223,50 +205,68 @@ class PreferenceKeyDetector : Detector(), SourceCodeScanner {
     }
 
 
-    /** Parses the XML file and extracts all preference keys and their XML tag names. */
-    private fun extractPreferenceKeyAndTagFromXml(xmlFile: File): Map<String, String> {
-        val keyToTagMap = mutableMapOf<String, String>()
+    /** Unknown keys or parse failures suppress missing-key errors rather than inventing certainty. */
+    private fun extractPreferences(context: JavaContext, xmlFile: File): PreferenceXml {
+        val types = mutableMapOf<String, String>()
+        var complete = true
         try {
-            val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(xmlFile)
-            val nodeList = doc.getElementsByTagName("*") // Get all elements
-            for (i in 0 until nodeList.length) {
-                val node = nodeList.item(i)
-                if (node is Element) {
-                    val key = node.getAttribute("android:key")
-                    if (!key.isNullOrEmpty()) {
-                        val xmlTagName = node.tagName
-                        val tagName = xmlTagName.split(".").last() // e.g., "EditTextPreference"
-                        if (PREFERENCE_TAG_TO_CLASS_MAP.containsKey(tagName)) {
-                            keyToTagMap[key] = tagName
-                        } else if (xmlTagName.contains(".")) {
-                            // Tag is not in the map, but it contains a '.',
-                            // suggesting it might be a FQCM.
-                            // We'll use the tagName directly as the expected class.
-                            keyToTagMap[key] = xmlTagName
-                        } else {
-                            // Unknown tag, default to "Preference"
-                            keyToTagMap[key] = "Preference"
-                        }
-                    }
-                }
+            val factory = DocumentBuilderFactory.newInstance().apply {
+                isNamespaceAware = true
+                setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
             }
-        } catch (e: Exception) { }
-        return keyToTagMap
+            val doc = factory.newDocumentBuilder().parse(xmlFile)
+            val elements = doc.getElementsByTagName("*")
+            for (i in 0 until elements.length) {
+                val element = elements.item(i) as? Element ?: continue
+                val rawKey = element.getAttributeNS("http://schemas.android.com/apk/res-auto", "key")
+                    .ifEmpty { element.getAttributeNS("http://schemas.android.com/apk/res/android", "key") }
+                if (rawKey.isEmpty()) continue
+                val key = resolveXmlKey(context, rawKey)
+                if (key == null) { complete = false; continue }
+                val tag = element.tagName
+                val type = if ('.' in tag) tag else PREFERENCE_TAG_TO_CLASS_MAP[tag]
+                // Preserve key existence even when a short custom tag cannot be resolved.
+                types[key] = type ?: ""
+            }
+        } catch (_: Exception) {
+            complete = false
+        }
+        return PreferenceXml(types, complete)
     }
 
-    private fun resolveKeyArgument(context: JavaContext, arg: UExpression): String? {
-        // Try to evaluate as a literal
+    @Suppress("DEPRECATION")
+    private fun resolveXmlKey(context: JavaContext, value: String, depth: Int = 0): String? {
+        if (!value.startsWith("@") && !value.startsWith("?")) return value
+        if (depth >= MAX_KEY_ARG_RESOLUTION_DEPTH || !value.startsWith("@string/")) return null
+        val resources = context.client.getResourceRepository(context.project, true, true)
+        val values = resources.getResources(ResourceNamespace.RES_AUTO, ResourceType.STRING, value.removePrefix("@string/"))
+            .mapNotNull { it.resourceValue?.value }.distinct()
+        return values.singleOrNull()?.let { resolveXmlKey(context, it, depth + 1) }
+    }
+
+    private fun unwrap(expression: UExpression): UExpression =
+        if (expression is UParenthesizedExpression) unwrap(expression.expression) else expression
+
+    private fun resolveKeyArgument(expression: UExpression, depth: Int = 0): String? {
+        if (depth >= MAX_KEY_ARG_RESOLUTION_DEPTH) return null
+        val arg = unwrap(expression)
         arg.evaluateString()?.let { return it }
-        // Try to resolve as a constant
-        if (arg is USimpleNameReferenceExpression) {
-            val resolved = arg.resolve()
-            if (resolved is PsiVariable) {
-                val initializer = resolved.initializer
-                if (initializer is PsiLiteralExpression) {
-                    return initializer.value as? String
-                }
-            }
+        if (arg is UQualifiedReferenceExpression &&
+            (arg.selector as? USimpleNameReferenceExpression)?.identifier == "name"
+        ) {
+            val receiver = unwrap(arg.receiver)
+            val resolved = (receiver as? UResolvable)?.resolve() ?: return null
+            val initializer = (resolved.navigationElement as? KtProperty)?.initializer?.toUElementOfType<UExpression>()
+                ?: (resolved as? PsiVariable)?.initializer?.toUElementOfType<UExpression>()
+                ?: return null
+            val unwrapped = unwrap(initializer)
+            val call = (unwrapped as? UCallExpression)
+                ?: ((unwrapped as? UQualifiedReferenceExpression)?.selector as? UCallExpression)
+                ?: return null
+            if (call.methodName?.endsWith("PreferencesKey") != true) return null
+            return call.valueArguments.firstOrNull()?.let { resolveKeyArgument(it, depth + 1) }
         }
         return null
     }
+
 }

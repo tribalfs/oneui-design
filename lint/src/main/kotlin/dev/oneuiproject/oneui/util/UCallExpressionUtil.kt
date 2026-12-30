@@ -1,7 +1,6 @@
 package dev.oneuiproject.oneui.util
 
 import com.android.tools.lint.detector.api.JavaContext
-import com.intellij.openapi.project.Project
 import com.intellij.psi.PsiParameter
 import com.intellij.psi.PsiType
 import org.jetbrains.uast.UBlockExpression
@@ -48,12 +47,11 @@ fun UCallExpression.resolveReceiverTypeAndElementById(
                         }
                     ) {
                         // This part for implicit 'this' should be fine
-                        val psiClass =
-                            context.evaluator.getTypeClass(containingUClass.javaPsi as PsiType?)
-                        if (psiClass != null && psiClass.qualifiedName != null) {
+                        val psiClass = containingUClass.javaPsi
+                        if (psiClass.qualifiedName != null) {
                             val type = PsiType.getTypeByName(
                                 psiClass.qualifiedName!!,
-                                context.project as Project,
+                                psiClass.project,
                                 psiClass.resolveScope
                             )
                             return ResolvedTypeAndElement(type, expression)
