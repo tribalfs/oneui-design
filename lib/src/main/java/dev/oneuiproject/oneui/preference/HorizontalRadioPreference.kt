@@ -251,10 +251,15 @@ class HorizontalRadioPreference(context: Context, attrs: AttributeSet?) :
         invalidate()
     }
 
+    /**
+     * Sets how entries are presented: `0` shows each entry with its image, `1` shows text only.
+     * Call before the preference is bound.
+     */
     fun setViewType(viewType: Int) {
         type = viewType
     }
 
+    /** The entry label for the current [value], or `null` if the value matches no entry value. */
     val entry: CharSequence?
         get() {
             val index = valueIndex
@@ -273,31 +278,40 @@ class HorizontalRadioPreference(context: Context, attrs: AttributeSet?) :
 
     private val valueIndex: Int get() = findIndexOfValue(value)
 
+    /** Enables or disables the radio item whose entry value is [entry]. */
     fun setEntryEnabled(entry: String, enabled: Boolean) {
         isItemEnabledMap[entry] = enabled
         invalidate()
     }
 
+    /** Hides ([enabled] = `true`) or shows the radio item whose entry value is [entry]. */
     fun setEntryHidden(entry: String, enabled: Boolean) {
         isItemHiddenMap[entry] = enabled
         invalidate()
     }
 
+    /** Sets whether dividers are drawn between the radio items. Call before the preference is bound. */
     fun setDividerEnabled(enabled: Boolean) {
         isDividerEnabled = enabled
     }
 
+    /** Sets whether entry images are tinted to reflect the selected state. Call before the preference is bound. */
     fun setColorFilterEnabled(enabled: Boolean) {
         isColorFilterEnabled = enabled
     }
 
+    /**
+     * Sets whether the radio items use their ripple background. When disabled, a pressed item is dimmed instead.
+     * Call before the preference is bound.
+     */
     fun setTouchEffectEnabled(enabled: Boolean) {
         isTouchEffectEnabled = enabled
     }
 
+    /** Returns the index of [value] in the entry values, or `-1` if it is `null` or not found. */
     fun findIndexOfValue(value: String?): Int {
         if (value != null) {
-            return entryValues.apply { reverse() }.indexOf(value)
+            return entryValues.lastIndexOf(value)
         }
         return -1
     }

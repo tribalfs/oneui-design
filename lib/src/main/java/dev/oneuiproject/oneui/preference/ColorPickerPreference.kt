@@ -134,6 +134,7 @@ class ColorPickerPreference @JvmOverloads constructor(
         }
     }
 
+    /** Sets whether the color picker dialog shows the opacity (alpha) slider. */
     fun setAlphaSliderEnabled(enable: Boolean) {
         alphaSliderEnabled = enable
     }
@@ -235,6 +236,11 @@ class ColorPickerPreference @JvmOverloads constructor(
     companion object {
         private const val KEY_RECENT_COLORS: String = "oneui:color_picker:recent5_colors"
 
+        /**
+         * Parses a hex color string, with or without a leading `#`, into a color int.
+         *
+         * @throws IllegalArgumentException if [argb] is not a valid color string.
+         */
         @ColorInt
         fun convertToColorInt(argb: String) =
             (if (argb.startsWith("#")) argb else "#$argb").toColorInt()

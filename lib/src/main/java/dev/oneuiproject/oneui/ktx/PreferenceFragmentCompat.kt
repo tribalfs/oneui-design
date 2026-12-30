@@ -8,6 +8,7 @@ import androidx.appcompat.util.SeslRoundedCorner.ROUNDED_CORNER_BOTTOM_RIGHT
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.PreferenceGroup
 import dev.oneuiproject.oneui.design.R
+import dev.oneuiproject.oneui.preference.BottomDummyPreferenceCategory
 import dev.oneuiproject.oneui.preference.InsetPreferenceCategory
 import dev.oneuiproject.oneui.preference.LayoutPreference
 import dev.oneuiproject.oneui.widget.RelativeLink
@@ -43,30 +44,72 @@ fun PreferenceFragmentCompat.addRelativeLinksCard(
             relativeLinks.forEach { addLink(it.title, it.onClick) }
         }
 
-        val addTopInset = if (preferenceCount - 1 > 0){
-            getPreference(preferenceCount - 1) !is InsetPreferenceCategory
+        var bottomDummyIndex = -1
+        for (i in 0 until preferenceCount) {
+            if (getPreference(i) is BottomDummyPreferenceCategory) { bottomDummyIndex = i; break }
+        }
+
+        val anchorIndex = if (bottomDummyIndex >= 0) bottomDummyIndex else preferenceCount
+
+        val addTopInset = if (anchorIndex - 1 > 0) {
+            getPreference(anchorIndex - 1) !is InsetPreferenceCategory
         } else true
 
-        if (addTopInset) {
+        if (bottomDummyIndex >= 0) {
+            val bottomDummy = getPreference(bottomDummyIndex) as BottomDummyPreferenceCategory
+
+            // Preferences are inserted by binary search on order; derive orders that place
+            // the card between the content and the bottom dummy without tie collisions.
+            val gapNeeded = if (addTopInset) 2 else 1
+            val firstOrder = if (anchorIndex > 0) {
+                getPreference(anchorIndex - 1).order + 1
+            } else bottomDummy.order - gapNeeded
+            val cardOrder = firstOrder + gapNeeded - 1
+
+            if (bottomDummy.order <= cardOrder) {
+                bottomDummy.order = cardOrder + 1
+            }
+
+            if (addTopInset) {
+                addPreference(
+                    InsetPreferenceCategory(context).apply {
+                        order = firstOrder
+                        seslSetSubheaderRoundedBackground(ROUNDED_CORNER_BOTTOM_LEFT or ROUNDED_CORNER_BOTTOM_RIGHT)
+                    }
+                )
+            }
+
             addPreference(
-                InsetPreferenceCategory(context).apply {
-                    order = Int.MAX_VALUE - 2
-                    seslSetSubheaderRoundedBackground(ROUNDED_CORNER_BOTTOM_LEFT or ROUNDED_CORNER_BOTTOM_RIGHT)
+                LayoutPreference(context, relativeLinksCard).apply {
+                    setViewId(R.id.relative_links_card_preference)
+                    order = cardOrder
+                }
+            )
+        } else {
+            if (addTopInset) {
+                addPreference(
+                    InsetPreferenceCategory(context).apply {
+                        seslSetSubheaderRoundedBackground(ROUNDED_CORNER_BOTTOM_LEFT or ROUNDED_CORNER_BOTTOM_RIGHT)
+                    }
+                )
+            }
+
+            addPreference(
+                LayoutPreference(context, relativeLinksCard).apply {
+                    setViewId(R.id.relative_links_card_preference)
                 }
             )
         }
-
-        addPreference(
-            LayoutPreference(context, relativeLinksCard).apply {
-                setViewId(R.id.relative_links_card_preference)
-                order = Int.MAX_VALUE - 1
-            }
-        )
         return relativeLinksCard
     }
 }
 
 
+/**
+ * Returns the [RelativeLinksCard] added to this fragment's preference screen, or null if there is none.
+ *
+ * Searches the screen and its direct preference groups, starting from the bottom.
+ */
 fun PreferenceFragmentCompat.getRelativeLinksCard(): RelativeLinksCard? {
     preferenceScreen?.apply {
         if (preferenceCount < 1) return null
@@ -91,6 +134,11 @@ fun PreferenceFragmentCompat.getRelativeLinksCard(): RelativeLinksCard? {
     return null
 }
 
+/**
+ * Removes the [RelativeLinksCard] from this fragment's preference screen, if present.
+ *
+ * @param removeTopInset Also remove the [InsetPreferenceCategory] directly above the card.
+ */
 @JvmOverloads
 fun PreferenceFragmentCompat.removeRelativeLinksCard(removeTopInset: Boolean = false) {
     fun removeRecursively(group: PreferenceGroup) {

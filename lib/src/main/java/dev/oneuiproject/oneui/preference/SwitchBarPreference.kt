@@ -30,18 +30,27 @@ class SwitchBarPreference @JvmOverloads constructor(
         setLayoutResource(R.layout.oui_des_preference_switch_bar_layout)
     }
 
+    private var boundSwitchBar: SeslSwitchBar? = null
+
+    private val switchChangeListener = OnSwitchChangeListener { _: SwitchCompat?, isChecked: Boolean ->
+        if (isChecked == mChecked) return@OnSwitchChangeListener
+        if (!callChangeListener(isChecked)) {
+            boundSwitchBar?.setChecked(!isChecked)
+            return@OnSwitchChangeListener
+        }
+        setChecked(isChecked)
+    }
+
     override fun onBindViewHolder(holder: PreferenceViewHolder) {
         super.onBindViewHolder(holder)
         val switchBar = holder.itemView as SeslSwitchBar
+        // The view may be recycled from another SwitchBarPreference; drop its listener first.
+        (switchBar.getTag(R.id.tag_switch_bar_change_listener) as? OnSwitchChangeListener)
+            ?.let { switchBar.removeOnSwitchChangeListener(it) }
         switchBar.setChecked(mChecked)
-        switchBar.addOnSwitchChangeListener(OnSwitchChangeListener { switchView: SwitchCompat?, isChecked: Boolean ->
-            if (isChecked == mChecked) return@OnSwitchChangeListener
-            if (!callChangeListener(isChecked)) {
-                switchBar.setChecked(!isChecked)
-                return@OnSwitchChangeListener
-            }
-            setChecked(isChecked)
-        })
+        switchBar.addOnSwitchChangeListener(switchChangeListener)
+        switchBar.setTag(R.id.tag_switch_bar_change_listener, switchChangeListener)
+        boundSwitchBar = switchBar
         holder.setDividerAllowedAbove(false)
         holder.setDividerAllowedBelow(false)
     }

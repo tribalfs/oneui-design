@@ -7,7 +7,6 @@ import android.util.AttributeSet
 import android.widget.LinearLayout
 import androidx.annotation.RestrictTo
 import androidx.appcompat.content.res.AppCompatResources
-import androidx.core.view.children
 import androidx.core.view.isVisible
 import dev.oneuiproject.oneui.design.R
 import kotlin.math.roundToInt
@@ -32,7 +31,8 @@ internal class HorizontalRadioViewContainer @JvmOverloads constructor(
     override fun dispatchDraw(canvas: Canvas) {
         super.dispatchDraw(canvas)
         if (isDividerEnabled!!) {
-            val visibleChildCount = children.filter { it.isVisible }.count()
+            var visibleChildCount = 0
+            for (index in 0 until childCount) if (getChildAt(index).isVisible) visibleChildCount++
             if (visibleChildCount == 0) return
 
             val width = width

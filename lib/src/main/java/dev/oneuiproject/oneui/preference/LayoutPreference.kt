@@ -15,6 +15,17 @@ import androidx.preference.PreferenceViewHolder
 import dev.oneuiproject.oneui.design.R
 import dev.oneuiproject.oneui.widget.RelativeLinksCard
 
+/**
+ * A [Preference] that hosts an arbitrary custom [View] instead of the standard
+ * preference layout.
+ *
+ * The custom view can be supplied directly, inflated from a layout resource, or
+ * declared via `android:layout` in XML. The view is wrapped in a frame layout
+ * so it participates in the preference list's dividers and selection behavior.
+ *
+ * When the hosted view is a [RelativeLinksCard], the row itself is made
+ * non-clickable so links inside the card remain tappable.
+ */
 class LayoutPreference : Preference {
     private var rootView: View? = null
     private var allowDividerAbove = false
@@ -80,6 +91,7 @@ class LayoutPreference : Preference {
         shouldDisableView = false
     }
 
+    /** Returns the hosted custom view, or `null` if none was set. */
     fun getView(): View? = rootView
 
     override fun onBindViewHolder(view: PreferenceViewHolder) {
@@ -106,14 +118,17 @@ class LayoutPreference : Preference {
         layout.addView(rootView)
     }
 
+    /** Finds a view inside the hosted custom view by [id]. */
     fun <T : View?> findViewById(id: Int): T {
         return rootView!!.findViewById(id)
     }
 
+    /** Whether the list divider above this preference row is allowed to show. */
     fun setAllowDividerAbove(allowed: Boolean) {
         allowDividerAbove = allowed
     }
 
+    /** Whether the list divider below this preference row is allowed to show. */
     fun setAllowDividerBelow(allowed: Boolean) {
         allowDividerBelow = allowed
     }

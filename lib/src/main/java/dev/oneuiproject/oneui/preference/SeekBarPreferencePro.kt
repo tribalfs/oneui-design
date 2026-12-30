@@ -38,6 +38,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 import androidx.preference.R as preferenceR
 
 //Reference: Font size seekbar
@@ -67,11 +68,13 @@ open class SeekBarPreferencePro @JvmOverloads constructor(
     OnLongClickListener,
     OnTouchListener {
 
+    /** Formats the seek bar value for the value label and the accessibility state description. */
     fun interface ValueFormatter {
+        /** Returns the display text for [value]. */
         fun getFormattedValue(value: Int): String
     }
 
-    private val preferenceScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+    private var preferenceScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private var longPressJob: Job? = null
 
     private var seekbarMode: Int = MODE_LEVEL_BAR
@@ -92,6 +95,7 @@ open class SeekBarPreferencePro @JvmOverloads constructor(
             }
         }
 
+    /** Label shown at the start of the seek bar, or `null` for none. */
     var leftLabel: CharSequence? = null
         set(charSequence) {
             if (field != charSequence) {
@@ -99,6 +103,7 @@ open class SeekBarPreferencePro @JvmOverloads constructor(
                 notifyChanged()
             }
         }
+    /** Label shown at the end of the seek bar, or `null` for none. */
     var rightLabel: CharSequence? = null
         set(charSequence) {
             if (field != charSequence) {
@@ -107,6 +112,7 @@ open class SeekBarPreferencePro @JvmOverloads constructor(
             }
         }
 
+    /** Accessibility state description announced for the seek bar. Updated with the formatted value when the value changes. */
     var stateDescription: CharSequence? = null
 
     /**
@@ -121,6 +127,7 @@ open class SeekBarPreferencePro @JvmOverloads constructor(
         }
 
 
+    /** Tint applied to the seek bar progress, or `null` for the theme default. */
     var progressTintList: ColorStateList? = null
         set(progressTintList) {
             if (field != progressTintList) {
@@ -129,6 +136,7 @@ open class SeekBarPreferencePro @JvmOverloads constructor(
             }
         }
 
+    /** Tint applied to the tick marks, or `null` for the theme default. */
     var tickMarkTintList: ColorStateList? = null
         set(tickMarkTintList) {
             if (field != tickMarkTintList) {
@@ -297,15 +305,20 @@ open class SeekBarPreferencePro @JvmOverloads constructor(
 
     override fun onLongClick(view: View): Boolean {
         longPressJob?.cancel()
+        if (!isEnabled || !isAdjustable) return false
         when (view.id) {
             R.id.delete_button -> longPressJob = preferenceScope.launch {
-                while (isActive) {
-                    onDeleteButtonClicked(); delay(300)
+                while (isActive && isEnabled && isAdjustable && value > min) {
+                    onDeleteButtonClicked()
+                    if (value <= min) break
+                    delay(300.milliseconds)
                 }
             }
             R.id.add_button -> longPressJob = preferenceScope.launch {
-                while (isActive) {
-                    onAddButtonClicked(); delay(300)
+                while (isActive && isEnabled && isAdjustable && value < max) {
+                    onAddButtonClicked()
+                    if (value >= max) break
+                    delay(300.milliseconds)
                 }
             }
         }
@@ -345,6 +358,10 @@ open class SeekBarPreferencePro @JvmOverloads constructor(
 
     private fun getFormattedValue(): String = valueFormatter?.getFormattedValue(value) ?: "$value${units ?: ""}"
 
+    /**
+     * Sets the [ValueFormatter] used for the value label and state description.
+     * Without one, the value is shown followed by the units, if set.
+     */
     fun setValueFormatter(valueFormatter: ValueFormatter) {
         if (this.valueFormatter === valueFormatter) return
         this.valueFormatter = valueFormatter
@@ -352,9 +369,17 @@ open class SeekBarPreferencePro @JvmOverloads constructor(
         updateValueLabel()
     }
 
+    override fun onAttached() {
+        super.onAttached()
+        if (!preferenceScope.isActive) {
+            preferenceScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+        }
+    }
+
     override fun onDetached() {
         super.onDetached()
         preferenceScope.cancel()
+        longPressJob = null
     }
 
     private companion object {

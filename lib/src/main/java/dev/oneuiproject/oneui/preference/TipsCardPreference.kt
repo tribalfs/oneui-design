@@ -67,6 +67,11 @@ class TipsCardPreference @JvmOverloads constructor(
 
     }
 
+    /**
+     * Adds a text button with [text] and [listener] to the bottom bar of the card.
+     *
+     * @return the created button view.
+     */
     fun addButton(text: CharSequence?, listener: OnClickListener?): TextView {
         val txtView = TextView(context, null, 0, R.style.OneUI_TipsCardTextButtonStyle).apply {
             setText(text)
@@ -76,6 +81,7 @@ class TipsCardPreference @JvmOverloads constructor(
         return txtView
     }
 
+    /** Sets a listener for the cancel (close) button. The button is shown only when a listener is set. */
     fun setOnCancelClickListener(listener: OnClickListener?) {
         if (cancelBtnOCL == listener) return
         cancelBtnOCL = listener

@@ -612,11 +612,22 @@ inline val Preference.userUpdatableSummaryColor: ColorStateList get() = context.
 inline val Preference.defaultSummaryColor: ColorStateList get() = context.defaultSummaryColor
 
 
+/**
+ * Shows or hides the dot badge of this preference.
+ *
+ * @param show true to show the dot badge, false to hide it.
+ * @return this preference, for chaining.
+ */
 inline fun <R : Preference>R.showDotBadge(show: Boolean = true): R{
     dotVisibility = show
     return this
 }
 
+/**
+ * Hides the dot badge of this preference.
+ *
+ * @return this preference, for chaining.
+ */
 inline fun <R : Preference>R.clearBadge(): R{
     dotVisibility = false
     return this

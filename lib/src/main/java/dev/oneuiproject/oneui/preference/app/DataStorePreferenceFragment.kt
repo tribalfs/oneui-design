@@ -1,39 +1,52 @@
 package dev.oneuiproject.oneui.preference.app
 
 import android.os.Bundle
+import android.view.View
 import androidx.annotation.CallSuper
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.withStateAtLeast
 import androidx.preference.EditTextPreference
 import androidx.preference.ListPreference
 import androidx.preference.MultiSelectListPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceDataStore
 import androidx.preference.PreferenceFragmentCompat
+import androidx.preference.PreferenceScreen
 import androidx.preference.SeekBarPreference
 import androidx.preference.TwoStatePreference
+import androidx.recyclerview.widget.RecyclerView
+import dev.oneuiproject.oneui.delegates.FloatingScrollDelegate
+import dev.oneuiproject.oneui.delegates.FloatingScrollDelegate.FloatingScrollHost
+import dev.oneuiproject.oneui.delegates.FloatingScrollDelegate.ToolbarLayoutHost
+import dev.oneuiproject.oneui.ktx.dpToPx
+import dev.oneuiproject.oneui.ktx.getRoundedCornerColor
+import dev.oneuiproject.oneui.preference.BottomDummyPreferenceCategory
 import dev.oneuiproject.oneui.preference.core.BooleanSetter
 import dev.oneuiproject.oneui.preference.core.FloatSetter
 import dev.oneuiproject.oneui.preference.core.IntegerSetter
 import dev.oneuiproject.oneui.preference.core.LongSetter
 import dev.oneuiproject.oneui.preference.core.StringSetSetter
 import dev.oneuiproject.oneui.preference.core.StringSetter
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.firstOrNull
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArraySet
 
 /**
@@ -51,7 +64,9 @@ import java.util.concurrent.CopyOnWriteArraySet
  *   between the [androidx.preference.PreferenceManager] and the DataStore automatically.
  * - **Lifecycle-Aware Listeners:** Automatically registers and unregisters itself
  *   as a listener to the associated [ObservablePreferencesDataStore] during
- *   `onCreate()` and `onDestroy()` to prevent leaks and dangling observers.
+ *   initialization and `onDestroy()` to prevent leaks and dangling observers.
+ * - **Wrapper Ownership:** Owns and closes the supplied wrapper in `onDestroy()`.
+ *   Supply a wrapper dedicated to this fragment; the underlying DataStore may be shared.
  *
  * ## Usage
  * Subclass this fragment and implement [DataStoreProvider] to supply your
@@ -60,12 +75,15 @@ import java.util.concurrent.CopyOnWriteArraySet
  * ```kotlin
  * class UserSettingsFragment : DataStorePreferenceFragment() {
  *     override fun getDataStore(): ObservablePreferencesDataStore = userSettingsDataStore
+ *     override fun onCreatePreferencesLoaded(savedInstanceState: Bundle?, rootKey: String?) {
+ *         setPreferencesFromResource(R.xml.preferences, rootKey)
+ *     }
  * }
  * ```
  *
  * ## Threading
- * - All write and read operations in [ObservablePreferencesDataStore]
- *   are performed synchronously.
+ * - Preferences are created in [onCreatePreferencesLoaded] after the initial snapshot loads.
+ * - Reads use memory; writes persist asynchronously. Change callbacks run on the main thread.
  *
  * ## Custom value preferences
  * To support custom value preference types, have your custom [Preference] class
@@ -77,72 +95,89 @@ import java.util.concurrent.CopyOnWriteArraySet
  * - [FloatSetter]
  * - [LongSetter]
  *
+ * ## Floating scroll integration
+ * Implements [FloatingScrollHost] so the preference list is automatically bound
+ * to the host [dev.oneuiproject.oneui.layout.ToolbarLayout]'s floating layouts via [FloatingScrollDelegate]:
+ * binding happens only after [onCreatePreferencesLoaded] finishes and the view is resumed,
+ * including when loading finishes after `onResume()`
+ * (fallback for ViewPager2 hosts). The [androidx.recyclerview.widget.RecyclerView]
+ * returned by [getScrollingView] is the preference list view, with bottom
+ * padding automatically adjusted for floating bottom layouts.
+ *
+ * The host activity must implement [ToolbarLayoutHost].
+ *
  * ## Notes
  * - This class assumes the use of the **Preferences DataStore** variant (not Proto).
  *
  * @see ObservablePreferencesDataStore
  * @see DataStoreProvider
+ * @see FloatingScrollDelegate
  */
-abstract class DataStorePreferenceFragment : PreferenceFragmentCompat(), DataStoreProvider {
-    @CallSuper
-    override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
-        // Set the custom data store from the concrete implementation.
-        preferenceManager.preferenceDataStore = getDataStore()
+abstract class DataStorePreferenceFragment : PreferenceFragmentCompat(),
+    DataStoreProvider, FloatingScrollHost {
+
+    private val floatingDelegateLazy = lazy {
+        FloatingScrollDelegate(this, requireActivity() as ToolbarLayoutHost)
+    }
+
+    private val floatingDelegate by floatingDelegateLazy
+    private var preferencesReady = false
+    private var bottomSpacerHeight = -1
+
+    private val observableStore by lazy(LazyThreadSafetyMode.NONE) { getDataStore() }
+
+    final override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
+        preferenceManager.preferenceDataStore = observableStore
+        lifecycleScope.launch {
+            observableStore.awaitLoaded()
+            // PreferenceFragmentCompat posts adapter binding when a screen is assigned.
+            // STARTED guarantees a live RecyclerView; loading may finish after onDestroyView.
+            lifecycle.withStateAtLeast(Lifecycle.State.STARTED) {
+                observableStore.addOnPreferencesChangeListener(onPreferencesChangeListener)
+                onCreatePreferencesLoaded(savedInstanceState, rootKey)
+                preferencesReady = true
+                addBottomSpacer(preferenceScreen!!)
+                applyPendingUpdates()
+                scheduleFloatingBinding()
+            }
+        }
     }
 
     /**
-     * This listener receives all preference change events, both from UI interactions and
-     * from external DataStore updates. It filters out immediate duplicate events.
+     * Inflate and configure preferences here instead of in onCreatePreferences or onCreate.
+     * The DataStore snapshot is available before this callback runs on the main thread.
+     * Setup waits until the fragment is started and its preference list view exists.
      */
+    protected abstract fun onCreatePreferencesLoaded(savedInstanceState: Bundle?, rootKey: String?)
+
     private val onPreferencesChangeListener =
         object : ObservablePreferencesDataStore.OnPreferencesChangeListener {
-            @Volatile private var lastKeyInvoked: String? = null
-            @Volatile private var lastValueInvoked: Any? = null
-            private var pendingUpdates: MutableMap<String, Any>? = null
-            var skipChange = false
+            private val pendingUpdates = mutableMapOf<String, Any?>()
 
             override fun onPreferenceChanged(key: String, newValue: Any?, oldValue: Any?) {
-                if (skipChange) return
-                if (lastKeyInvoked == key && lastValueInvoked == newValue) {
-                    // It's a duplicate echo. Clear the state and stop processing.
-                    lastKeyInvoked = null
-                    lastValueInvoked = null
-                    return
-                }
-                lastKeyInvoked = key
-                lastValueInvoked = newValue
-
-                findPreference<Preference>(key)?.apply {
-                    // Ensure ui is update in case triggered from outside
-                    if (isResumed) {
-                        updatePreference(this, newValue)
-                    } else {
-                        if (pendingUpdates == null) {
-                            pendingUpdates = mutableMapOf()
-                        }
-                        pendingUpdates?.set(key, newValue!!)
-                    }
+                // The widget already shows a newer local value; this snapshot lags behind it.
+                if (observableStore.hasPendingWrite(key)) return
+                if (isResumed) {
+                    findPreference<Preference>(key)?.let { updatePreference(it, newValue) }
+                } else {
+                    pendingUpdates[key] = newValue
                 }
             }
 
             fun applyPendingUpdates() {
-                pendingUpdates?.let { updates ->
-                    if (updates.isEmpty()) return@let
-
-                    skipChange = true
-                    updates.forEach { (key, value) ->
-                        findPreference<Preference>(key)?.apply {
-                            updatePreference(this, value)
-                        }
-                    }
-                    skipChange = false
-                    updates.clear()
+                val updates = pendingUpdates.toMap()
+                pendingUpdates.clear()
+                updates.forEach { (key, value) ->
+                    findPreference<Preference>(key)?.let { updatePreference(it, value) }
                 }
-                pendingUpdates = null
             }
         }
 
     private fun updatePreference(pref: Preference, value: Any?) {
+        observableStore.withoutPersistence { applyPreferenceValue(pref, value) }
+    }
+
+    private fun applyPreferenceValue(pref: Preference, value: Any?) {
         @Suppress("UNCHECKED_CAST")
         when (pref) {
             // -- androidx provided prefs --
@@ -163,163 +198,257 @@ abstract class DataStorePreferenceFragment : PreferenceFragmentCompat(), DataSto
     }
 
     @CallSuper
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        getDataStore().addOnPreferencesChangeListener(onPreferencesChangeListener)
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        scheduleFloatingBinding()
     }
 
     @CallSuper
     override fun onResume() {
         super.onResume()
-        onPreferencesChangeListener.applyPendingUpdates()
+        applyPendingUpdates()
+        scheduleFloatingBinding()
     }
 
+    private fun applyPendingUpdates() {
+        if (preferencesReady) onPreferencesChangeListener.applyPendingUpdates()
+    }
+
+
+    private fun scheduleFloatingBinding() {
+        if (!preferencesReady || !isResumed) return
+        val currentView = view ?: return
+        currentView.post {
+            // A posted bind can outlive pause or view destruction/recreation.
+            if (preferencesReady && isResumed && view === currentView) floatingDelegate.bind()
+        }
+    }
+
+    @CallSuper
+    override fun onPause() {
+        super.onPause()
+        // Still on screen while the next activity animates in; keep the padding.
+        if (floatingDelegateLazy.isInitialized()) floatingDelegate.unbind(restorePadding = false)
+    }
+
+    @CallSuper
+    override fun onDestroyView() {
+        if (floatingDelegateLazy.isInitialized()) floatingDelegate.unbind()
+        super.onDestroyView()
+    }
 
     @CallSuper
     override fun onDestroy() {
         super.onDestroy()
-        getDataStore().removeOnPreferencesChangeListener(onPreferencesChangeListener)
+        observableStore.removeOnPreferencesChangeListener(onPreferencesChangeListener)
+        observableStore.close()
+    }
+
+    override fun getScrollingView(): RecyclerView? = listView.apply { clipToPadding = false }
+
+    override fun setPreferenceScreen(preferenceScreen: PreferenceScreen?) {
+        super.setPreferenceScreen(preferenceScreen)
+        // Screens set during onCreatePreferencesLoaded get the spacer once it returns.
+        if (preferencesReady && preferenceScreen != null) addBottomSpacer(preferenceScreen)
+    }
+
+    private fun addBottomSpacer(screen: PreferenceScreen) {
+        if (screen.findPreference<Preference>(BOTTOM_SPACER_KEY) != null) return
+        // DEFAULT_ORDER == Int.MAX_VALUE, so an explicit MAX order is silently
+        // replaced by the sequential counter; use one above all children instead.
+        val nextOrder = (0 until screen.preferenceCount).maxOfOrNull { screen.getPreference(it).order }?.plus(1) ?: 0
+        screen.addPreference(
+            BottomDummyPreferenceCategory(requireContext()).apply {
+                key = BOTTOM_SPACER_KEY
+                order = nextOrder
+                if (bottomSpacerHeight >= 0) setHeight(bottomSpacerHeight)
+            }
+        )
+    }
+
+    @CallSuper
+    override fun onBottomOcclusionChanged(bottomOcclusion: Int, navBarInset: Int, ablCurrentHeight: Int) {
+        bottomSpacerHeight = bottomOcclusion + 10.dpToPx(resources)
+        findPreference<BottomDummyPreferenceCategory>(BOTTOM_SPACER_KEY)?.setHeight(bottomSpacerHeight)
+    }
+
+    override fun getFadingEdgeColor(): Int = requireContext().getRoundedCornerColor()
+
+    companion object {
+        private const val BOTTOM_SPACER_KEY = "oui_des_bottom_dummy_pref"
     }
 }
 
 /**
- * A functional interface for fragments to provide their specific [ObservablePreferencesDataStore] instance.
+ * Supplies a fragment-owned [ObservablePreferencesDataStore] wrapper.
+ * [DataStorePreferenceFragment] retains the returned instance and closes it on destruction.
+ * Do not share the wrapper between fragments; share the underlying DataStore instead.
  */
 fun interface DataStoreProvider {
+    /** Returns a new [ObservablePreferencesDataStore] for the calling fragment. */
     fun getDataStore(): ObservablePreferencesDataStore
 }
 
 
 /**
- * An observable [PreferenceDataStore] implementation backed by Jetpack's
- * Preferences DataStore. It notifies listeners of changes to preference values.
+ * A continuously observed, in-memory view of Preferences DataStore.
+ * Call [awaitLoaded] before synchronous reads. Reads include local writes immediately;
+ * listeners are notified once DataStore commits them. External edits use the same
+ * notification path as local writes.
+ * [DataStorePreferenceFragment] closes its wrapper automatically. Standalone owners must
+ * call [close] when this wrapper is no longer needed.
  */
-abstract class ObservablePreferencesDataStore(
-    private val store: DataStore<Preferences>
-) : PreferenceDataStore() {
+abstract class ObservablePreferencesDataStore @JvmOverloads constructor(
+    private val store: DataStore<Preferences>,
+    private val comparisonDispatcher: CoroutineDispatcher = Dispatchers.Default
+) : PreferenceDataStore(), AutoCloseable {
+    private val scope = CoroutineScope(
+        SupervisorJob() + Dispatchers.Main + CoroutineName("ObservablePrefDataStore")
+    )
+    private var suppressPersistence = false
+    private val loaded = CompletableDeferred<Unit>()
+    @Volatile private var snapshot: Preferences? = null
+    private val listeners = CopyOnWriteArraySet<OnPreferencesChangeListener>()
 
-    private val scope =
-        CoroutineScope(SupervisorJob() + Dispatchers.Main + CoroutineName("ObservablePrefDataStore"))
-
-    @Volatile
-    private var snapshot: Preferences = emptyPreferences()
-
+    /** Listener for committed preference changes in an [ObservablePreferencesDataStore]. */
     fun interface OnPreferencesChangeListener {
+        /** Called when the value of [key] changes from [oldValue] to [newValue]. A `null` value means the key is absent. */
         fun onPreferenceChanged(key: String, newValue: Any?, oldValue: Any?)
     }
 
-    private val listeners = CopyOnWriteArraySet<OnPreferencesChangeListener>()
+    // Local writes DataStore has not committed yet: their count and latest value, per key.
+    private class PendingWrite(@Volatile var count: Int, @Volatile var value: Any)
+    private val pendingWrites = ConcurrentHashMap<String, PendingWrite>()
 
+    private val collectJob = scope.launch {
+        try {
+            store.data.collect { preferences ->
+                val previous = snapshot
+                snapshot = preferences
+                loaded.complete(Unit)
+                if (previous != null) {
+                    // Keep collection sequential: every snapshot and its notifications retain order.
+                    val changes = withContext(comparisonDispatcher) {
+                        val oldValues = previous.asMap()
+                        val newValues = preferences.asMap()
+                        val result = ArrayList<Triple<String, Any?, Any?>>()
+                        for ((key, oldValue) in oldValues) {
+                            ensureActive()
+                            val newValue = newValues[key]
+                            if (oldValue != newValue) result.add(Triple(key.name, newValue, oldValue))
+                        }
+                        for ((key, newValue) in newValues) {
+                            ensureActive()
+                            if (key !in oldValues) result.add(Triple(key.name, newValue, null))
+                        }
+                        result
+                    }
+                    for ((key, newValue, oldValue) in changes) {
+                        for (listener in listeners) listener.onPreferenceChanged(key, newValue, oldValue)
+                    }
+                }
+            }
+        } catch (error: Exception) {
+            loaded.completeExceptionally(error)
+            throw error
+        }
+    }
 
-    /**
-     * Registers a callback to be invoked when a preference is changed.
-     * Ensure to call [removeOnPreferencesChangeListener] to release the reference.
-     */
+    /** Suspends until the initial snapshot is available; propagates loading failures. */
+    suspend fun awaitLoaded() { loaded.await() }
+
+    private fun preferences(): Preferences = checkNotNull(snapshot) {
+        "Call awaitLoaded() before reading preferences."
+    }
+
+    // Updating a preference widget can invoke its persistence methods. An observed
+    // committed change must not write an echo back, especially when a key is removed.
+    internal fun withoutPersistence(block: () -> Unit) {
+        val previous = suppressPersistence
+        suppressPersistence = true
+        try { block() } finally { suppressPersistence = previous }
+    }
+
+    /** Callbacks are delivered on the main thread for committed changes. */
     fun addOnPreferencesChangeListener(listener: OnPreferencesChangeListener) {
         listeners.add(listener)
     }
 
-    /**
-     * Un-registers a previously registered callback.
-     */
+    /** Removes a listener added with [addOnPreferencesChangeListener]. */
     fun removeOnPreferencesChangeListener(listener: OnPreferencesChangeListener) {
         listeners.remove(listener)
     }
 
-    override fun putString(key: String, value: String?) {
-        val k = stringPreferencesKey(key)
+    // A committed snapshot of a key with newer local writes still pending is stale for its widget.
+    internal fun hasPendingWrite(key: String): Boolean = pendingWrites.containsKey(key)
+
+    private fun <T : Any> persist(key: Preferences.Key<T>, value: T) {
+        if (suppressPersistence) return
+        val pending = pendingWrites.getOrPut(key.name) { PendingWrite(0, value) }
+        pending.count++
+        pending.value = value
         scope.launch {
-            val oldValue = store.data.map { it[k] }.firstOrNull()
-            store.edit { it[k] = value ?: "" }
-            for (listener in listeners) {
-                listener.onPreferenceChanged(key, value, oldValue)
+            try {
+                store.edit { it[key] = value }
+            } finally {
+                if (--pending.count == 0) pendingWrites.remove(key.name, pending)
             }
         }
     }
 
-    override fun getString(key: String, defValue: String?): String? {
-        val k = stringPreferencesKey(key)
-        return runBlocking { (store.data.map { it[k] }.firstOrNull() ?: defValue) }
+    // Preference.persist* skips a write equal to what it reads, so reads must include
+    // local writes that are not committed yet; otherwise a quick toggle back is dropped.
+    @Suppress("UNCHECKED_CAST")
+    private fun <T : Any> read(key: Preferences.Key<T>): T? =
+        pendingWrites[key.name]?.value as T? ?: preferences()[key]
+
+    /** Stops observing the DataStore and clears listeners. Writes already requested still complete. */
+    override fun close() {
+        collectJob.cancel()
+        loaded.cancel()
+        listeners.clear()
     }
+
+    override fun putString(key: String, value: String?) {
+        persist(stringPreferencesKey(key), value ?: "")
+    }
+
+    override fun getString(key: String, defValue: String?): String? =
+        read(stringPreferencesKey(key)) ?: defValue
 
     override fun putInt(key: String, value: Int) {
-        val k = intPreferencesKey(key)
-        scope.launch {
-            val oldValue = store.data.map { it[k] }.firstOrNull()
-            store.edit { it[k] = value }
-            for (listener in listeners) {
-                listener.onPreferenceChanged(key, value, oldValue)
-            }
-        }
+        persist(intPreferencesKey(key), value)
     }
 
-    override fun getInt(key: String, defValue: Int): Int {
-        val k = intPreferencesKey(key)
-        return runBlocking { store.data.map { it[k] }.firstOrNull() ?: defValue }
-    }
+    override fun getInt(key: String, defValue: Int): Int =
+        read(intPreferencesKey(key)) ?: defValue
 
     override fun putBoolean(key: String, value: Boolean) {
-        val k = booleanPreferencesKey(key)
-        scope.launch {
-            val oldValue = store.data.map { it[k] }.firstOrNull()
-            store.edit { it[k] = value }
-            for (listener in listeners) {
-                listener.onPreferenceChanged(key, value, oldValue)
-            }
-        }
+        persist(booleanPreferencesKey(key), value)
     }
 
-    override fun getBoolean(key: String, defValue: Boolean): Boolean {
-        val k = booleanPreferencesKey(key)
-        return runBlocking { store.data.map { it[k] }.firstOrNull() ?: defValue }
-    }
+    override fun getBoolean(key: String, defValue: Boolean): Boolean =
+        read(booleanPreferencesKey(key)) ?: defValue
 
     override fun putFloat(key: String, value: Float) {
-        val k = floatPreferencesKey(key)
-        scope.launch {
-            val oldValue = store.data.map { it[k] }.firstOrNull()
-            store.edit { it[k] = value }
-            for (listener in listeners) {
-                listener.onPreferenceChanged(key, value, oldValue)
-            }
-        }
+        persist(floatPreferencesKey(key), value)
     }
 
-    override fun getFloat(key: String, defValue: Float): Float {
-        val k = floatPreferencesKey(key)
-        return runBlocking { store.data.map { it[k] }.firstOrNull() ?: defValue }
-    }
+    override fun getFloat(key: String, defValue: Float): Float =
+        read(floatPreferencesKey(key)) ?: defValue
 
     override fun putLong(key: String, value: Long) {
-        val k = longPreferencesKey(key)
-        scope.launch {
-            val oldValue = store.data.map { it[k] }.firstOrNull()
-            store.edit { it[k] = value }
-            for (listener in listeners) {
-                listener.onPreferenceChanged(key, value, oldValue)
-            }
-        }
+        persist(longPreferencesKey(key), value)
     }
 
-    override fun getLong(key: String, defValue: Long): Long {
-        val k = longPreferencesKey(key)
-        return runBlocking { store.data.map { it[k] }.firstOrNull() ?: defValue }
-    }
+    override fun getLong(key: String, defValue: Long): Long =
+        read(longPreferencesKey(key)) ?: defValue
 
     override fun putStringSet(key: String, values: Set<String>?) {
-        val k = stringSetPreferencesKey(key)
-        scope.launch {
-            val oldValue = store.data.map { it[k] }.firstOrNull()
-            store.edit { it[k] = values ?: emptySet()}
-            for (listener in listeners) {
-                listener.onPreferenceChanged(key, values, oldValue)
-            }
-        }
+        persist(stringSetPreferencesKey(key), values?.toSet() ?: emptySet())
     }
 
-    override fun getStringSet(key: String, defValues: MutableSet<String>?): Set<String> {
-        val k = stringSetPreferencesKey(key)
-        @Suppress("UNCHECKED_CAST")
-        return runBlocking { store.data.map { it[k] }.firstOrNull() ?: defValues } ?: emptySet()
-    }
+    override fun getStringSet(key: String, defValues: MutableSet<String>?): Set<String> =
+        (read(stringSetPreferencesKey(key)) ?: defValues ?: emptySet()).toSet()
+
 }

@@ -53,5 +53,11 @@ class InsetPreferenceCategory @JvmOverloads constructor(
         }
     }
 
-    fun setHeight(@Px height: Int) { if (height >= 0) customHeight = height }
+    /** Sets the height of this inset category, in pixels. Negative values are ignored. */
+    fun setHeight(@Px height: Int) {
+        if (height >= 0 && customHeight != height) {
+            customHeight = height
+            notifyChanged()
+        }
+    }
 }

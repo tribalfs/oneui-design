@@ -87,10 +87,12 @@ class SuggestionCardPreference @JvmOverloads constructor(
         }
     }
 
+    /** Sets a listener invoked when the close button is clicked, before the card removes itself from its parent. */
     fun setOnClosedClickedListener(listener: View.OnClickListener?) {
         closedListener = listener
     }
 
+    /** Sets the action button text. The button is hidden when [str] is `null` or empty. */
     fun setActionButtonText(str: String?) {
         actionButtonText = str
         actionButtonTextView?.apply {
@@ -99,11 +101,17 @@ class SuggestionCardPreference @JvmOverloads constructor(
         }
     }
 
+    /** Sets the click listener of the action button. */
     fun setActionButtonOnClickListener(onClickListener: View.OnClickListener) {
         actionButtonClickListener = onClickListener
         actionButtonContainer?.setOnClickListener(onClickListener)
     }
 
+    /**
+     * Plays the "turned on" animation on the action button: fades the text out, optionally
+     * replaces it with [postAnimationButtonText], then slides it back in beside a check mark.
+     * Does nothing if the card is not bound.
+     */
     @JvmOverloads
     fun startTurnOnAnimation(postAnimationButtonText: String? = null) {
         if (lottieAnimationView == null || actionButtonTextView == null) return
