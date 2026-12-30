@@ -38,6 +38,8 @@ import com.google.android.material.R as materialR
  */
 @SuppressLint("RestrictedApi")
 internal class DrawerMenuPresenter(
+    private val onItemSelectionStarted: () -> Unit = {},
+    private val onItemSelected: (Boolean) -> Unit = {},
     private var getNavRailSlideRange: () -> Int
 ) : MenuPresenter {
 
@@ -82,8 +84,7 @@ internal class DrawerMenuPresenter(
     private data class NavigationMenuSeparatorItem(val id: Long) : NavigationMenuItem {
         override fun getItemId(): Long = id
         override fun equals(other: Any?): Boolean {
-            if (other !is NavigationMenuSeparatorItem) return false
-            return (other.id == id)
+            return other is NavigationMenuSeparatorItem && (other.id == id)
         }
         override fun hashCode(): Int {
             return super.hashCode()
@@ -200,16 +201,22 @@ internal class DrawerMenuPresenter(
         }
 
         var checkStateChanged = false
+
+        onItemSelectionStarted()
         val result = menu!!.performItemAction(item, this@DrawerMenuPresenter, 0)
+
         if (item.isCheckable && result) {
             adapter!!.setCheckedItem(item)
             checkStateChanged = true
         }
 
         setUpdateSuspended(false)
+
         if (checkStateChanged) {
             updateMenuView(false)
         }
+
+        onItemSelected(result)
     }
 
     enum class Payload{
@@ -235,7 +242,25 @@ internal class DrawerMenuPresenter(
         fun updateOffset(slideOffset: Float) {
             if (slideOffset == currentOffset) return
             currentOffset = slideOffset
-            notifyItemRangeChanged(0, itemCount, Payload.OFFSET)
+            drawerMenuView?.let { recycler ->
+                for (i in 0 until recycler.childCount) {
+                    updateHolderOffset(recycler.getChildViewHolder(recycler.getChildAt(i)))
+                }
+            }
+        }
+
+        private fun updateHolderOffset(holder: RecyclerView.ViewHolder) {
+            when (holder) {
+                is NormalViewHolder -> holder.updateOffset()
+                is CategoryItemViewHolder -> holder.updateOffset()
+                is SubheaderViewHolder -> holder.updateOffset()
+                is SeparatorViewHolder -> holder.updateOffset()
+            }
+        }
+
+        override fun onViewAttachedToWindow(holder: RecyclerView.ViewHolder) {
+            super.onViewAttachedToWindow(holder)
+            updateHolderOffset(holder)
         }
 
         override fun getItemId(position: Int) = items[position].getItemId()
@@ -252,10 +277,10 @@ internal class DrawerMenuPresenter(
                     }
                 }
                 is NavigationMenuSeparatorItem -> {
-                    return VIEW_TYPE_SEPARATOR
+                    VIEW_TYPE_SEPARATOR
                 }
                 is NavigationMenuCategoryItem -> {
-                    return VIEW_TYPE_CATEGORY
+                    VIEW_TYPE_CATEGORY
                 }
             }
 
@@ -333,14 +358,14 @@ internal class DrawerMenuPresenter(
                     val normalViewHolder = holder as NormalViewHolder
                     val item = items[position] as NavigationMenuTextItem
                     normalViewHolder.bind(item)
-                    setAccessibilityDelegate(normalViewHolder.itemView, position, false)
+                    setAccessibilityDelegate(normalViewHolder, false)
                 }
 
                 VIEW_TYPE_SUBHEADER -> {
                     val subheaderViewHolder = holder as SubheaderViewHolder
                     val item = items[position] as NavigationMenuTextItem
                     subheaderViewHolder.bind(item)
-                    setAccessibilityDelegate(subheaderViewHolder.itemView, position, true)
+                    setAccessibilityDelegate(subheaderViewHolder, true)
 
                 }
 
@@ -348,7 +373,7 @@ internal class DrawerMenuPresenter(
                     val categoryItemViewHolder = holder as CategoryItemViewHolder
                     val item = items[position] as NavigationMenuCategoryItem
                     categoryItemViewHolder.bind(item)
-                    setAccessibilityDelegate(categoryItemViewHolder.itemView, position, false)
+                    setAccessibilityDelegate(categoryItemViewHolder, false)
                 }
 
                 VIEW_TYPE_SEPARATOR -> (holder as SeparatorViewHolder).updateOffset()
@@ -406,10 +431,11 @@ internal class DrawerMenuPresenter(
                     if (it != -1f) menuItemView.applyOffset(it)
                     if (it == 0f) {
                         drawerMenuView?.post {
-                            toggleIfHasSubMenu(
-                                (items[layoutPosition] as NavigationMenuTextItem).menuItem,
-                                true
-                            )
+                            val position = bindingAdapterPosition
+                            val item = items.getOrNull(position) as? NavigationMenuTextItem
+                            if (currentOffset == 0f && item != null) {
+                                toggleIfHasSubMenu(item.menuItem, true)
+                            }
                         }
                     }
                 }
@@ -429,14 +455,17 @@ internal class DrawerMenuPresenter(
             fun updateOffset() = currentOffset.let{ if (it != -1f) (itemView as DrawerDividerItemView).applyOffset(it)}
         }
 
-        private fun setAccessibilityDelegate(view: View, position: Int, isHeader: Boolean) {
+        private fun setAccessibilityDelegate(holder: RecyclerView.ViewHolder, isHeader: Boolean) {
             ViewCompat.setAccessibilityDelegate(
-                view,
+                holder.itemView,
                 object : AccessibilityDelegateCompat() {
                     override fun onInitializeAccessibilityNodeInfo(
                         host: View, info: AccessibilityNodeInfoCompat
                     ) {
                         super.onInitializeAccessibilityNodeInfo(host, info)
+                        // Submenu expansion inserts rows without rebinding the ones below.
+                        val position = holder.bindingAdapterPosition
+                        if (position == RecyclerView.NO_POSITION) return
                         info.setCollectionItemInfo(
                             AccessibilityNodeInfoCompat.CollectionItemInfoCompat.obtain( /* rowIndex= */
                                 adjustItemPositionForA11yDelegate(position),  /* rowSpan= */
@@ -538,12 +567,13 @@ internal class DrawerMenuPresenter(
             if (!item.hasSubMenu()) return false
 
             val index = items.indexOfFirst {  (it as? NavigationMenuTextItem)?.menuItem == item }
+            if (index == -1) return false
             val navMenuItem = items[index] as NavigationMenuTextItem
 
             if (forceCollapsed && !navMenuItem.isExpanded) return true
 
             val newValue =  !navMenuItem.isExpanded
-            if (newValue && currentOffset < 0.05) return false//todo
+            if (newValue && currentOffset < 0.05) return false
             items[index] = navMenuItem.copy (
                 isExpanded = newValue
             )
@@ -565,22 +595,31 @@ internal class DrawerMenuPresenter(
                 }
                 if (addedSubMenuCount > 0) {
                     if (subMenuHasIcon) {
-                        appendTransparentIconIfMissing(items, index + 1, index + addedSubMenuCount)
+                        appendTransparentIconIfMissing(items, index + 1, index + addedSubMenuCount + 1)
                     }
-                    @Suppress("NotifyDataSetChanged")
-                    notifyDataSetChanged()
+                    notifyItemRangeInserted(index + 1, addedSubMenuCount)
                 }
             } else {
-                // Collapse submenu
-                items.removeAll {
-                    (it as? NavigationMenuTextItem)?.menuItem?.let { m -> item.subMenu!!.contains(m) } == true
-                }
-                drawerMenuView?.apply {
-                    getRecycledViewPool().clear()
-                    @Suppress("NotifyDataSetChanged")
-                    notifyDataSetChanged()
+                // Remove matching runs backwards so notification positions stay valid.
+                var end = items.lastIndex
+                while (end >= 0) {
+                    fun belongsToSubMenu(position: Int): Boolean =
+                        (items[position] as? NavigationMenuTextItem)?.menuItem?.let {
+                            item.subMenu!!.contains(it)
+                        } == true
+                    if (!belongsToSubMenu(end)) {
+                        end--
+                        continue
+                    }
+                    var start = end
+                    while (start > 0 && belongsToSubMenu(start - 1)) start--
+                    val count = end - start + 1
+                    items.subList(start, end + 1).clear()
+                    notifyItemRangeRemoved(start, count)
+                    end = start - 1
                 }
             }
+            notifyItemChanged(index)
             return true
 
         }

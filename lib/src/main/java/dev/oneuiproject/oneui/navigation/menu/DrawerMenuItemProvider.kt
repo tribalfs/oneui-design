@@ -1,9 +1,13 @@
 package dev.oneuiproject.oneui.navigation.menu
 
 import android.animation.AnimatorInflater
+import android.annotation.SuppressLint
 import android.content.Context
+import android.os.Build
 import android.text.TextUtils
+import android.util.TypedValue
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
 import android.view.ViewGroup
@@ -11,13 +15,18 @@ import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.ViewStub
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.appcompat.content.res.AppCompatResources
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID
 import androidx.core.content.ContextCompat
+import androidx.core.content.res.use
+import androidx.core.view.isGone
 import androidx.core.view.updateMargins
 import dev.oneuiproject.oneui.design.R
 import dev.oneuiproject.oneui.ktx.dpToPx
 import dev.oneuiproject.oneui.navigation.widget.DrawerMenuItemView
+import dev.oneuiproject.oneui.utils.getRegularFont
+import androidx.appcompat.R as appcompatR
 
 internal object DrawerMenuItemProvider {
 
@@ -109,7 +118,6 @@ internal object DrawerMenuItemProvider {
                 marginEnd = resources.getDimensionPixelSize(R.dimen.oui_des_drawer_menu_category_view_title_margin_end)
                 bottomToBottom = PARENT_ID
                 topToTop = PARENT_ID
-                endToStart = R.id.drawer_menu_item_count_stub
                 startToEnd = R.id.drawer_menu_item_icon
             }
             ellipsize = TextUtils.TruncateAt.END
@@ -119,35 +127,18 @@ internal object DrawerMenuItemProvider {
             outlineProvider = null
         }
 
-        val countStub = ViewStub(context).apply {
-            id = R.id.drawer_menu_item_count_stub
-            layoutParams = ConstraintLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply {
-                endToEnd = ConstraintLayout.LayoutParams.PARENT_ID
-                topToTop = ConstraintLayout.LayoutParams.PARENT_ID
-                bottomToBottom = ConstraintLayout.LayoutParams.PARENT_ID
-                marginEnd =
-                    resources.getDimensionPixelSize(
-                        R.dimen.oui_des_drawer_menu_category_view_count_margin_end
-                    )
-                constrainedWidth = true
-            }
-
-            layoutResource = R.layout.oui_des_drawer_menu_category_count
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            elevation =
-                resources.getDimension(R.dimen.oui_des_drawer_menu_category_view_elevation)
-            outlineProvider = null
-        }
-
-        (title.layoutParams as ConstraintLayout.LayoutParams).endToStart = countStub.id
         drawerItemView.addView(rippleBackground)
         drawerItemView.addView(iconBackground)
         drawerItemView.addView(icon)
         drawerItemView.addView(title)
-        drawerItemView.addView(countStub)
+        drawerItemView.addBadgeViews(
+            title,
+            badgeMarginEnd = context.resources.getDimensionPixelSize(
+                R.dimen.oui_des_drawer_menu_category_view_count_margin_end
+            ),
+            elevation = context.resources.getDimension(R.dimen.oui_des_drawer_menu_category_view_elevation)
+        )
+        drawerItemView.addTooltipAnchor(iconBackground)
         return drawerItemView
     }
 
@@ -169,7 +160,7 @@ internal object DrawerMenuItemProvider {
                     context,
                     context.obtainStyledAttributes(
                         intArrayOf(androidx.appcompat.R.attr.seslMediumTouchAnimator)
-                    ).getResourceId(0, 0)
+                    ).use { it.getResourceId(0, 0) }
                 )
         }
 
@@ -274,37 +265,18 @@ internal object DrawerMenuItemProvider {
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }
 
-        val countStub = ViewStub(context).apply {
-            id = R.id.drawer_menu_item_count_stub
-            layoutParams = ConstraintLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply {
-                endToEnd = ConstraintLayout.LayoutParams.PARENT_ID
-                topToTop = ConstraintLayout.LayoutParams.PARENT_ID
-                bottomToBottom = ConstraintLayout.LayoutParams.PARENT_ID
-                marginEnd =
-                    resources.getDimensionPixelSize(
-                        R.dimen.oui_des_drawer_menu_category_view_count_margin_end
-                    )
-                constrainedWidth = true
-            }
-
-            layoutResource = R.layout.oui_des_drawer_menu_category_count
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            elevation =
-                resources.getDimension(
-                    R.dimen.oui_des_drawer_menu_category_view_elevation
-                )
-            outlineProvider = null
-        }
-
-        (title.layoutParams as ConstraintLayout.LayoutParams).endToStart = countStub.id
         drawerItemView.addView(rippleBackground)
         drawerItemView.addView(iconBackground)
         drawerItemView.addView(icon)
         drawerItemView.addView(title)
-        drawerItemView.addView(countStub)
+        drawerItemView.addBadgeViews(
+            title,
+            badgeMarginEnd = context.resources.getDimensionPixelSize(
+                R.dimen.oui_des_drawer_menu_category_view_count_margin_end
+            ),
+            elevation = context.resources.getDimension(R.dimen.oui_des_drawer_menu_category_view_elevation)
+        )
+        drawerItemView.addTooltipAnchor(iconBackground)
         return drawerItemView
     }
 
@@ -352,6 +324,12 @@ internal object DrawerMenuItemProvider {
                     context,
                     R.drawable.oui_des_drawer_menu_item_bg
                 )
+
+            if (Build.VERSION.SDK_INT >= 29) {
+                // The v29 selector draws a single shape, with no children or foreground here.
+                // Fade it directly instead of allocating an offscreen alpha layer for every row.
+                forceHasOverlappingRendering(false)
+            }
         }
 
         val mainContent = ConstraintLayout(context).apply {
@@ -365,39 +343,6 @@ internal object DrawerMenuItemProvider {
                     R.dimen.oui_des_drawer_menu_category_min_height
                 )
             background = null
-        }
-
-        val iconBackground = View(context).apply {
-            id = R.id.icon_background
-            layoutParams = ConstraintLayout.LayoutParams(
-                resources.getDimensionPixelSize(
-                    R.dimen.oui_des_drawer_menu_item_selected_layout_width_collapsed
-                ),
-                0
-            ).apply {
-                startToStart = ConstraintLayout.LayoutParams.PARENT_ID
-                topToTop = ConstraintLayout.LayoutParams.PARENT_ID
-                bottomToBottom = ConstraintLayout.LayoutParams.PARENT_ID
-
-                marginStart =
-                    resources.getDimensionPixelSize(
-                        R.dimen.oui_des_drawer_menu_item_selected_layout_margin_start
-                    )
-                topMargin =
-                    resources.getDimensionPixelSize(
-                        R.dimen.oui_des_drawer_menu_item_selected_layout_margin_vertical
-                    )
-                bottomMargin =
-                    resources.getDimensionPixelSize(
-                        R.dimen.oui_des_drawer_menu_item_selected_layout_margin_vertical
-                    )
-            }
-
-            background =
-                ContextCompat.getDrawable(
-                    context,
-                    R.drawable.oui_des_drawer_menu_item_bg
-                )
         }
 
         val icon = ImageView(context).apply {
@@ -436,7 +381,6 @@ internal object DrawerMenuItemProvider {
                 ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply {
                 startToEnd = icon.id
-                endToStart = View.generateViewId() // replaced after stub creation
                 topToTop = ConstraintLayout.LayoutParams.PARENT_ID
                 bottomToBottom = ConstraintLayout.LayoutParams.PARENT_ID
                 horizontalBias = 0f
@@ -486,37 +430,15 @@ internal object DrawerMenuItemProvider {
             layoutResource = R.layout.oui_des_drawer_menu_expand_button
         }
 
-
-        val countStub = ViewStub(context).apply {
-            id = R.id.drawer_menu_item_count_stub
-            inflatedId = View.generateViewId()
-            layoutParams = ConstraintLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply {
-                startToEnd = title.id
-                endToEnd = ConstraintLayout.LayoutParams.PARENT_ID
-                topToTop = ConstraintLayout.LayoutParams.PARENT_ID
-                bottomToBottom = ConstraintLayout.LayoutParams.PARENT_ID
-                horizontalBias = 1f
-
-                marginEnd =
-                    resources.getDimensionPixelSize(
-                        R.dimen.oui_des_drawer_menu_item_count_margin_end
-                    )
-            }
-
-            layoutResource = R.layout.oui_des_drawer_menu_item_count
-        }
-
-        (title.layoutParams as ConstraintLayout.LayoutParams).endToStart = countStub.id
-
-
-        mainContent.addView(iconBackground)
         mainContent.addView(icon)
         mainContent.addView(title)
         mainContent.addView(expandButtonStub)
-        mainContent.addView(countStub)
+        mainContent.addBadgeViews(
+            title,
+            badgeMarginEnd = context.resources.getDimensionPixelSize(
+                R.dimen.oui_des_drawer_menu_item_count_margin_end
+            )
+        )
 
         val actionAreaStub = ViewStub(context).apply {
             id = R.id.nav_drawer_menu_item_action_area_stub
@@ -547,8 +469,112 @@ internal object DrawerMenuItemProvider {
         root.addView(rippleBackground)
         root.addView(mainContent)
         root.addView(actionAreaStub)
+        root.addTooltipAnchor(rippleBackground)
 
         return root
+    }
+
+    /**
+     * Adds the row's badge views, all initially gone: a dot centered on the icon's top-end corner
+     * (collapsed rail), a dot right after [title] and a numeric badge at the end (expanded drawer).
+     *
+     * [title] becomes the head of a packed chain with the title dot so the dot follows the text,
+     * even when it ellipsizes. Its end margin moves to the dot and is kept as the gone margin.
+     */
+    private fun ConstraintLayout.addBadgeViews(title: TextView, badgeMarginEnd: Int, elevation: Float = 0f) {
+        val res = context.resources
+        val dotSize = res.getDimensionPixelSize(appcompatR.dimen.sesl_menu_item_badge_size)
+        val titleMarginEnd = (title.layoutParams as ConstraintLayout.LayoutParams).marginEnd
+
+        val iconBadge = View(context).apply {
+            id = R.id.drawer_menu_item_icon_badge
+            layoutParams = ConstraintLayout.LayoutParams(dotSize, dotSize).apply {
+                startToEnd = R.id.drawer_menu_item_icon
+                endToEnd = R.id.drawer_menu_item_icon
+                topToTop = R.id.drawer_menu_item_icon
+                bottomToTop = R.id.drawer_menu_item_icon
+            }
+            background = AppCompatResources.getDrawable(context, appcompatR.drawable.sesl_dot_badge)
+        }
+
+        val titleBadge = View(context).apply {
+            id = R.id.drawer_menu_item_title_badge
+            layoutParams = ConstraintLayout.LayoutParams(dotSize, dotSize).apply {
+                startToEnd = R.id.drawer_menu_item_title
+                endToStart = R.id.drawer_menu_item_badge
+                topToTop = R.id.drawer_menu_item_title
+                marginStart = 2.dpToPx(res)
+                marginEnd = titleMarginEnd
+            }
+            background = AppCompatResources.getDrawable(context, appcompatR.drawable.sesl_dot_badge)
+        }
+
+        val badge = TextView(context).apply {
+            id = R.id.drawer_menu_item_badge
+            layoutParams = ConstraintLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply {
+                endToEnd = PARENT_ID
+                topToTop = PARENT_ID
+                bottomToBottom = PARENT_ID
+                marginEnd = badgeMarginEnd
+            }
+            setTextColor(ContextCompat.getColor(context, appcompatR.color.sesl_menu_badge_text_color))
+            setTextSize(TypedValue.COMPLEX_UNIT_PX, res.getDimension(appcompatR.dimen.sesl_menu_item_badge_text_size))
+            typeface = getRegularFont()
+            gravity = Gravity.CENTER
+            maxLines = 1
+        }
+
+        (title.layoutParams as ConstraintLayout.LayoutParams).apply {
+            width = WRAP_CONTENT
+            constrainedWidth = true
+            horizontalBias = 0f
+            horizontalChainStyle = ConstraintLayout.LayoutParams.CHAIN_PACKED
+            endToStart = R.id.drawer_menu_item_title_badge
+            marginEnd = 0
+            goneEndMargin = titleMarginEnd
+        }
+
+        for (view in arrayOf(iconBadge, titleBadge, badge)) {
+            view.isGone = true
+            view.importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+            if (elevation > 0f) {
+                view.elevation = elevation
+                view.outlineProvider = null
+            }
+            addView(view)
+        }
+    }
+
+    /**
+     * Adds the view holding the row's tooltip, over the start of [square] as wide as the rail.
+     *
+     * Rows keep the open drawer's width while the rail is collapsed, and tooltips are placed from
+     * their anchor's width, so the row itself would put them far past the rail. Samsung Notes
+     * anchors its drawer tooltips to the icon area likewise. The anchor never takes touches: the
+     * row keeps press and click, and forwards long-presses to it.
+     */
+    private fun ConstraintLayout.addTooltipAnchor(square: View) {
+        val anchor = object : View(context) {
+            @SuppressLint("ClickableViewAccessibility")
+            override fun onTouchEvent(event: MotionEvent) = false
+        }
+        anchor.apply {
+            id = R.id.drawer_menu_item_tooltip_anchor
+            layoutParams = ConstraintLayout.LayoutParams(
+                resources.getDimensionPixelSize(
+                    R.dimen.oui_des_drawer_menu_item_selected_layout_width_collapsed
+                ),
+                0
+            ).apply {
+                startToStart = square.id
+                topToTop = square.id
+                bottomToBottom = square.id
+            }
+            importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+            // The row plays the long-press haptic.
+            isHapticFeedbackEnabled = false
+        }
+        addView(anchor)
     }
 
 }

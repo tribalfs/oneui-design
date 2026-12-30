@@ -3,10 +3,12 @@ package dev.oneuiproject.oneui.navigation.widget
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.ColorStateList
+import android.graphics.Outline
 import android.graphics.drawable.Drawable
 import android.util.AttributeSet
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewOutlineProvider
 import android.view.ViewStub
 import android.view.accessibility.AccessibilityEvent
 import android.view.animation.AccelerateDecelerateInterpolator
@@ -23,15 +25,19 @@ import androidx.core.view.AccessibilityDelegateCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.core.view.doOnLayout
-import androidx.core.view.isGone
+import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import androidx.core.view.marginStart
 import androidx.core.widget.TextViewCompat
 import dev.oneuiproject.oneui.design.R
+import dev.oneuiproject.oneui.ktx.asInflated
 import dev.oneuiproject.oneui.ktx.dpToPx
+import dev.oneuiproject.oneui.layout.Badge
+import dev.oneuiproject.oneui.layout.internal.util.DrawerLayoutUtils.updateBadgeView
 import dev.oneuiproject.oneui.utils.getRegularFont
 import dev.oneuiproject.oneui.utils.getSemiBoldFont
-import kotlin.math.min
+import dev.oneuiproject.oneui.utils.internal.toBadge
+import kotlin.math.roundToInt
 
 @SuppressLint("RestrictedApi")
 internal class DrawerMenuItemView @JvmOverloads constructor(
@@ -52,7 +58,10 @@ internal class DrawerMenuItemView @JvmOverloads constructor(
     private lateinit var titleView: TextView
     private lateinit var iconView: ImageView
     private lateinit var rippleBackgroundView: View
-    private var countView: TextView? = null
+    private lateinit var badgeView: TextView
+    private lateinit var titleBadgeView: View
+    private lateinit var iconBadgeView: View
+    private lateinit var tooltipAnchor: View
     private var iconBackgroundView: View? = null
     private var actionArea: DrawerActionViewContainer? = null
     private var toggle: ImageView? = null
@@ -67,6 +76,26 @@ internal class DrawerMenuItemView @JvmOverloads constructor(
     private var menuItemType: Int = -1
     private var isViewInited = false
 
+    private val collapsedHighlightWidth = context.resources
+        .getDimensionPixelSize(R.dimen.oui_des_drawer_menu_item_selected_layout_width_collapsed)
+    private val highlightCornerRadius =
+        context.resources.getDimension(R.dimen.oui_des_drawer_menu_item_bg_corner_radius)
+
+    /**
+     * Narrows the row highlight with the rail instead of fading it, ending as the collapsed
+     * icon square. Its end then follows the drawer's width spring until it settles.
+     * Clipping keeps the rounded end without relayouts on every frame.
+     */
+    private val highlightOutlineProvider = object : ViewOutlineProvider() {
+        override fun getOutline(view: View, outline: Outline) {
+            val fraction = offset.coerceIn(0f, 1f)
+            val width = (collapsedHighlightWidth + (view.width - collapsedHighlightWidth) * fraction)
+                .roundToInt().coerceIn(0, view.width)
+            val left = if (view.layoutDirection == LAYOUT_DIRECTION_RTL) view.width - width else 0
+            outline.setRoundRect(left, 0, left + width, view.height, highlightCornerRadius)
+        }
+    }
+
     private val accessibilityDelegate: AccessibilityDelegateCompat =
         object : AccessibilityDelegateCompat() {
             override fun onInitializeAccessibilityNodeInfo(
@@ -77,26 +106,22 @@ internal class DrawerMenuItemView @JvmOverloads constructor(
             }
         }
 
-    private fun setCountText(count: String?) {
-        showCount(count != null)
-        countView?.text = count
-    }
-
-    private fun showCount(show: Boolean) {
-        if (show) {
-            if (countView == null) {
-                countView = findViewById<ViewStub>(R.id.drawer_menu_item_count_stub).inflate() as TextView
-            } else {
-                countView!!.isVisible = true
-            }
-        }else{
-            countView?.isGone = true
-        }
+    /**
+     * Numeric badges show as a pill at the end of the expanded row, dots right after the title.
+     * Either one shows as a dot on the icon while the rail is collapsed (see [updateBadges]).
+     *
+     * Badge visibility is set only here, at bind time. [updateBadges] can run from a layout
+     * listener, where a GONE switch leaves the row's content layout stuck un-laid-out.
+     */
+    private fun setBadge(badge: Badge) {
+        badgeView.updateBadgeView(if (badge is Badge.NUMERIC) badge else Badge.NONE, applyMargins = false)
+        titleBadgeView.isVisible = badge == Badge.DOT
+        iconBadgeView.isVisible = badge != Badge.NONE && menuItemType != MENU_TYPE_SUBMENU
     }
 
     private fun inflateToggle(){
         if (toggle == null){
-            toggle = findViewById<ViewStub>(R.id.drawer_menu_expand_button_stub).inflate() as ImageView
+            toggle = findViewById<ViewStub>(R.id.drawer_menu_expand_button_stub).asInflated<ImageView>()
         }
     }
 
@@ -108,9 +133,20 @@ internal class DrawerMenuItemView @JvmOverloads constructor(
             iconView = findViewById(R.id.drawer_menu_item_icon)
             rippleBackgroundView = findViewById(R.id.ripple_background)
             iconBackgroundView = findViewById(R.id.icon_background)
+            badgeView = findViewById(R.id.drawer_menu_item_badge)
+            titleBadgeView = findViewById(R.id.drawer_menu_item_title_badge)
+            iconBadgeView = findViewById(R.id.drawer_menu_item_icon_badge)
+            tooltipAnchor = findViewById(R.id.drawer_menu_item_tooltip_anchor)
+            // The anchor holds the tooltip but leaves touches to the row.
+            setOnLongClickListener { tooltipAnchor.performLongClick() }
 
             if (!isInEditMode) {
                 ViewCompat.setAccessibilityDelegate(titleView, accessibilityDelegate)
+            }
+
+            if (menuType != MENU_TYPE_CATEGORY) {
+                rippleBackgroundView.outlineProvider = highlightOutlineProvider
+                rippleBackgroundView.clipToOutline = true
             }
 
             isViewInited = true
@@ -125,7 +161,7 @@ internal class DrawerMenuItemView @JvmOverloads constructor(
         setTitle(itemData.title)
         setIcon(itemData.icon)
         if (menuType != MENU_TYPE_SUBHEADER) {
-            setCountText(itemData.badgeText)
+            setBadge(itemData.badgeText.toBadge())
             setCheckable(itemData.isCheckable)
             setChecked(itemData.isChecked)
 
@@ -141,7 +177,10 @@ internal class DrawerMenuItemView @JvmOverloads constructor(
             inflateToggle()
         }
         contentDescription = itemData.contentDescription
-        TooltipCompat.setTooltipText(this, itemData.tooltipText)
+        TooltipCompat.setTooltipText(
+            tooltipAnchor,
+            itemData.tooltipText ?: itemData.contentDescription ?: itemData.title
+        )
         updateOffset()
     }
 
@@ -154,7 +193,7 @@ internal class DrawerMenuItemView @JvmOverloads constructor(
 
     private fun setActionView(actionView: View) {
         if (actionArea == null) {
-            actionArea = findViewById<ViewStub>(R.id.nav_drawer_menu_item_action_area_stub).inflate() as DrawerActionViewContainer
+            actionArea = findViewById<ViewStub>(R.id.nav_drawer_menu_item_action_area_stub).asInflated<DrawerActionViewContainer>()
         }
 
         // Make sure to remove the existing parent if the View is reused
@@ -265,6 +304,20 @@ internal class DrawerMenuItemView @JvmOverloads constructor(
         if (isAttachedToWindow) updateOffset()
     }
 
+    override fun onRtlPropertiesChanged(layoutDirection: Int) {
+        super.onRtlPropertiesChanged(layoutDirection)
+        // Nested ConstraintLayouts can keep their old start/end resolution when
+        // RecyclerView reuses an item whose measurement specs have not changed.
+        fun requestDirectionLayout(view: View) {
+            view.requestLayout()
+            if (view is ViewGroup) {
+                for (index in 0 until view.childCount) requestDirectionLayout(view.getChildAt(index))
+            }
+        }
+        requestDirectionLayout(this)
+        if (isViewInited) updateOffset()
+    }
+
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         updateOffset()
@@ -285,18 +338,13 @@ internal class DrawerMenuItemView @JvmOverloads constructor(
                 if (!skipIcon) {
                     iconView.alpha = if (isEnabled) 0.7f else 0.4f
                 }
-                val interpolatedAlpha = interpolatedAlpha(0.95f).also{
-                    titleView.alpha = it
-                    rippleBackgroundView.alpha = it
-                }
-                iconBackgroundView?.apply {
-                    isVisible = offset < .5
-                    if (isSelected) {
-                        alpha = (1f - min(interpolatedAlpha * 12f, 1f))
-                    }
-                }
+                titleView.alpha = interpolatedAlpha(0.95f)
+                // The highlight stays opaque while it narrows; only the expanded tone is lighter.
+                val fraction = offset.coerceIn(0f, 1f)
+                rippleBackgroundView.alpha = 1f - (1f - if (isEnabled) 0.95f else 0.5f) * fraction
+                rippleBackgroundView.invalidateOutline()
                 actionArea?.setOffset(offset)
-
+                updateBadges()
             }
             MENU_TYPE_CATEGORY -> {
                 if (!skipIcon) {
@@ -309,20 +357,42 @@ internal class DrawerMenuItemView @JvmOverloads constructor(
                 }
 
                 iconBackgroundView?.apply {
-                    isVisible = offset == 0f
+                    isInvisible = offset != 0f
                     val offsetX = iconView.marginStart - ((width - iconView.width) / 2f) - marginStart
                     iconView.translationX =  (offsetX * (1f - interpolatedAlpha).coerceIn(0f, 1f) * (if (isRtl) 1f else -1f))
                 }
                 if (isInEditMode) {
                     iconView.translationX = -10f.dpToPx(resources).toFloat()
                 }
+                updateBadges()
             }
             MENU_TYPE_SUBMENU -> {
                 val interpolatedAlpha = interpolatedAlpha(0.65f)
                 iconView.alpha = interpolatedAlpha
                 titleView.alpha = interpolatedAlpha
+                rippleBackgroundView.invalidateOutline()
                 isVisible = interpolatedAlpha > 0.05f
+                updateBadges()
             }
+        }
+    }
+
+    /**
+     * Fades the expanded-row badges in with the title and shrinks the icon dot away as the rail
+     * expands, like the rail drawer button's badge.
+     */
+    private fun updateBadges() {
+        val expandedAlpha = interpolatedAlpha()
+        badgeView.alpha = expandedAlpha
+        titleBadgeView.alpha = expandedAlpha
+        if (iconBadgeView.isVisible) {
+            // offset is -1 until the first applyOffset(); keep the icon dot hidden until then.
+            val scale = if (offset < 0f || offset >= 1f) 0f else 1f - offset
+            iconBadgeView.scaleX = scale
+            iconBadgeView.scaleY = scale
+            iconBadgeView.alpha = if (isEnabled) 1f else 0.5f
+            // Category icons slide while the rail collapses.
+            iconBadgeView.translationX = iconView.translationX
         }
     }
 

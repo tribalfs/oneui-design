@@ -30,6 +30,8 @@ internal class NavigationBadgeIcon(private val context: Context) : Drawable() {
     }
     private val res = context.resources
 
+    private val textBounds = Rect()
+
     private val mTextPaint = Paint().apply {
         color = ContextCompat.getColor(context, appcompatR.color.sesl_menu_badge_text_color)
         textAlign = Paint.Align.CENTER
@@ -38,7 +40,8 @@ internal class NavigationBadgeIcon(private val context: Context) : Drawable() {
         isAntiAlias = true
     }
 
-    private var badge: Badge = Badge.NONE
+    internal var badge: Badge = Badge.NONE
+        private set
     private var isLandscape = false
     private val cornerRadius = 9f * context.dpToPxFactor
     private val dotBadgeRadius = res.getDimensionPixelSize(appcompatR.dimen.sesl_menu_item_badge_size)/2f
@@ -51,12 +54,12 @@ internal class NavigationBadgeIcon(private val context: Context) : Drawable() {
         val isRTL = context.resources.configuration.layoutDirection == LAYOUT_DIRECTION_RTL
 
         if (badge is Badge.DOT) {
-            val x = (if (isRTL) DOT_BADGE_OFFSET else width - DOT_BADGE_OFFSET).toFloat()
+            val x = (if (isRTL) DOT_BADGE_OFFSET else width - DOT_BADGE_OFFSET)
             val y = DOT_BADGE_OFFSET + 2
             canvas.drawCircle(x, y, dotBadgeRadius, circlePaint)
         } else if (badge is Badge.NUMERIC) {
             val mBadgeText = (badge as Badge.NUMERIC).count.badgeCountToText()!!
-            val x = (if (isRTL) N_BADGE_OFFSET else width - N_BADGE_OFFSET).toFloat()
+            val x = (if (isRTL) N_BADGE_OFFSET else width - N_BADGE_OFFSET)
             val y = N_BADGE_OFFSET
 
             val halfWidth = ((defaultWidth + mBadgeText.length * additionalWidth)) / 2
@@ -67,7 +70,6 @@ internal class NavigationBadgeIcon(private val context: Context) : Drawable() {
             val bottom = y + halfHeight
             canvas.drawRoundRect(left, top, right, bottom, cornerRadius, cornerRadius, circlePaint)
 
-            val textBounds = Rect()
             mTextPaint.textSize = originalTextSize
             mTextPaint.getTextBounds(mBadgeText, 0, mBadgeText.length, textBounds)
             canvas.drawText(mBadgeText, x, y + textBounds.height() / 2f, mTextPaint)

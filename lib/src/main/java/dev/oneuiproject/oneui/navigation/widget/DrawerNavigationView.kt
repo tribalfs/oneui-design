@@ -17,18 +17,12 @@ import androidx.core.view.forEach
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hierarchy
 import com.google.android.material.internal.NavigationMenu
-import com.google.android.material.navigation.NavigationView
+import com.google.android.material.navigation.NavigationView.OnNavigationItemSelectedListener
 import dev.oneuiproject.oneui.layout.DrawerLayout
 import dev.oneuiproject.oneui.layout.DrawerLayout.DrawerState
 import dev.oneuiproject.oneui.layout.NavDrawerLayout
 import dev.oneuiproject.oneui.layout.internal.util.ToolbarLayoutUtils.getLayoutLocationInfo
 import dev.oneuiproject.oneui.navigation.menu.DrawerMenuPresenter
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 import com.google.android.material.R as materialR
 
 /**
@@ -58,7 +52,11 @@ class DrawerNavigationView @JvmOverloads constructor(
     defStyleAttr: Int =  0
 ) : FrameLayout(context, attrs, defStyleAttr), MenuView {
 
-    private var navigationItemSelectedListener: NavigationView.OnNavigationItemSelectedListener? = null
+    internal data class ItemSelectionResult(val handled: Boolean, val dismissModalDrawer: Boolean = false)
+
+    private var navigationItemSelectionHandler: ((MenuItem) -> ItemSelectionResult)? = null
+    private var menuActionInProgress = false
+    private var dismissModalAfterSelection = false
     private var menuPresenter: DrawerMenuPresenter
     private var navDrawerMenu: NavigationMenu
     @MenuRes
@@ -70,6 +68,7 @@ class DrawerNavigationView @JvmOverloads constructor(
     }
 
     init {
+        @SuppressLint("CustomViewStyleable", "PrivateResource")
         context.withStyledAttributes(attrs, materialR.styleable.NavigationView, 0, 0) {
             navMenuRes = getResourceId(materialR.styleable.NavigationView_menu, 0)
         }
@@ -78,7 +77,19 @@ class DrawerNavigationView @JvmOverloads constructor(
             isGroupDividerEnabled = true
         }
 
-        menuPresenter = DrawerMenuPresenter { (drawerLayout as? NavDrawerLayout)?.getNavRailSlideRange() ?: 1 }
+        menuPresenter = DrawerMenuPresenter(
+            getNavRailSlideRange = { (drawerLayout as? NavDrawerLayout)?.getNavRailSlideRange() ?: 1 },
+            onItemSelectionStarted = {
+                menuActionInProgress = true
+                dismissModalAfterSelection = false
+            },
+            onItemSelected = { handled ->
+                val dismissModal = dismissModalAfterSelection
+                menuActionInProgress = false
+                dismissModalAfterSelection = false
+                finishItemSelection(handled, dismissModal)
+            }
+        )
 
         if (navMenuRes != 0) {
             inflateMenu(navMenuRes)
@@ -87,7 +98,14 @@ class DrawerNavigationView @JvmOverloads constructor(
         navDrawerMenu.setCallback(
             object : MenuBuilder.Callback {
                 override fun onMenuItemSelected(menu: MenuBuilder, item: MenuItem): Boolean {
-                    return navigationItemSelectedListener?.onNavigationItemSelected(item) == true
+                    val result = navigationItemSelectionHandler?.invoke(item) ?: ItemSelectionResult(false)
+                    if (menuActionInProgress) {
+                        dismissModalAfterSelection = dismissModalAfterSelection || result.dismissModalDrawer
+                    } else {
+                        // Menu actions invoked directly have no presenter completion callback.
+                        finishItemSelection(result.handled, result.dismissModalDrawer)
+                    }
+                    return result.handled
                 }
 
                 override fun onMenuModeChange(menu: MenuBuilder) {}
@@ -95,6 +113,21 @@ class DrawerNavigationView @JvmOverloads constructor(
 
         navDrawerMenu.addMenuPresenter(menuPresenter)
         addView(menuPresenter.getMenuView(this))
+    }
+
+    /**
+     * The sole owner of menu-driven drawer dismissal, after checked-item updates when clicked.
+     * Also invoked when a [NavigationGuard][dev.oneuiproject.oneui.navigation.NavigationGuard]
+     * completes a selection after the click itself has finished.
+     */
+    internal fun finishItemSelection(handled: Boolean, dismissModalDrawer: Boolean) {
+        if (!handled && !dismissModalDrawer) return
+        val layout = drawerLayout
+        if (layout is NavDrawerLayout && layout.isLargeScreenMode) {
+            layout.closeFloatingResponsiveDrawer()
+        } else if (dismissModalDrawer) {
+            layout.setDrawerOpen(false, animate = true)
+        }
     }
 
     /**
@@ -161,9 +194,14 @@ class DrawerNavigationView @JvmOverloads constructor(
      *
      * @param listener The listener to notify
      */
-    fun setNavigationItemSelectedListener(
-        listener: NavigationView.OnNavigationItemSelectedListener?) {
-        this.navigationItemSelectedListener = listener
+    fun setNavigationItemSelectedListener(listener: OnNavigationItemSelectedListener?) {
+        navigationItemSelectionHandler = listener?.let { selectedListener ->
+            { item -> ItemSelectionResult(selectedListener.onNavigationItemSelected(item)) }
+        }
+    }
+
+    internal fun setNavigationItemSelectionHandler(handler: (MenuItem) -> ItemSelectionResult) {
+        navigationItemSelectionHandler = handler
     }
 
     //Keep internal for consistency and prevent leaks

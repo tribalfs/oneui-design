@@ -1,6 +1,5 @@
 package dev.oneuiproject.oneui.navigation.delegates
 
-import android.os.Build
 import androidx.activity.BackEventCompat
 import androidx.annotation.FloatRange
 import androidx.annotation.RestrictTo
@@ -13,7 +12,6 @@ import androidx.navigation.ui.AppBarConfiguration
 import dev.oneuiproject.oneui.layout.NavDrawerLayout
 import dev.oneuiproject.oneui.layout.ToolbarLayout
 import dev.oneuiproject.oneui.navigation.navArgExpandable
-import dev.oneuiproject.oneui.navigation.navArgImmersiveScroll
 import dev.oneuiproject.oneui.navigation.navArgSubTitle
 import dev.oneuiproject.oneui.navigation.navArgTitle
 
@@ -57,8 +55,8 @@ internal class OnBackAppBarHandler<T: ToolbarLayout>(
                     toolbarLayout.apply {
                         showNavigationButtonAsBack = !backFragmentIsTop
                         setTitlesNoCache(
-                            backFragmentLabel,
-                            backFragmentLabel,
+                            backFragmentLabel ?: expandedTitle,
+                            backFragmentLabel ?: collapsedTitle,
                             backFragmentSubtitle ?: expandedSubtitle,
                             backFragmentSubtitle ?: collapsedSubtitle
                         )
@@ -115,9 +113,18 @@ internal class OnBackAppBarHandler<T: ToolbarLayout>(
         }
 
         backFragmentIsTop = popupDestination?.run { configuration.isTopLevelDestination(this) } ?: true
+        // Not shown, and a drawer selection overrides it right after navigating, so it isn't deferred.
+        (toolbarLayout as? NavDrawerLayout)?.closeNavRailOnBack = configuration.isTopLevelDestination(destination)
+    }
 
+    /**
+     * Shows [destination]'s title, subtitle, expandability and navigation button. Called with the
+     * destination's first frame, not with [onDestinationChanged], so a destination that takes a while
+     * to build doesn't show its title over the previous destination's content.
+     */
+    fun applyToolbar(destination: NavDestination) {
         toolbarLayout.apply {
-            setTitle(destination.label)
+            destination.label?.let { setTitle(it) }
             val rawSubtitleValue = destination.arguments[navArgSubTitle]?.defaultValue
             val subTitleResolved = when (rawSubtitleValue) {
                 is String -> rawSubtitleValue
@@ -130,16 +137,10 @@ internal class OnBackAppBarHandler<T: ToolbarLayout>(
             (destination.arguments[navArgExpandable]?.defaultValue as? Boolean)?. let {
                 isExpandable = it
             }
-            if (Build.VERSION.SDK_INT >= 30) {
-                (destination.arguments[navArgImmersiveScroll]?.defaultValue as? Boolean)?.let {
-                    isImmersiveScroll = it
-                }
-            }
 
             configuration.isTopLevelDestination(destination).let {
                 showNavigationButtonAsBack = !it
                 _showNavButtonAsBack = !it
-                (toolbarLayout as? NavDrawerLayout)?.closeNavRailOnBack = it
             }
         }
     }
