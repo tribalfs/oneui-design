@@ -1,44 +1,41 @@
 <!DOCTYPE html>
-<html class="no-js">
+<html class="no-js" lang="en">
 <head>
     <meta name="viewport" content="width=device-width, initial-scale=1" charset="UTF-8">
     <title>QrScanActivity</title>
     <link href="../../../images/logo-icon.svg" rel="icon" type="image/svg">
-    <script>var pathToRoot = "../../../";</script>
-    <script>document.documentElement.classList.replace("no-js","js");</script>
+        <script>var pathToRoot = "../../../";</script>
+    <script>document.documentElement.classList.replace("no-js", "js");</script>
     <script>const storage = localStorage.getItem("dokka-dark-mode")
-    if (storage == null) {
+      if (storage == null) {
         const osDarkSchemePreferred = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
         if (osDarkSchemePreferred === true) {
-            document.getElementsByTagName("html")[0].classList.add("theme-dark")
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
         }
-    } else {
+      } else {
         const savedDarkMode = JSON.parse(storage)
-        if(savedDarkMode === true) {
-            document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        if (savedDarkMode === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
         }
-    }
+      }
     </script>
-<script type="text/javascript" src="https://unpkg.com/kotlin-playground@1/dist/playground.min.js" async="async"></script>
 <script type="text/javascript" src="../../../scripts/sourceset_dependencies.js" async="async"></script>
 <link href="../../../styles/style.css" rel="Stylesheet">
 <link href="../../../styles/main.css" rel="Stylesheet">
 <link href="../../../styles/prism.css" rel="Stylesheet">
 <link href="../../../styles/logo-styles.css" rel="Stylesheet">
-<link href="../../../styles/font-jb-sans-auto.css" rel="Stylesheet">
 <link href="../../../ui-kit/ui-kit.min.css" rel="Stylesheet">
-<script type="text/javascript" src="../../../scripts/clipboard.js" async="async"></script>
+<script type="text/javascript" src="../../../scripts/safe-local-storage_blocking.js"></script>
 <script type="text/javascript" src="../../../scripts/navigation-loader.js" async="async"></script>
 <script type="text/javascript" src="../../../scripts/platform-content-handler.js" async="async"></script>
 <script type="text/javascript" src="../../../scripts/main.js" defer="defer"></script>
 <script type="text/javascript" src="../../../scripts/prism.js" async="async"></script>
 <script type="text/javascript" src="../../../ui-kit/ui-kit.min.js" defer="defer"></script>
-<script type="text/javascript" src="../../../scripts/symbol-parameters-wrapper_deferred.js" defer="defer"></script>
 </head>
 <body>
-    <div class="root">
-    <nav class="navigation theme-dark" id="navigation-wrapper">
-            <a class="library-name--link" href="../../../index.html">
+<div class="root">
+    <header class="navigation theme-dark" id="navigation-wrapper" role="banner">
+            <a class="library-name--link" href="../../../index.html" tabindex="1">
                     oneui-design
             </a>
         <button class="navigation-controls--btn navigation-controls--btn_toc ui-kit_mobile-only" id="toc-toggle"
@@ -48,9 +45,9 @@
         <div class="library-version" id="library-version">
         </div>
         <div class="navigation-controls">
-        <div class="filter-section filter-section_loading" id="filter-section">
-                <button class="platform-tag platform-selector jvm-like" data-active=""
-                        data-filter=":oneui-design/main">main</button>
+        <ul class="filter-section filter-section_loading" id="filter-section" aria-label="Target filter">
+                <button class="platform-tag platform-selector jvm-like" data-active="" aria-pressed="true"
+                        data-filter=":oneui-design/release">main</button>
             <div class="dropdown filter-section--dropdown" data-role="dropdown" id="filter-section-dropdown">
                 <button class="button button_dropdown filter-section--dropdown-toggle" role="combobox"
                         data-role="dropdown-toggle"
@@ -59,16 +56,16 @@
                         aria-expanded="false"
                         aria-label="Toggle source sets"
                 ></button>
-                <ul role="listbox" id="platform-tags-listbox" class="dropdown--list" data-role="dropdown-listbox">
-                    <div class="dropdown--header"><span>Platform filter</span>
-                        <button class="button" data-role="dropdown-toggle" aria-label="Close platform filter">
+                <ul role="listbox" id="platform-tags-listbox" class="dropdown--list" data-role="dropdown-listbox" aria-label="Target filter">
+                    <div class="dropdown--header"><span>Target filter</span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close target filter">
                             <i class="ui-kit-icon ui-kit-icon_cross"></i>
                         </button>
                     </div>
                         <li role="option" class="dropdown--option platform-selector-option jvm-like" tabindex="0">
                             <label class="checkbox">
-                                <input type="checkbox" class="checkbox--input" id=":oneui-design/main"
-                                       data-filter=":oneui-design/main"/>
+                                <input type="checkbox" class="checkbox--input" id=":oneui-design/release"
+                                       data-filter=":oneui-design/release"/>
                                 <span class="checkbox--icon"></span>
                                 main
                             </label>
@@ -76,7 +73,7 @@
                 </ul>
                 <div class="dropdown--overlay"></div>
             </div>
-        </div>
+        </ul>
             <button class="navigation-controls--btn navigation-controls--btn_theme" id="theme-toggle-button"
                     type="button">Switch theme
             </button>
@@ -84,48 +81,50 @@
                 API
             </div>
         </div>
-    </nav>
-        <div id="container">
-            <div class="sidebar" id="leftColumn">
-                <div class="dropdown theme-dark_mobile" data-role="dropdown" id="toc-dropdown">
-                    <ul role="listbox" id="toc-listbox" class="dropdown--list dropdown--list_toc-list"
-                        data-role="dropdown-listbox">
-                        <div class="dropdown--header">
+    </header>
+    <div id="container">
+        <nav id="leftColumn" class="sidebar" data-item-type="SECTION" data-item-config='{"defaultSize": 280, "minSize": 200, "maxSize": 400}'>
+            <a class="toc--skip-link" href="#main">Skip to content</a>
+            <div class="dropdown theme-dark_mobile" data-role="dropdown" id="toc-dropdown">
+                <ul role="listbox" id="toc-listbox" class="dropdown--list dropdown--list_toc-list"
+                    data-role="dropdown-listbox" aria-label="Table of contents">
+                    <div class="dropdown--header">
                             <span>
                                     oneui-design
                             </span>
-                            <button class="button" data-role="dropdown-toggle" aria-label="Close table of contents">
-                                <i class="ui-kit-icon ui-kit-icon_cross"></i>
-                            </button>
-                        </div>
-                        <div class="sidebar--inner" id="sideMenu"></div>
-                    </ul>
-                    <div class="dropdown--overlay"></div>
-                </div>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close table of contents">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                    <div class="sidebar--inner" id="sideMenu"></div>
+                </ul>
+                <div class="dropdown--overlay"></div>
             </div>
-            <div id="main">
-<div class="main-content" data-page-type="classlike" id="content" pageIds="oneui-design::dev.oneuiproject.oneui.qr.app/QrScanActivity///PointingToDeclaration//1915391025">
+        </nav>
+        <div id="resizer" class="resizer" data-item-type="BAR"></div>
+        <div id="main" data-item-type="SECTION" role="main">
+<div class="main-content" data-page-type="classlike" id="content" pageIds="oneui-design::dev.oneuiproject.oneui.qr.app/QrScanActivity///PointingToDeclaration//-678948715">
   <div class="breadcrumbs"><a href="../../../index.html">oneui-design</a><span class="delimiter">/</span><a href="../index.html">dev.oneuiproject.oneui.qr.app</a><span class="delimiter">/</span><span class="current">QrScanActivity</span></div>
   <div class="cover ">
     <h1 class="cover"><span>Qr</span><wbr></wbr><span>Scan</span><wbr></wbr><span><span>Activity</span></span></h1>
-    <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":oneui-design/main"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">class </span><a href="index.html">QrScanActivity</a> : <a href="../../dev.oneuiproject.oneui.qr.widget/-qr-code-scanner-view/-listener/index.html">QrCodeScannerView.Listener</a><span class="clearfix"><span class="floating-right">(<a href="https://github.com/tribalfs/oneui-design/blob/main/lib/src/main/java/dev/oneuiproject/oneui/qr/app/QrScanActivity.kt#L164">source</a>)</span></span></div><p class="paragraph">OneUI-styled full-screen QR code scanner built on top of CameraX and ML Kit.</p><p class="paragraph">This activity:</p><ul><li><p class="paragraph">Manages camera permission and binds a back-camera Preview and ImageAnalysis use case.</p></li><li><p class="paragraph">Streams camera frames into <a href="../../dev.oneuiproject.oneui.qr.widget/-qr-code-scanner-view/index.html">QrCodeScannerView</a> for real-time QR detection.</p></li><li><p class="paragraph">Supports scanning QR codes from both:</p></li><li><p class="paragraph">the live camera feed, and</p></li><li><p class="paragraph">images picked from the gallery.</p></li><li><p class="paragraph">Provides visual feedback for the scanning ROI (Region of Interest), detection, and error states via <a href="../../dev.oneuiproject.oneui.qr.widget/-qr-code-scanner-view/index.html">QrCodeScannerView</a>.</p></li><li><p class="paragraph">Returns the accepted QR content to the caller via <code class="lang-kotlin">setResult(RESULT_OK, …)</code>.</p></li></ul><p class="paragraph">The actual decoding is performed by ML Kit’s barcode scanning APIs and wrapped inside <a href="../../dev.oneuiproject.oneui.qr.widget/-qr-code-scanner-view/index.html">QrCodeScannerView</a>. This activity wires that into a OneUI-style UX (immersive full-screen, flash / gallery buttons, animations, and result propagation).</p><h2 class="">Result</h2><p class="paragraph">When a QR code passes validation, the decoded string is returned to the caller:</p><ul><li><p class="paragraph"><code class="lang-kotlin">resultCode</code> → <code class="lang-kotlin">RESULT_OK</code></p></li><li><p class="paragraph"><code class="lang-kotlin">Intent</code> extra → <a href="-companion/-e-x-t-r-a_-q-r_-s-c-a-n-n-e-r_-r-e-s-u-l-t.html">EXTRA_QR_SCANNER_RESULT</a></p></li></ul><h2 class="">Validation</h2><p class="paragraph">Basic validation can be configured via intent extras. If the scanned content does not satisfy these constraints, <a href="../../dev.oneuiproject.oneui.qr.widget/-qr-code-scanner-view/index.html">QrCodeScannerView</a> will show its “not matched” error UI and continue scanning.</p><p class="paragraph">Supported validation extras:</p><ul><li><p class="paragraph"><a href="-companion/-e-x-t-r-a_-q-r_-r-e-q-u-i-r-e-d_-p-r-e-f-i-x.html">EXTRA_QR_REQUIRED_PREFIX</a> (optional) If set, the QR content must start with this prefix (e.g. <code class="lang-kotlin">&quot;WIFI:&quot;</code>, <code class="lang-kotlin">&quot;https://&quot;</code>).</p></li><li><p class="paragraph"><a href="-companion/-e-x-t-r-a_-q-r_-r-e-g-e-x.html">EXTRA_QR_REGEX</a> (optional) If set, the QR content must fully match the given regular expression.</p></li></ul><p class="paragraph">Both checks are evaluated in <a href="on-q-r-detected.html">onQRDetected</a>. Returning <code class="lang-kotlin">true</code> from that callback indicates that the content is accepted and the activity should finish; returning <code class="lang-kotlin">false</code> lets the view handle the “not matched” state and continue scanning.</p><p class="paragraph">If your validation logic requires more than <code class="lang-kotlin">prefix</code> and <code class="lang-kotlin">regex</code>, you can extend this activity instead and override <a href="on-q-r-detected.html">onQRDetected</a> to implement your own validation.</p><h2 class="">Gallery integration</h2><p class="paragraph">Tapping the gallery button:</p><ul><li><p class="paragraph">temporarily pauses camera analysis in <a href="../../dev.oneuiproject.oneui.qr.widget/-qr-code-scanner-view/index.html">QrCodeScannerView</a>,</p></li><li><p class="paragraph">launches a system picker via Intent.ACTION_PICK,</p></li><li><p class="paragraph">on successful selection, passes the chosen image as InputImage back into <a href="../../dev.oneuiproject.oneui.qr.widget/-qr-code-scanner-view/index.html">QrCodeScannerView</a> for offline QR detection.</p></li></ul><p class="paragraph">If the user cancels the picker, analysis is resumed.</p><h2 class="">Usage</h2><p class="paragraph">Typical usage is via the Activity Result API and the provided <a href="-companion/create-intent.html">createIntent</a> helper, or via the provided custom <a href="../-qr-scan-contract/index.html">QrScanContract</a> that wraps this activity.</p><p class="paragraph">Example:</p><div class="sample-container"><pre><code class="block lang-kotlin" theme="idea">val launcher = registerForActivityResult(QrScanContract()) { result -&gt;<br>    if (result != null) {<br>        // handle scanned content<br>    }<br>}<br><br>launcher.launch(<br>    QrScanConfig(<br>        title = &quot;Scan Wi-Fi QR&quot;,<br>        requiredPrefix = &quot;WIFI:&quot;,<br>        regex = &quot;^WIFI:.*$&quot;<br>    )<br>)</code></pre><span class="top-right-position"><span class="copy-icon"></span><div class="copy-popup-wrapper popup-to-left"><span class="copy-popup-icon"></span><span>Content copied to clipboard</span></div></span></div><p class="paragraph">You can also start this activity manually using <a href="-companion/create-intent.html">createIntent</a> and handle the result via <code class="lang-kotlin">onActivityResult</code> or your own Activity Result contract.</p><h2 class="">Manifest requirements</h2><p class="paragraph">Applications using this activity <strong>must</strong> declare the following in their <code class="lang-kotlin">AndroidManifest.xml</code>:</p><div class="sample-container"><pre><code class="block lang-xml" theme="idea">&lt;uses-permission android:name=&quot;android.permission.CAMERA&quot; /&gt;<br>&lt;!-- Only required if minSdk is &lt; API24--&gt;<br>&lt;uses-permission android:name=&quot;android.permission.READ_EXTERNAL_STORAGE&quot; /&gt;</code></pre><span class="top-right-position"><span class="copy-icon"></span><div class="copy-popup-wrapper popup-to-left"><span class="copy-popup-icon"></span><span>Content copied to clipboard</span></div></span></div><p class="paragraph">The camera permission is required for live QR scanning via CameraX. The camera hardware feature is marked as required because this activity does not provide a camera-less fallback mode.</p><p class="paragraph">Failure to declare these entries will result in runtime failures or the activity being unavailable on compatible devices.</p></div></div>
+    <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":oneui-design/release"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">class </span><a href="index.html">QrScanActivity</a> : <a href="https://tribalfs.github.io/sesl-androidx/appcompat/androidx.appcompat.app/-app-compat-activity/index.html">AppCompatActivity</a>, <a href="../../dev.oneuiproject.oneui.qr.widget/-qr-code-scanner-view/-listener/index.html">QrCodeScannerView.Listener</a><span class="source-link-wrapper"><span class="source-link" data-element-type="source-link">(<a href="https://github.com/tribalfs/oneui-design/blob/main/lib/src/main/java/dev/oneuiproject/oneui/qr/app/QrScanActivity.kt#L187">source</a>)</span></span></div><p class="paragraph">OneUI-styled full-screen QR code scanner built on top of CameraX and ML Kit.</p><p class="paragraph"><strong>Important: declare the ML Kit and CameraX runtime dependencies in the consuming app.</strong> OneUI Design uses ML Kit and CameraX as compile-only dependencies and does not bundle them. Declare compatible versions in the app module's dependencies, for example:</p><div class="sample-container"><pre><code class="block lang-kotlin" theme="idea">implementation(&quot;com.google.mlkit:barcode-scanning:17.3.0&quot;)<br>val cameraXVersion = &quot;1.6.2&quot;<br>implementation(&quot;androidx.camera:camera-core:$cameraXVersion&quot;)<br>implementation(&quot;androidx.camera:camera-camera2:$cameraXVersion&quot;)<br>implementation(&quot;androidx.camera:camera-lifecycle:$cameraXVersion&quot;)<br>implementation(&quot;androidx.camera:camera-view:$cameraXVersion&quot;)</code></pre><span class="copy-tooltip"><div class="copy-popup-wrapper popup-to-left"><span class="copy-popup-icon"></span><span>Content copied to clipboard</span></div><span class="copy-icon"></span></span></div><p class="paragraph">Versions <code class="lang-kotlin">17.3.0</code> and <code class="lang-kotlin">1.6.2</code> are examples, not exact version requirements. Keep CameraX modules on the same compatible version. Use <code class="lang-kotlin">implementation</code> so CameraX types exposed by the scanner are also available at compile time.</p><p class="paragraph">Declaring these as <code class="lang-kotlin">compileOnly</code>, or adding only <code class="lang-kotlin">barcode-scanning-common</code>, is insufficient. Do not combine bundled and Play Services scanner implementations. Missing these dependencies can cause runtime failures when scanning is used.</p><p class="paragraph">This activity:</p><ul><li><p class="paragraph">Manages camera permission and binds a back-camera <a href="https://developer.android.com/reference/kotlin/androidx/camera/core/Preview.html">Preview</a> and <a href="https://developer.android.com/reference/kotlin/androidx/camera/core/ImageAnalysis.html">ImageAnalysis</a> use case.</p></li><li><p class="paragraph">Streams camera frames into <a href="../../dev.oneuiproject.oneui.qr.widget/-qr-code-scanner-view/index.html">QrCodeScannerView</a> for real-time QR detection.</p></li><li><p class="paragraph">Supports scanning QR codes from both:</p></li><li><p class="paragraph">the live camera feed, and</p></li><li><p class="paragraph">images picked from the gallery.</p></li><li><p class="paragraph">Provides visual feedback for the scanning ROI (Region of Interest), detection, and error states via <a href="../../dev.oneuiproject.oneui.qr.widget/-qr-code-scanner-view/index.html">QrCodeScannerView</a>.</p></li><li><p class="paragraph">Returns the accepted QR content to the caller via <code class="lang-kotlin">setResult(RESULT_OK, …)</code>.</p></li></ul><p class="paragraph">The actual decoding is performed by ML Kit’s barcode scanning APIs and wrapped inside <a href="../../dev.oneuiproject.oneui.qr.widget/-qr-code-scanner-view/index.html">QrCodeScannerView</a>. This activity wires that into a OneUI-style UX (immersive full-screen, flash / gallery buttons, animations, and result propagation).</p><h2 class="">Result</h2><p class="paragraph">When a QR code passes validation, the decoded string is returned to the caller:</p><ul><li><p class="paragraph"><code class="lang-kotlin">resultCode</code> → <code class="lang-kotlin">RESULT_OK</code></p></li><li><p class="paragraph"><code class="lang-kotlin">Intent</code> extra → <a href="-companion/-e-x-t-r-a_-q-r_-s-c-a-n-n-e-r_-r-e-s-u-l-t.html">EXTRA_QR_SCANNER_RESULT</a></p></li><li><p class="paragraph"><code class="lang-kotlin">Intent</code> extra → <a href="-companion/-e-x-t-r-a_-q-r_-s-c-a-n-n-e-r_-s-u-g-g-e-s-t-e-d_-t-i-t-l-e.html">EXTRA_QR_SCANNER_SUGGESTED_TITLE</a>: a title suggested from the content (for example a Wi-Fi SSID, a link's host or a contact name), or <code class="lang-kotlin">null</code> if none.</p></li></ul><h2 class="">Validation</h2><p class="paragraph">Basic validation can be configured via intent extras. If the scanned content does not satisfy these constraints, <a href="../../dev.oneuiproject.oneui.qr.widget/-qr-code-scanner-view/index.html">QrCodeScannerView</a> will show its “not matched” error UI and continue scanning.</p><p class="paragraph">Supported validation extras:</p><ul><li><p class="paragraph"><a href="-companion/-e-x-t-r-a_-q-r_-r-e-q-u-i-r-e-d_-p-r-e-f-i-x.html">EXTRA_QR_REQUIRED_PREFIX</a> (optional) If set, the QR content must start with this prefix (e.g. <code class="lang-kotlin">&quot;WIFI:&quot;</code>, <code class="lang-kotlin">&quot;https://&quot;</code>).</p></li><li><p class="paragraph"><a href="-companion/-e-x-t-r-a_-q-r_-r-e-g-e-x.html">EXTRA_QR_REGEX</a> (optional) If set, the QR content must fully match the given regular expression.</p></li></ul><p class="paragraph">Both checks are evaluated in <a href="on-q-r-detected.html">onQRDetected</a>. Returning <code class="lang-kotlin">true</code> from that callback indicates that the content is accepted and the activity should finish; returning <code class="lang-kotlin">false</code> lets the view handle the “not matched” state and continue scanning.</p><p class="paragraph">If your validation logic requires more than <code class="lang-kotlin">prefix</code> and <code class="lang-kotlin">regex</code>, you can extend this activity instead and override <a href="on-q-r-detected.html">onQRDetected</a> to implement your own validation.</p><h2 class="">Gallery integration</h2><p class="paragraph">Tapping the gallery button:</p><ul><li><p class="paragraph">temporarily pauses camera analysis in <a href="../../dev.oneuiproject.oneui.qr.widget/-qr-code-scanner-view/index.html">QrCodeScannerView</a>,</p></li><li><p class="paragraph">launches a system picker via <a href="https://developer.android.com/reference/kotlin/android/content/Intent.html#action_pick">Intent.ACTION_PICK</a>,</p></li><li><p class="paragraph">on successful selection, passes the chosen image as <span data-unresolved-link="com.google.mlkit.vision.common/InputImage///PointingToDeclaration/">InputImage</span> back into <a href="../../dev.oneuiproject.oneui.qr.widget/-qr-code-scanner-view/index.html">QrCodeScannerView</a> for offline QR detection.</p></li></ul><p class="paragraph">If the user cancels the picker, analysis is resumed.</p><h2 class="">Usage</h2><p class="paragraph">Typical usage is via the Activity Result API and the provided <a href="-companion/create-intent.html">createIntent</a> helper, or via the provided custom <a href="../-qr-scan-contract/index.html">QrScanContract</a> that wraps this activity. Use <a href="../-qr-scan-result-contract/index.html">QrScanResultContract</a> instead to also receive the suggested title.</p><p class="paragraph">Example:</p><div class="sample-container"><pre><code class="block lang-kotlin" theme="idea">val launcher = registerForActivityResult(QrScanContract()) { result -&gt;<br>    if (result != null) {<br>        // handle scanned content<br>    }<br>}<br><br>launcher.launch(<br>    QrScanConfig(<br>        title = &quot;Scan Wi-Fi QR&quot;,<br>        requiredPrefix = &quot;WIFI:&quot;,<br>        regex = &quot;^WIFI:.*$&quot;<br>    )<br>)</code></pre><span class="copy-tooltip"><div class="copy-popup-wrapper popup-to-left"><span class="copy-popup-icon"></span><span>Content copied to clipboard</span></div><span class="copy-icon"></span></span></div><p class="paragraph">You can also start this activity manually using <a href="-companion/create-intent.html">createIntent</a> and handle the result via <code class="lang-kotlin">onActivityResult</code> or your own Activity Result contract.</p><h2 class="">Manifest requirements</h2><p class="paragraph">Applications using this activity <strong>must</strong> declare the following in their <code class="lang-kotlin">AndroidManifest.xml</code>:</p><div class="sample-container"><pre><code class="block lang-xml" theme="idea">&lt;uses-permission android:name=&quot;android.permission.CAMERA&quot; /&gt;</code></pre><span class="copy-tooltip"><div class="copy-popup-wrapper popup-to-left"><span class="copy-popup-icon"></span><span>Content copied to clipboard</span></div><span class="copy-icon"></span></span></div><p class="paragraph">The camera permission is required for live QR scanning via CameraX. The camera hardware feature is marked as required because this activity does not provide a camera-less fallback mode.</p><p class="paragraph">Failure to declare these entries will result in runtime failures or the activity being unavailable on compatible devices.</p></div></div>
   </div>
   <div class="tabbedcontent">
     <div class="tabs-section" tabs-section="tabs-section"><button class="section-tab" data-active="" data-togglable="CONSTRUCTOR,TYPE,PROPERTY,FUNCTION">Members</button></div>
     <div class="tabs-section-body">
       <div data-togglable="CONSTRUCTOR">
-        <h2 class="">Constructors</h2>
-        <div class="table"><a data-name="-323836641%2FConstructors%2F1915391025" anchor-label="QrScanActivity" id="-323836641%2FConstructors%2F1915391025" data-filterable-set=":oneui-design/main"></a>
-          <div class="table-row" data-togglable="CONSTRUCTOR" data-filterable-current=":oneui-design/main" data-filterable-set=":oneui-design/main">
+        <h2 class="tableheader">Constructors</h2>
+        <div class="table"><a data-name="-323836641%2FConstructors%2F-678948715" anchor-label="QrScanActivity" id="-323836641%2FConstructors%2F-678948715" data-filterable-set=":oneui-design/release"></a>
+          <div class="table-row table-row_content" data-togglable="CONSTRUCTOR" data-filterable-current=":oneui-design/release" data-filterable-set=":oneui-design/release">
             <div class="main-subrow keyValue ">
               <div class=""><span class="inline-flex">
                   <div><a href="-qr-scan-activity.html"><span>Qr</span><wbr></wbr><span>Scan</span><wbr></wbr><span><span>Activity</span></span></a></div>
-<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-323836641%2FConstructors%2F1915391025"></span>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-323836641%2FConstructors%2F-678948715"></span>
                     <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
                   </span></span></div>
               <div>
                 <div class="title">
-                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":oneui-design/main"><div class="symbol monospace"><span class="token keyword">constructor</span><span class="token punctuation">(</span><span class="token punctuation">)</span></div></div></div>
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":oneui-design/release"><div class="symbol monospace"><span class="token keyword">constructor</span><span class="token punctuation">(</span><span class="token punctuation">)</span></div></div></div>
                 </div>
               </div>
             </div>
@@ -133,18 +132,18 @@
         </div>
       </div>
       <div data-togglable="TYPE">
-        <h2 class="">Types</h2>
-        <div class="table"><a data-name="-1491168939%2FClasslikes%2F1915391025" anchor-label="Companion" id="-1491168939%2FClasslikes%2F1915391025" data-filterable-set=":oneui-design/main"></a>
-          <div class="table-row" data-filterable-current=":oneui-design/main" data-filterable-set=":oneui-design/main">
+        <h2 class="tableheader">Types</h2>
+        <div class="table"><a data-name="-1491168939%2FClasslikes%2F-678948715" anchor-label="Companion" id="-1491168939%2FClasslikes%2F-678948715" data-filterable-set=":oneui-design/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":oneui-design/release" data-filterable-set=":oneui-design/release">
             <div class="main-subrow keyValue ">
               <div class=""><span class="inline-flex">
                   <div><a href="-companion/index.html"><span><span>Companion</span></span></a></div>
-<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1491168939%2FClasslikes%2F1915391025"></span>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1491168939%2FClasslikes%2F-678948715"></span>
                     <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
                   </span></span></div>
               <div>
                 <div class="title">
-                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":oneui-design/main"><div class="symbol monospace"><span class="token keyword">object </span><a href="-companion/index.html">Companion</a></div></div></div>
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":oneui-design/release"><div class="symbol monospace"><span class="token keyword">object </span><a href="-companion/index.html">Companion</a></div></div></div>
                 </div>
               </div>
             </div>
@@ -152,198 +151,108 @@
         </div>
       </div>
       <div data-togglable="FUNCTION">
-        <h2 class="">Functions</h2>
-        <div class="table"><a data-name="1632436579%2FFunctions%2F1915391025" anchor-label="isAllowClick" id="1632436579%2FFunctions%2F1915391025" data-filterable-set=":oneui-design/main"></a>
-          <div class="table-row" data-filterable-current=":oneui-design/main" data-filterable-set=":oneui-design/main">
+        <h2 class="tableheader">Functions</h2>
+        <div class="table"><a data-name="1632436579%2FFunctions%2F-678948715" anchor-label="isAllowClick" id="1632436579%2FFunctions%2F-678948715" data-filterable-set=":oneui-design/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":oneui-design/release" data-filterable-set=":oneui-design/release">
             <div class="main-subrow keyValue ">
               <div class=""><span class="inline-flex">
                   <div><a href="is-allow-click.html"><span>is</span><wbr></wbr><span>Allow</span><wbr></wbr><span><span>Click</span></span></a></div>
-<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1632436579%2FFunctions%2F1915391025"></span>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1632436579%2FFunctions%2F-678948715"></span>
                     <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
                   </span></span></div>
               <div>
                 <div class="title">
-                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":oneui-design/main"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">override </span><span class="token keyword">fun </span><a href="is-allow-click.html"><span class="token function">isAllowClick</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a></div><div class="brief "><p class="paragraph">Determines whether touch events on the scanner view are allowed.</p></div></div></div>
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":oneui-design/release"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">override </span><span class="token keyword">fun </span><a href="is-allow-click.html"><span class="token function">isAllowClick</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a></div><div class="brief "><p class="paragraph">Determines whether touch events on the scanner view are allowed.</p></div></div></div>
                 </div>
               </div>
             </div>
           </div>
-<a data-name="-1844515029%2FFunctions%2F1915391025" anchor-label="onConfigurationChanged" id="-1844515029%2FFunctions%2F1915391025" data-filterable-set=":oneui-design/main"></a>
-          <div class="table-row" data-filterable-current=":oneui-design/main" data-filterable-set=":oneui-design/main">
+<a data-name="548037119%2FFunctions%2F-678948715" anchor-label="onConfigurationChanged" id="548037119%2FFunctions%2F-678948715" data-filterable-set=":oneui-design/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":oneui-design/release" data-filterable-set=":oneui-design/release">
             <div class="main-subrow keyValue ">
               <div class=""><span class="inline-flex">
                   <div><a href="on-configuration-changed.html"><span>on</span><wbr></wbr><span>Configuration</span><wbr></wbr><span><span>Changed</span></span></a></div>
-<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1844515029%2FFunctions%2F1915391025"></span>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="548037119%2FFunctions%2F-678948715"></span>
                     <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
                   </span></span></div>
               <div>
                 <div class="title">
-                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":oneui-design/main"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">fun </span><a href="on-configuration-changed.html"><span class="token function">onConfigurationChanged</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">newConfig<span class="token operator">: </span><span data-unresolved-link="/&amp;lt;Error class: unknown class&amp;gt;///PointingToDeclaration/">&lt;Error class: unknown class&gt;</span></span></span><span class="token punctuation">)</span></div></div></div>
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":oneui-design/release"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">override </span><span class="token keyword">fun </span><a href="on-configuration-changed.html"><span class="token function">onConfigurationChanged</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">newConfig<span class="token operator">: </span><a href="https://developer.android.com/reference/kotlin/android/content/res/Configuration.html">Configuration</a></span></span><span class="token punctuation">)</span></div></div></div>
                 </div>
               </div>
             </div>
           </div>
-<a data-name="-1820544372%2FFunctions%2F1915391025" anchor-label="onCreate" id="-1820544372%2FFunctions%2F1915391025" data-filterable-set=":oneui-design/main"></a>
-          <div class="table-row" data-filterable-current=":oneui-design/main" data-filterable-set=":oneui-design/main">
-            <div class="main-subrow keyValue ">
-              <div class=""><span class="inline-flex">
-                  <div><a href="on-create.html"><span>on</span><wbr></wbr><span><span>Create</span></span></a></div>
-<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1820544372%2FFunctions%2F1915391025"></span>
-                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
-                  </span></span></div>
-              <div>
-                <div class="title">
-                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":oneui-design/main"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">fun </span><a href="on-create.html"><span class="token function">onCreate</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">savedInstanceState<span class="token operator">: </span><span data-unresolved-link="/&amp;lt;Error class: unknown class&amp;gt;///PointingToDeclaration/">&lt;Error class: unknown class&gt;</span><span class="token operator">?</span></span></span><span class="token punctuation">)</span></div></div></div>
-                </div>
-              </div>
-            </div>
-          </div>
-<a data-name="461046611%2FFunctions%2F1915391025" anchor-label="onDestroy" id="461046611%2FFunctions%2F1915391025" data-filterable-set=":oneui-design/main"></a>
-          <div class="table-row" data-filterable-current=":oneui-design/main" data-filterable-set=":oneui-design/main">
-            <div class="main-subrow keyValue ">
-              <div class=""><span class="inline-flex">
-                  <div><a href="on-destroy.html"><span>on</span><wbr></wbr><span><span>Destroy</span></span></a></div>
-<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="461046611%2FFunctions%2F1915391025"></span>
-                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
-                  </span></span></div>
-              <div>
-                <div class="title">
-                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":oneui-design/main"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">fun </span><a href="on-destroy.html"><span class="token function">onDestroy</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span></div></div></div>
-                </div>
-              </div>
-            </div>
-          </div>
-<a data-name="-1999787017%2FFunctions%2F1915391025" anchor-label="onFlashBtnClicked" id="-1999787017%2FFunctions%2F1915391025" data-filterable-set=":oneui-design/main"></a>
-          <div class="table-row" data-filterable-current=":oneui-design/main" data-filterable-set=":oneui-design/main">
+<a data-name="-1999787017%2FFunctions%2F-678948715" anchor-label="onFlashBtnClicked" id="-1999787017%2FFunctions%2F-678948715" data-filterable-set=":oneui-design/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":oneui-design/release" data-filterable-set=":oneui-design/release">
             <div class="main-subrow keyValue ">
               <div class=""><span class="inline-flex">
                   <div><a href="on-flash-btn-clicked.html"><span>on</span><wbr></wbr><span>Flash</span><wbr></wbr><span>Btn</span><wbr></wbr><span><span>Clicked</span></span></a></div>
-<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1999787017%2FFunctions%2F1915391025"></span>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1999787017%2FFunctions%2F-678948715"></span>
                     <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
                   </span></span></div>
               <div>
                 <div class="title">
-                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":oneui-design/main"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">override </span><span class="token keyword">fun </span><a href="on-flash-btn-clicked.html"><span class="token function">onFlashBtnClicked</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">isActivated<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">Called when the flash toggle button is pressed.</p></div></div></div>
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":oneui-design/release"><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@</span><a href="https://developer.android.com/reference/kotlin/androidx/annotation/CallSuper.html"><span class="token annotation builtin">CallSuper</span></a></div></div><span class="token keyword">open </span><span class="token keyword">override </span><span class="token keyword">fun </span><a href="on-flash-btn-clicked.html"><span class="token function">onFlashBtnClicked</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">isActivated<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">Called when the flash toggle button is pressed.</p></div></div></div>
                 </div>
               </div>
             </div>
           </div>
-<a data-name="1232100752%2FFunctions%2F1915391025" anchor-label="onGalleryBtnClicked" id="1232100752%2FFunctions%2F1915391025" data-filterable-set=":oneui-design/main"></a>
-          <div class="table-row" data-filterable-current=":oneui-design/main" data-filterable-set=":oneui-design/main">
+<a data-name="1232100752%2FFunctions%2F-678948715" anchor-label="onGalleryBtnClicked" id="1232100752%2FFunctions%2F-678948715" data-filterable-set=":oneui-design/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":oneui-design/release" data-filterable-set=":oneui-design/release">
             <div class="main-subrow keyValue ">
               <div class=""><span class="inline-flex">
                   <div><a href="on-gallery-btn-clicked.html"><span>on</span><wbr></wbr><span>Gallery</span><wbr></wbr><span>Btn</span><wbr></wbr><span><span>Clicked</span></span></a></div>
-<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1232100752%2FFunctions%2F1915391025"></span>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1232100752%2FFunctions%2F-678948715"></span>
                     <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
                   </span></span></div>
               <div>
                 <div class="title">
-                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":oneui-design/main"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">override </span><span class="token keyword">fun </span><a href="on-gallery-btn-clicked.html"><span class="token function">onGalleryBtnClicked</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">Called when the gallery button is pressed.</p></div></div></div>
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":oneui-design/release"><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@</span><a href="https://developer.android.com/reference/kotlin/androidx/annotation/CallSuper.html"><span class="token annotation builtin">CallSuper</span></a></div></div><span class="token keyword">open </span><span class="token keyword">override </span><span class="token keyword">fun </span><a href="on-gallery-btn-clicked.html"><span class="token function">onGalleryBtnClicked</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">Called when the gallery button is pressed.</p></div></div></div>
                 </div>
               </div>
             </div>
           </div>
-<a data-name="-1056457450%2FFunctions%2F1915391025" anchor-label="onInputImageError" id="-1056457450%2FFunctions%2F1915391025" data-filterable-set=":oneui-design/main"></a>
-          <div class="table-row" data-filterable-current=":oneui-design/main" data-filterable-set=":oneui-design/main">
+<a data-name="-1056457450%2FFunctions%2F-678948715" anchor-label="onInputImageError" id="-1056457450%2FFunctions%2F-678948715" data-filterable-set=":oneui-design/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":oneui-design/release" data-filterable-set=":oneui-design/release">
             <div class="main-subrow keyValue ">
               <div class=""><span class="inline-flex">
                   <div><a href="on-input-image-error.html"><span>on</span><wbr></wbr><span>Input</span><wbr></wbr><span>Image</span><wbr></wbr><span><span>Error</span></span></a></div>
-<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1056457450%2FFunctions%2F1915391025"></span>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1056457450%2FFunctions%2F-678948715"></span>
                     <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
                   </span></span></div>
               <div>
                 <div class="title">
-                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":oneui-design/main"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">override </span><span class="token keyword">fun </span><a href="on-input-image-error.html"><span class="token function">onInputImageError</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">Called when decoding fails for a static input image (e.g. gallery image or cropped bitmap).</p></div></div></div>
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":oneui-design/release"><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@</span><a href="https://developer.android.com/reference/kotlin/androidx/annotation/CallSuper.html"><span class="token annotation builtin">CallSuper</span></a></div></div><span class="token keyword">open </span><span class="token keyword">override </span><span class="token keyword">fun </span><a href="on-input-image-error.html"><span class="token function">onInputImageError</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">Called when decoding fails for a static input image (e.g. gallery image or cropped bitmap).</p></div></div></div>
                 </div>
               </div>
             </div>
           </div>
-<a data-name="679976986%2FFunctions%2F1915391025" anchor-label="onQRDetected" id="679976986%2FFunctions%2F1915391025" data-filterable-set=":oneui-design/main"></a>
-          <div class="table-row" data-filterable-current=":oneui-design/main" data-filterable-set=":oneui-design/main">
+<a data-name="208955746%2FFunctions%2F-678948715" anchor-label="onQRDetected" id="208955746%2FFunctions%2F-678948715" data-filterable-set=":oneui-design/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":oneui-design/release" data-filterable-set=":oneui-design/release">
             <div class="main-subrow keyValue ">
               <div class=""><span class="inline-flex">
                   <div><a href="on-q-r-detected.html"><span>on</span><wbr></wbr><span><span>QRDetected</span></span></a></div>
-<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="679976986%2FFunctions%2F1915391025"></span>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="208955746%2FFunctions%2F-678948715"></span>
                     <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
                   </span></span></div>
               <div>
                 <div class="title">
-                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":oneui-design/main"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">override </span><span class="token keyword">fun </span><a href="on-q-r-detected.html"><span class="token function">onQRDetected</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">content<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a></div><div class="brief "><p class="paragraph">Called when a QR code has been successfully decoded.</p></div></div></div>
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":oneui-design/release"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">override </span><span class="token keyword">fun </span><a href="on-q-r-detected.html"><span class="token function">onQRDetected</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">content<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a></div><div class="brief "><p class="paragraph">Called when a QR code has been successfully decoded.</p></div><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">override </span><span class="token keyword">fun </span><a href="on-q-r-detected.html"><span class="token function">onQRDetected</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">content<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token punctuation">, </span></span><span class="parameter ">suggestedTitle<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-string/index.html">String</a><span class="token operator">?</span></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a></div><div class="brief "><p class="paragraph">Called when a QR code has been successfully decoded, together with a title suggested from its content, such as a Wi-Fi SSID, a bookmark title or the link's host, a contact name, an event summary, or the first line of plain text.</p></div></div></div>
                 </div>
               </div>
             </div>
           </div>
-<a data-name="-87819296%2FFunctions%2F1915391025" anchor-label="onResume" id="-87819296%2FFunctions%2F1915391025" data-filterable-set=":oneui-design/main"></a>
-          <div class="table-row" data-filterable-current=":oneui-design/main" data-filterable-set=":oneui-design/main">
-            <div class="main-subrow keyValue ">
-              <div class=""><span class="inline-flex">
-                  <div><a href="on-resume.html"><span>on</span><wbr></wbr><span><span>Resume</span></span></a></div>
-<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-87819296%2FFunctions%2F1915391025"></span>
-                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
-                  </span></span></div>
-              <div>
-                <div class="title">
-                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":oneui-design/main"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">fun </span><a href="on-resume.html"><span class="token function">onResume</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span></div></div></div>
-                </div>
-              </div>
-            </div>
-          </div>
-<a data-name="1286998196%2FFunctions%2F1915391025" anchor-label="onSaveInstanceState" id="1286998196%2FFunctions%2F1915391025" data-filterable-set=":oneui-design/main"></a>
-          <div class="table-row" data-filterable-current=":oneui-design/main" data-filterable-set=":oneui-design/main">
-            <div class="main-subrow keyValue ">
-              <div class=""><span class="inline-flex">
-                  <div><a href="on-save-instance-state.html"><span>on</span><wbr></wbr><span>Save</span><wbr></wbr><span>Instance</span><wbr></wbr><span><span>State</span></span></a></div>
-<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1286998196%2FFunctions%2F1915391025"></span>
-                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
-                  </span></span></div>
-              <div>
-                <div class="title">
-                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":oneui-design/main"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">fun </span><a href="on-save-instance-state.html"><span class="token function">onSaveInstanceState</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">outState<span class="token operator">: </span><span data-unresolved-link="/&amp;lt;Error class: unknown class&amp;gt;///PointingToDeclaration/">&lt;Error class: unknown class&gt;</span></span></span><span class="token punctuation">)</span></div></div></div>
-                </div>
-              </div>
-            </div>
-          </div>
-<a data-name="-44664853%2FFunctions%2F1915391025" anchor-label="onStart" id="-44664853%2FFunctions%2F1915391025" data-filterable-set=":oneui-design/main"></a>
-          <div class="table-row" data-filterable-current=":oneui-design/main" data-filterable-set=":oneui-design/main">
-            <div class="main-subrow keyValue ">
-              <div class=""><span class="inline-flex">
-                  <div><a href="on-start.html"><span>on</span><wbr></wbr><span><span>Start</span></span></a></div>
-<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-44664853%2FFunctions%2F1915391025"></span>
-                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
-                  </span></span></div>
-              <div>
-                <div class="title">
-                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":oneui-design/main"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">fun </span><a href="on-start.html"><span class="token function">onStart</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span></div></div></div>
-                </div>
-              </div>
-            </div>
-          </div>
-<a data-name="-2064636498%2FFunctions%2F1915391025" anchor-label="onStaticImageModeChanged" id="-2064636498%2FFunctions%2F1915391025" data-filterable-set=":oneui-design/main"></a>
-          <div class="table-row" data-filterable-current=":oneui-design/main" data-filterable-set=":oneui-design/main">
+<a data-name="-2064636498%2FFunctions%2F-678948715" anchor-label="onStaticImageModeChanged" id="-2064636498%2FFunctions%2F-678948715" data-filterable-set=":oneui-design/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":oneui-design/release" data-filterable-set=":oneui-design/release">
             <div class="main-subrow keyValue ">
               <div class=""><span class="inline-flex">
                   <div><a href="on-static-image-mode-changed.html"><span>on</span><wbr></wbr><span>Static</span><wbr></wbr><span>Image</span><wbr></wbr><span>Mode</span><wbr></wbr><span><span>Changed</span></span></a></div>
-<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-2064636498%2FFunctions%2F1915391025"></span>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-2064636498%2FFunctions%2F-678948715"></span>
                     <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
                   </span></span></div>
               <div>
                 <div class="title">
-                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":oneui-design/main"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">override </span><span class="token keyword">fun </span><a href="on-static-image-mode-changed.html"><span class="token function">onStaticImageModeChanged</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">isStaticImageMode<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">Called when the scanner switches between live camera mode and static image mode.</p></div></div></div>
-                </div>
-              </div>
-            </div>
-          </div>
-<a data-name="185594283%2FFunctions%2F1915391025" anchor-label="onStop" id="185594283%2FFunctions%2F1915391025" data-filterable-set=":oneui-design/main"></a>
-          <div class="table-row" data-filterable-current=":oneui-design/main" data-filterable-set=":oneui-design/main">
-            <div class="main-subrow keyValue ">
-              <div class=""><span class="inline-flex">
-                  <div><a href="on-stop.html"><span>on</span><wbr></wbr><span><span>Stop</span></span></a></div>
-<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="185594283%2FFunctions%2F1915391025"></span>
-                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
-                  </span></span></div>
-              <div>
-                <div class="title">
-                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":oneui-design/main"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">fun </span><a href="on-stop.html"><span class="token function">onStop</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span></div></div></div>
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":oneui-design/release"><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@</span><a href="https://developer.android.com/reference/kotlin/androidx/annotation/CallSuper.html"><span class="token annotation builtin">CallSuper</span></a></div></div><span class="token keyword">open </span><span class="token keyword">override </span><span class="token keyword">fun </span><a href="on-static-image-mode-changed.html"><span class="token function">onStaticImageModeChanged</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">isStaticImageMode<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">Called when the scanner switches between live camera mode and static image mode.</p></div></div></div>
                 </div>
               </div>
             </div>
@@ -354,17 +263,21 @@
   </div>
 </div>
     <div class="footer">
-        <a href="#content" id="go-to-top-link" class="footer--button footer--button_go-to-top"></a>
-        <span>© 2026 Copyright</span>
-        <span class="pull-right">
-            <span>Generated by </span>
-            <a class="footer--link footer--link_external" href="https://github.com/Kotlin/dokka">
-                <span>dokka</span>
-            </a>
-        </span>
-    </div>
+        <div class="footer--container">
+            <a href="#content" id="go-to-top-link" class="footer--button footer--button_go-to-top"></a>
+            <div class="footer--content">
+                <div>
+                    <span>Generated by </span>
+                    <a class="footer--link footer--link_external" href="https://github.com/Kotlin/dokka">
+                        Dokka
+                    </a>
+                    <div>© 2026 Copyright</div>
+                </div>
             </div>
         </div>
     </div>
+        </div>
+    </div>
+</div>
 </body>
 </html>

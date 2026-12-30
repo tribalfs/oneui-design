@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html class="no-js" lang="en">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" charset="UTF-8">
+    <title>FloatingScrollHost</title>
+    <link href="../../../../images/logo-icon.svg" rel="icon" type="image/svg">
+        <script>var pathToRoot = "../../../../";</script>
+    <script>document.documentElement.classList.replace("no-js", "js");</script>
+    <script>const storage = localStorage.getItem("dokka-dark-mode")
+      if (storage == null) {
+        const osDarkSchemePreferred = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+        if (osDarkSchemePreferred === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      } else {
+        const savedDarkMode = JSON.parse(storage)
+        if (savedDarkMode === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      }
+    </script>
+<script type="text/javascript" src="../../../../scripts/sourceset_dependencies.js" async="async"></script>
+<link href="../../../../styles/style.css" rel="Stylesheet">
+<link href="../../../../styles/main.css" rel="Stylesheet">
+<link href="../../../../styles/prism.css" rel="Stylesheet">
+<link href="../../../../styles/logo-styles.css" rel="Stylesheet">
+<link href="../../../../ui-kit/ui-kit.min.css" rel="Stylesheet">
+<script type="text/javascript" src="../../../../scripts/safe-local-storage_blocking.js"></script>
+<script type="text/javascript" src="../../../../scripts/navigation-loader.js" async="async"></script>
+<script type="text/javascript" src="../../../../scripts/platform-content-handler.js" async="async"></script>
+<script type="text/javascript" src="../../../../scripts/main.js" defer="defer"></script>
+<script type="text/javascript" src="../../../../scripts/prism.js" async="async"></script>
+<script type="text/javascript" src="../../../../ui-kit/ui-kit.min.js" defer="defer"></script>
+</head>
+<body>
+<div class="root">
+    <header class="navigation theme-dark" id="navigation-wrapper" role="banner">
+            <a class="library-name--link" href="../../../../index.html" tabindex="1">
+                    oneui-design
+            </a>
+        <button class="navigation-controls--btn navigation-controls--btn_toc ui-kit_mobile-only" id="toc-toggle"
+                type="button">Toggle table of contents
+        </button>
+        <div class="navigation-controls--break ui-kit_mobile-only"></div>
+        <div class="library-version" id="library-version">
+        </div>
+        <div class="navigation-controls">
+        <ul class="filter-section filter-section_loading" id="filter-section" aria-label="Target filter">
+                <button class="platform-tag platform-selector jvm-like" data-active="" aria-pressed="true"
+                        data-filter=":oneui-design/release">main</button>
+            <div class="dropdown filter-section--dropdown" data-role="dropdown" id="filter-section-dropdown">
+                <button class="button button_dropdown filter-section--dropdown-toggle" role="combobox"
+                        data-role="dropdown-toggle"
+                        aria-controls="platform-tags-listbox"
+                        aria-haspopup="listbox"
+                        aria-expanded="false"
+                        aria-label="Toggle source sets"
+                ></button>
+                <ul role="listbox" id="platform-tags-listbox" class="dropdown--list" data-role="dropdown-listbox" aria-label="Target filter">
+                    <div class="dropdown--header"><span>Target filter</span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close target filter">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                        <li role="option" class="dropdown--option platform-selector-option jvm-like" tabindex="0">
+                            <label class="checkbox">
+                                <input type="checkbox" class="checkbox--input" id=":oneui-design/release"
+                                       data-filter=":oneui-design/release"/>
+                                <span class="checkbox--icon"></span>
+                                main
+                            </label>
+                        </li>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </ul>
+            <button class="navigation-controls--btn navigation-controls--btn_theme" id="theme-toggle-button"
+                    type="button">Switch theme
+            </button>
+            <div class="navigation-controls--btn navigation-controls--btn_search" id="searchBar" role="button">Search in
+                API
+            </div>
+        </div>
+    </header>
+    <div id="container">
+        <nav id="leftColumn" class="sidebar" data-item-type="SECTION" data-item-config='{"defaultSize": 280, "minSize": 200, "maxSize": 400}'>
+            <a class="toc--skip-link" href="#main">Skip to content</a>
+            <div class="dropdown theme-dark_mobile" data-role="dropdown" id="toc-dropdown">
+                <ul role="listbox" id="toc-listbox" class="dropdown--list dropdown--list_toc-list"
+                    data-role="dropdown-listbox" aria-label="Table of contents">
+                    <div class="dropdown--header">
+                            <span>
+                                    oneui-design
+                            </span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close table of contents">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                    <div class="sidebar--inner" id="sideMenu"></div>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </nav>
+        <div id="resizer" class="resizer" data-item-type="BAR"></div>
+        <div id="main" data-item-type="SECTION" role="main">
+<div class="main-content" data-page-type="classlike" id="content" pageIds="oneui-design::dev.oneuiproject.oneui.delegates/FloatingScrollDelegate.FloatingScrollHost///PointingToDeclaration//-678948715">
+  <div class="breadcrumbs"><a href="../../../../index.html">oneui-design</a><span class="delimiter">/</span><a href="../../index.html">dev.oneuiproject.oneui.delegates</a><span class="delimiter">/</span><a href="../index.html">FloatingScrollDelegate</a><span class="delimiter">/</span><span class="current">FloatingScrollHost</span></div>
+  <div class="cover ">
+    <h1 class="cover"><span>Floating</span><wbr></wbr><span>Scroll</span><wbr></wbr><span><span>Host</span></span></h1>
+    <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":oneui-design/release"><div class="symbol monospace"><span class="token keyword">interface </span><a href="index.html">FloatingScrollHost</a> : <a href="https://developer.android.com/reference/kotlin/androidx/lifecycle/LifecycleOwner.html">LifecycleOwner</a><span class="source-link-wrapper"><span class="source-link" data-element-type="source-link">(<a href="https://github.com/tribalfs/oneui-design/blob/main/lib/src/main/java/dev/oneuiproject/oneui/delegates/FloatingScrollDelegate.kt#L48">source</a>)</span></span></div><p class="paragraph">Contract for fragment or activity hosts that drive a <a href="../index.html">FloatingScrollDelegate</a>.</p><h4 class="tableheader">Inheritors</h4><div class="table"><div class="table-row table-row_content" data-filterable-current=":oneui-design/release" data-filterable-set=":oneui-design/release"><div class="main-subrow keyValue "><div class=""><span class="inline-flex"><div><a href="../../../dev.oneuiproject.oneui.app/-abs-floating-scroll-activity/index.html">AbsFloatingScrollActivity</a></div></span></div><div></div></div></div><div class="table-row table-row_content" data-filterable-current=":oneui-design/release" data-filterable-set=":oneui-design/release"><div class="main-subrow keyValue "><div class=""><span class="inline-flex"><div><a href="../../../dev.oneuiproject.oneui.app/-abs-floating-scroll-fragment/index.html">AbsFloatingScrollFragment</a></div></span></div><div></div></div></div><div class="table-row table-row_content" data-filterable-current=":oneui-design/release" data-filterable-set=":oneui-design/release"><div class="main-subrow keyValue "><div class=""><span class="inline-flex"><div><a href="../../../dev.oneuiproject.oneui.preference.app/-data-store-preference-fragment/index.html">DataStorePreferenceFragment</a></div></span></div><div></div></div></div></div></div></div>
+  </div>
+  <div class="tabbedcontent">
+    <div class="tabs-section" tabs-section="tabs-section"><button class="section-tab" data-active="" data-togglable="CONSTRUCTOR,TYPE,PROPERTY,FUNCTION">Members</button></div>
+    <div class="tabs-section-body">
+      <div data-togglable="FUNCTION">
+        <h2 class="tableheader">Functions</h2>
+        <div class="table"><a data-name="688873901%2FFunctions%2F-678948715" anchor-label="autoApplyBottomPadding" id="688873901%2FFunctions%2F-678948715" data-filterable-set=":oneui-design/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":oneui-design/release" data-filterable-set=":oneui-design/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="auto-apply-bottom-padding.html"><span>auto</span><wbr></wbr><span>Apply</span><wbr></wbr><span>Bottom</span><wbr></wbr><span><span>Padding</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="688873901%2FFunctions%2F-678948715"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":oneui-design/release"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">fun </span><a href="auto-apply-bottom-padding.html"><span class="token function">autoApplyBottomPadding</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a></div><div class="brief "><p class="paragraph">Whether to automatically adjust the scrolling view's bottom padding to avoid obscured by floating bottom layouts. This is false by default.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1066551524%2FFunctions%2F-678948715" anchor-label="getBottomFadingEdgeOverrides" id="1066551524%2FFunctions%2F-678948715" data-filterable-set=":oneui-design/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":oneui-design/release" data-filterable-set=":oneui-design/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="get-bottom-fading-edge-overrides.html"><span>get</span><wbr></wbr><span>Bottom</span><wbr></wbr><span>Fading</span><wbr></wbr><span>Edge</span><wbr></wbr><span><span>Overrides</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1066551524%2FFunctions%2F-678948715"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":oneui-design/release"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">fun </span><a href="get-bottom-fading-edge-overrides.html"><span class="token function">getBottomFadingEdgeOverrides</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://tribalfs.github.io/sesl-androidx/core/androidx.core.util/-sesl-bottom-fading-edge-overrides/index.html">SeslBottomFadingEdgeOverrides</a><span class="token operator">?</span></div><div class="brief "><p class="paragraph">Optional custom top fading edge slot overrides, layered on bottom of the fading edge enabled via <a href="should-extend-edge-effect-bottom.html">shouldExtendEdgeEffectBottom</a>. The overrides only customize the bottom edge; the top fading edge is unaffected.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-19695459%2FFunctions%2F-678948715" anchor-label="getFadingEdgeColor" id="-19695459%2FFunctions%2F-678948715" data-filterable-set=":oneui-design/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":oneui-design/release" data-filterable-set=":oneui-design/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="get-fading-edge-color.html"><span>get</span><wbr></wbr><span>Fading</span><wbr></wbr><span>Edge</span><wbr></wbr><span><span>Color</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-19695459%2FFunctions%2F-678948715"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":oneui-design/release"><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@</span><a href="https://developer.android.com/reference/kotlin/androidx/annotation/ColorInt.html"><span class="token annotation builtin">ColorInt</span></a></div></div><span class="token keyword">open </span><span class="token keyword">fun </span><a href="get-fading-edge-color.html"><span class="token function">getFadingEdgeColor</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a><span class="token operator">?</span></div><div class="brief "><p class="paragraph">Optional overlay color for both fading edges. By default, content fades to transparency, revealing the actual background, including gradients, images and animations. Return a color to explicitly use a solid overlay. <a href="https://developer.android.com/reference/kotlin/android/graphics/Color.html#transparent">Color.TRANSPARENT</a> also selects the default background-revealing mode.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="742911408%2FFunctions%2F-678948715" anchor-label="getScrollingView" id="742911408%2FFunctions%2F-678948715" data-filterable-set=":oneui-design/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":oneui-design/release" data-filterable-set=":oneui-design/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="get-scrolling-view.html"><span>get</span><wbr></wbr><span>Scrolling</span><wbr></wbr><span><span>View</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="742911408%2FFunctions%2F-678948715"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":oneui-design/release"><div class="symbol monospace"><span class="token keyword">abstract </span><span class="token keyword">fun </span><a href="get-scrolling-view.html"><span class="token function">getScrollingView</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://tribalfs.github.io/sesl-androidx/core/androidx.core.widget/-sesl-scrollable/index.html">SeslScrollable</a><span class="token operator">?</span></div><div class="brief "><p class="paragraph">Returns the scrolling view to bind to the <a href="../../../dev.oneuiproject.oneui.layout/-toolbar-layout/index.html">ToolbarLayout</a>'s floating layouts. Must return a <a href="https://tribalfs.github.io/sesl-androidx/recyclerview/androidx.recyclerview.widget/-recycler-view/index.html">RecyclerView</a> or <a href="https://tribalfs.github.io/sesl-androidx/core/androidx.core.widget/-nested-scroll-view/index.html">NestedScrollView</a> or null.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="1287047508%2FFunctions%2F-678948715" anchor-label="getTopFadingEdgeOverrides" id="1287047508%2FFunctions%2F-678948715" data-filterable-set=":oneui-design/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":oneui-design/release" data-filterable-set=":oneui-design/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="get-top-fading-edge-overrides.html"><span>get</span><wbr></wbr><span>Top</span><wbr></wbr><span>Fading</span><wbr></wbr><span>Edge</span><wbr></wbr><span><span>Overrides</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1287047508%2FFunctions%2F-678948715"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":oneui-design/release"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">fun </span><a href="get-top-fading-edge-overrides.html"><span class="token function">getTopFadingEdgeOverrides</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://tribalfs.github.io/sesl-androidx/core/androidx.core.util/-sesl-top-fading-edge-overrides/index.html">SeslTopFadingEdgeOverrides</a><span class="token operator">?</span></div><div class="brief "><p class="paragraph">Optional custom top fading edge slot overrides, layered on top of the fading edge enabled via <a href="should-extend-edge-effect-top.html">shouldExtendEdgeEffectTop</a>. The overrides only customize the top edge; the bottom fading edge is unaffected.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="504491873%2FFunctions%2F-678948715" anchor-label="onBottomOcclusionChanged" id="504491873%2FFunctions%2F-678948715" data-filterable-set=":oneui-design/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":oneui-design/release" data-filterable-set=":oneui-design/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="on-bottom-occlusion-changed.html"><span>on</span><wbr></wbr><span>Bottom</span><wbr></wbr><span>Occlusion</span><wbr></wbr><span><span>Changed</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="504491873%2FFunctions%2F-678948715"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":oneui-design/release"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">fun </span><a href="on-bottom-occlusion-changed.html"><span class="token function">onBottomOcclusionChanged</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">bottomOcclusion<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a><span class="token punctuation">, </span></span><span class="parameter ">navBarInset<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a><span class="token punctuation">, </span></span><span class="parameter ">ablCurrentHeight<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">Called when the required <a href="../../../dev.oneuiproject.oneui.layout/-toolbar-layout/get-bottom-occlusion.html">bottom occlusion</a> changes due to floating bottom layouts (e.g., search bar, custom footers or action mode bar ) or system navigation bar.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-1759197778%2FFunctions%2F-678948715" anchor-label="shouldExtendEdgeEffectBottom" id="-1759197778%2FFunctions%2F-678948715" data-filterable-set=":oneui-design/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":oneui-design/release" data-filterable-set=":oneui-design/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="should-extend-edge-effect-bottom.html"><span>should</span><wbr></wbr><span>Extend</span><wbr></wbr><span>Edge</span><wbr></wbr><span>Effect</span><wbr></wbr><span><span>Bottom</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1759197778%2FFunctions%2F-678948715"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":oneui-design/release"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">fun </span><a href="should-extend-edge-effect-bottom.html"><span class="token function">shouldExtendEdgeEffectBottom</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a></div><div class="brief "><p class="paragraph">Whether the scrolling view's bottom fading edge should extend behind the floating bottom bar. This is false by default.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="342446028%2FFunctions%2F-678948715" anchor-label="shouldExtendEdgeEffectTop" id="342446028%2FFunctions%2F-678948715" data-filterable-set=":oneui-design/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":oneui-design/release" data-filterable-set=":oneui-design/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="should-extend-edge-effect-top.html"><span>should</span><wbr></wbr><span>Extend</span><wbr></wbr><span>Edge</span><wbr></wbr><span>Effect</span><wbr></wbr><span><span>Top</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="342446028%2FFunctions%2F-678948715"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":oneui-design/release"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">fun </span><a href="should-extend-edge-effect-top.html"><span class="token function">shouldExtendEdgeEffectTop</span></a><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-boolean/index.html">Boolean</a></div><div class="brief "><p class="paragraph">Whether the scrolling view's top fading edge should extend behind the floating toolbar. This is false by default.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    <div class="footer">
+        <div class="footer--container">
+            <a href="#content" id="go-to-top-link" class="footer--button footer--button_go-to-top"></a>
+            <div class="footer--content">
+                <div>
+                    <span>Generated by </span>
+                    <a class="footer--link footer--link_external" href="https://github.com/Kotlin/dokka">
+                        Dokka
+                    </a>
+                    <div>© 2026 Copyright</div>
+                </div>
+            </div>
+        </div>
+    </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

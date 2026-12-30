@@ -1,1 +1,1 @@
-sourceset_dependencies='{":oneui-design/main":[]}'
+sourceset_dependencies='{":oneui-design/release":[]}'

@@ -1,44 +1,41 @@
 <!DOCTYPE html>
-<html class="no-js">
+<html class="no-js" lang="en">
 <head>
     <meta name="viewport" content="width=device-width, initial-scale=1" charset="UTF-8">
     <title>dev.oneuiproject.oneui.preference</title>
     <link href="../../images/logo-icon.svg" rel="icon" type="image/svg">
-    <script>var pathToRoot = "../../";</script>
-    <script>document.documentElement.classList.replace("no-js","js");</script>
+        <script>var pathToRoot = "../../";</script>
+    <script>document.documentElement.classList.replace("no-js", "js");</script>
     <script>const storage = localStorage.getItem("dokka-dark-mode")
-    if (storage == null) {
+      if (storage == null) {
         const osDarkSchemePreferred = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
         if (osDarkSchemePreferred === true) {
-            document.getElementsByTagName("html")[0].classList.add("theme-dark")
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
         }
-    } else {
+      } else {
         const savedDarkMode = JSON.parse(storage)
-        if(savedDarkMode === true) {
-            document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        if (savedDarkMode === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
         }
-    }
+      }
     </script>
-<script type="text/javascript" src="https://unpkg.com/kotlin-playground@1/dist/playground.min.js" async="async"></script>
 <script type="text/javascript" src="../../scripts/sourceset_dependencies.js" async="async"></script>
 <link href="../../styles/style.css" rel="Stylesheet">
 <link href="../../styles/main.css" rel="Stylesheet">
 <link href="../../styles/prism.css" rel="Stylesheet">
 <link href="../../styles/logo-styles.css" rel="Stylesheet">
-<link href="../../styles/font-jb-sans-auto.css" rel="Stylesheet">
 <link href="../../ui-kit/ui-kit.min.css" rel="Stylesheet">
-<script type="text/javascript" src="../../scripts/clipboard.js" async="async"></script>
+<script type="text/javascript" src="../../scripts/safe-local-storage_blocking.js"></script>
 <script type="text/javascript" src="../../scripts/navigation-loader.js" async="async"></script>
 <script type="text/javascript" src="../../scripts/platform-content-handler.js" async="async"></script>
 <script type="text/javascript" src="../../scripts/main.js" defer="defer"></script>
 <script type="text/javascript" src="../../scripts/prism.js" async="async"></script>
 <script type="text/javascript" src="../../ui-kit/ui-kit.min.js" defer="defer"></script>
-<script type="text/javascript" src="../../scripts/symbol-parameters-wrapper_deferred.js" defer="defer"></script>
 </head>
 <body>
-    <div class="root">
-    <nav class="navigation theme-dark" id="navigation-wrapper">
-            <a class="library-name--link" href="../../index.html">
+<div class="root">
+    <header class="navigation theme-dark" id="navigation-wrapper" role="banner">
+            <a class="library-name--link" href="../../index.html" tabindex="1">
                     oneui-design
             </a>
         <button class="navigation-controls--btn navigation-controls--btn_toc ui-kit_mobile-only" id="toc-toggle"
@@ -48,9 +45,9 @@
         <div class="library-version" id="library-version">
         </div>
         <div class="navigation-controls">
-        <div class="filter-section filter-section_loading" id="filter-section">
-                <button class="platform-tag platform-selector jvm-like" data-active=""
-                        data-filter=":oneui-design/main">main</button>
+        <ul class="filter-section filter-section_loading" id="filter-section" aria-label="Target filter">
+                <button class="platform-tag platform-selector jvm-like" data-active="" aria-pressed="true"
+                        data-filter=":oneui-design/release">main</button>
             <div class="dropdown filter-section--dropdown" data-role="dropdown" id="filter-section-dropdown">
                 <button class="button button_dropdown filter-section--dropdown-toggle" role="combobox"
                         data-role="dropdown-toggle"
@@ -59,16 +56,16 @@
                         aria-expanded="false"
                         aria-label="Toggle source sets"
                 ></button>
-                <ul role="listbox" id="platform-tags-listbox" class="dropdown--list" data-role="dropdown-listbox">
-                    <div class="dropdown--header"><span>Platform filter</span>
-                        <button class="button" data-role="dropdown-toggle" aria-label="Close platform filter">
+                <ul role="listbox" id="platform-tags-listbox" class="dropdown--list" data-role="dropdown-listbox" aria-label="Target filter">
+                    <div class="dropdown--header"><span>Target filter</span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close target filter">
                             <i class="ui-kit-icon ui-kit-icon_cross"></i>
                         </button>
                     </div>
                         <li role="option" class="dropdown--option platform-selector-option jvm-like" tabindex="0">
                             <label class="checkbox">
-                                <input type="checkbox" class="checkbox--input" id=":oneui-design/main"
-                                       data-filter=":oneui-design/main"/>
+                                <input type="checkbox" class="checkbox--input" id=":oneui-design/release"
+                                       data-filter=":oneui-design/release"/>
                                 <span class="checkbox--icon"></span>
                                 main
                             </label>
@@ -76,7 +73,7 @@
                 </ul>
                 <div class="dropdown--overlay"></div>
             </div>
-        </div>
+        </ul>
             <button class="navigation-controls--btn navigation-controls--btn_theme" id="theme-toggle-button"
                     type="button">Switch theme
             </button>
@@ -84,27 +81,29 @@
                 API
             </div>
         </div>
-    </nav>
-        <div id="container">
-            <div class="sidebar" id="leftColumn">
-                <div class="dropdown theme-dark_mobile" data-role="dropdown" id="toc-dropdown">
-                    <ul role="listbox" id="toc-listbox" class="dropdown--list dropdown--list_toc-list"
-                        data-role="dropdown-listbox">
-                        <div class="dropdown--header">
+    </header>
+    <div id="container">
+        <nav id="leftColumn" class="sidebar" data-item-type="SECTION" data-item-config='{"defaultSize": 280, "minSize": 200, "maxSize": 400}'>
+            <a class="toc--skip-link" href="#main">Skip to content</a>
+            <div class="dropdown theme-dark_mobile" data-role="dropdown" id="toc-dropdown">
+                <ul role="listbox" id="toc-listbox" class="dropdown--list dropdown--list_toc-list"
+                    data-role="dropdown-listbox" aria-label="Table of contents">
+                    <div class="dropdown--header">
                             <span>
                                     oneui-design
                             </span>
-                            <button class="button" data-role="dropdown-toggle" aria-label="Close table of contents">
-                                <i class="ui-kit-icon ui-kit-icon_cross"></i>
-                            </button>
-                        </div>
-                        <div class="sidebar--inner" id="sideMenu"></div>
-                    </ul>
-                    <div class="dropdown--overlay"></div>
-                </div>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close table of contents">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                    <div class="sidebar--inner" id="sideMenu"></div>
+                </ul>
+                <div class="dropdown--overlay"></div>
             </div>
-            <div id="main">
-<div class="main-content" data-page-type="package" id="content" pageIds="oneui-design::dev.oneuiproject.oneui.preference////PointingToDeclaration//1915391025">
+        </nav>
+        <div id="resizer" class="resizer" data-item-type="BAR"></div>
+        <div id="main" data-item-type="SECTION" role="main">
+<div class="main-content" data-page-type="package" id="content" pageIds="oneui-design::dev.oneuiproject.oneui.preference////PointingToDeclaration//-678948715">
   <div class="breadcrumbs"><a href="../../index.html">oneui-design</a><span class="delimiter">/</span><span class="current">dev.oneuiproject.oneui.preference</span></div>
   <div class="cover ">
     <h1 class="cover"><span><span>Package-level</span></span> <span><span>declarations</span></span></h1>
@@ -113,156 +112,171 @@
     <div class="tabs-section" tabs-section="tabs-section"><button class="section-tab" data-active="" data-togglable="TYPE">Types</button></div>
     <div class="tabs-section-body">
       <div data-togglable="TYPE">
-        <h2 class="">Types</h2>
-        <div class="table"><a data-name="-739847633%2FClasslikes%2F1915391025" anchor-label="ColorPickerPreference" id="-739847633%2FClasslikes%2F1915391025" data-filterable-set=":oneui-design/main"></a>
-          <div class="table-row" data-filterable-current=":oneui-design/main" data-filterable-set=":oneui-design/main">
+        <h2 class="tableheader">Types</h2>
+        <div class="table"><a data-name="348616165%2FClasslikes%2F-678948715" anchor-label="BottomDummyPreferenceCategory" id="348616165%2FClasslikes%2F-678948715" data-filterable-set=":oneui-design/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":oneui-design/release" data-filterable-set=":oneui-design/release">
+            <div class="main-subrow keyValue ">
+              <div class=""><span class="inline-flex">
+                  <div><a href="-bottom-dummy-preference-category/index.html"><span>Bottom</span><wbr></wbr><span>Dummy</span><wbr></wbr><span>Preference</span><wbr></wbr><span><span>Category</span></span></a></div>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="348616165%2FClasslikes%2F-678948715"></span>
+                    <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
+                  </span></span></div>
+              <div>
+                <div class="title">
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":oneui-design/release"><div class="symbol monospace"><span class="token keyword">class </span><a href="-bottom-dummy-preference-category/index.html">BottomDummyPreferenceCategory</a> <span><span class="token annotation builtin">@</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.jvm/-jvm-overloads/index.html"><span class="token annotation builtin">JvmOverloads</span></a> </span><span class="token keyword">constructor</span><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">context<span class="token operator">: </span><a href="https://developer.android.com/reference/kotlin/android/content/Context.html">Context</a><span class="token punctuation">, </span></span><span class="parameter ">attrs<span class="token operator">: </span><a href="https://developer.android.com/reference/kotlin/android/util/AttributeSet.html">AttributeSet</a><span class="token operator">?</span><span class="token operator"> = </span>null</span></span><span class="token punctuation">)</span> : <a href="https://tribalfs.github.io/sesl-androidx/preference/androidx.preference/-preference-category/index.html">PreferenceCategory</a></div><div class="brief "><p class="paragraph">A non-selectable <a href="https://tribalfs.github.io/sesl-androidx/preference/androidx.preference/-preference-category/index.html">PreferenceCategory</a> used as the last item of a preference screen to reserve space for the bottom window insets. Update the reserved space via <a href="-bottom-dummy-preference-category/set-height.html">setHeight</a> when insets change.</p></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+<a data-name="-739847633%2FClasslikes%2F-678948715" anchor-label="ColorPickerPreference" id="-739847633%2FClasslikes%2F-678948715" data-filterable-set=":oneui-design/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":oneui-design/release" data-filterable-set=":oneui-design/release">
             <div class="main-subrow keyValue ">
               <div class=""><span class="inline-flex">
                   <div><a href="-color-picker-preference/index.html"><span>Color</span><wbr></wbr><span>Picker</span><wbr></wbr><span><span>Preference</span></span></a></div>
-<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-739847633%2FClasslikes%2F1915391025"></span>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-739847633%2FClasslikes%2F-678948715"></span>
                     <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
                   </span></span></div>
               <div>
                 <div class="title">
-                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":oneui-design/main"><div class="symbol monospace"><span class="token keyword">class </span><a href="-color-picker-preference/index.html">ColorPickerPreference</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">context<span class="token operator">: </span><span data-unresolved-link="/&amp;lt;Error class: unknown class&amp;gt;///PointingToDeclaration/">&lt;Error class: unknown class&gt;</span><span class="token punctuation">, </span></span><span class="parameter ">attrs<span class="token operator">: </span><span data-unresolved-link="/&amp;lt;Error class: unknown class&amp;gt;///PointingToDeclaration/">&lt;Error class: unknown class&gt;</span><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter ">defStyleAttr<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a><span class="token operator"> = </span>androidx.preference.R.attr.preferenceStyle</span></span><span class="token punctuation">)</span> : <a href="../dev.oneuiproject.oneui.preference.core/-integer-setter/index.html">IntegerSetter</a></div><div class="brief "><p class="paragraph">A Preference that allows the user to pick a color. The color is stored as an integer.</p></div></div></div>
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":oneui-design/release"><div class="symbol monospace"><span class="token keyword">class </span><a href="-color-picker-preference/index.html">ColorPickerPreference</a> <span><span class="token annotation builtin">@</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.jvm/-jvm-overloads/index.html"><span class="token annotation builtin">JvmOverloads</span></a> </span><span class="token keyword">constructor</span><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">context<span class="token operator">: </span><a href="https://developer.android.com/reference/kotlin/android/content/Context.html">Context</a><span class="token punctuation">, </span></span><span class="parameter ">attrs<span class="token operator">: </span><a href="https://developer.android.com/reference/kotlin/android/util/AttributeSet.html">AttributeSet</a><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter ">defStyleAttr<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a><span class="token operator"> = </span>androidx.preference.R.attr.preferenceStyle</span></span><span class="token punctuation">)</span> : <a href="https://tribalfs.github.io/sesl-androidx/preference/androidx.preference/-preference/index.html">Preference</a>, <a href="https://tribalfs.github.io/sesl-androidx/preference/androidx.preference/-preference/-on-preference-click-listener/index.html">Preference.OnPreferenceClickListener</a>, <a href="../dev.oneuiproject.oneui.preference.core/-integer-setter/index.html">IntegerSetter</a></div><div class="brief "><p class="paragraph">A Preference that allows the user to pick a color. The color is stored as an integer.</p></div></div></div>
                 </div>
               </div>
             </div>
           </div>
-<a data-name="-1074867164%2FClasslikes%2F1915391025" anchor-label="DescriptionPreference" id="-1074867164%2FClasslikes%2F1915391025" data-filterable-set=":oneui-design/main"></a>
-          <div class="table-row" data-filterable-current=":oneui-design/main" data-filterable-set=":oneui-design/main">
+<a data-name="-1074867164%2FClasslikes%2F-678948715" anchor-label="DescriptionPreference" id="-1074867164%2FClasslikes%2F-678948715" data-filterable-set=":oneui-design/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":oneui-design/release" data-filterable-set=":oneui-design/release">
             <div class="main-subrow keyValue ">
               <div class=""><span class="inline-flex">
                   <div><a href="-description-preference/index.html"><span>Description</span><wbr></wbr><span><span>Preference</span></span></a></div>
-<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1074867164%2FClasslikes%2F1915391025"></span>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1074867164%2FClasslikes%2F-678948715"></span>
                     <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
                   </span></span></div>
               <div>
                 <div class="title">
-                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":oneui-design/main"><div class="symbol monospace"><span class="token keyword">class </span><a href="-description-preference/index.html">DescriptionPreference</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">context<span class="token operator">: </span><span data-unresolved-link="/&amp;lt;Error class: unknown class&amp;gt;///PointingToDeclaration/">&lt;Error class: unknown class&gt;</span><span class="token punctuation">, </span></span><span class="parameter ">attrs<span class="token operator">: </span><span data-unresolved-link="/&amp;lt;Error class: unknown class&amp;gt;///PointingToDeclaration/">&lt;Error class: unknown class&gt;</span><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter ">defStyleAttr<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a><span class="token operator"> = </span><span class="token constant">0</span><span class="token punctuation">, </span></span><span class="parameter ">defStyleRes<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a><span class="token operator"> = </span><span class="token constant">0</span></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">A Preference that is used to show a description for a PreferenceCategory or a PreferenceScreen.</p></div></div></div>
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":oneui-design/release"><div class="symbol monospace"><span class="token keyword">class </span><a href="-description-preference/index.html">DescriptionPreference</a> <span><span class="token annotation builtin">@</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.jvm/-jvm-overloads/index.html"><span class="token annotation builtin">JvmOverloads</span></a> </span><span class="token keyword">constructor</span><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">context<span class="token operator">: </span><a href="https://developer.android.com/reference/kotlin/android/content/Context.html">Context</a><span class="token punctuation">, </span></span><span class="parameter ">attrs<span class="token operator">: </span><a href="https://developer.android.com/reference/kotlin/android/util/AttributeSet.html">AttributeSet</a><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter ">defStyleAttr<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a><span class="token operator"> = </span><span class="token constant">0</span><span class="token punctuation">, </span></span><span class="parameter ">defStyleRes<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a><span class="token operator"> = </span><span class="token constant">0</span></span></span><span class="token punctuation">)</span> : <a href="https://tribalfs.github.io/sesl-androidx/preference/androidx.preference/-preference/index.html">Preference</a></div><div class="brief "><p class="paragraph">A Preference that is used to show a description for a PreferenceCategory or a PreferenceScreen.</p></div></div></div>
                 </div>
               </div>
             </div>
           </div>
-<a data-name="1800893193%2FClasslikes%2F1915391025" anchor-label="HorizontalRadioPreference" id="1800893193%2FClasslikes%2F1915391025" data-filterable-set=":oneui-design/main"></a>
-          <div class="table-row" data-filterable-current=":oneui-design/main" data-filterable-set=":oneui-design/main">
+<a data-name="1800893193%2FClasslikes%2F-678948715" anchor-label="HorizontalRadioPreference" id="1800893193%2FClasslikes%2F-678948715" data-filterable-set=":oneui-design/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":oneui-design/release" data-filterable-set=":oneui-design/release">
             <div class="main-subrow keyValue ">
               <div class=""><span class="inline-flex">
                   <div><a href="-horizontal-radio-preference/index.html"><span>Horizontal</span><wbr></wbr><span>Radio</span><wbr></wbr><span><span>Preference</span></span></a></div>
-<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1800893193%2FClasslikes%2F1915391025"></span>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="1800893193%2FClasslikes%2F-678948715"></span>
                     <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
                   </span></span></div>
               <div>
                 <div class="title">
-                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":oneui-design/main"><div class="symbol monospace"><span class="token keyword">class </span><a href="-horizontal-radio-preference/index.html">HorizontalRadioPreference</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">context<span class="token operator">: </span><span data-unresolved-link="/&amp;lt;Error class: unknown class&amp;gt;///PointingToDeclaration/">&lt;Error class: unknown class&gt;</span><span class="token punctuation">, </span></span><span class="parameter ">attrs<span class="token operator">: </span><span data-unresolved-link="/&amp;lt;Error class: unknown class&amp;gt;///PointingToDeclaration/">&lt;Error class: unknown class&gt;</span><span class="token operator">?</span></span></span><span class="token punctuation">)</span> : <a href="../dev.oneuiproject.oneui.preference.core/-string-setter/index.html">StringSetter</a></div><div class="brief "><p class="paragraph">A Preference that allows the user to choose an option from a list of up to 3 items displayed horizontally. Each item can optionally have an icon.</p></div></div></div>
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":oneui-design/release"><div class="symbol monospace"><span class="token keyword">class </span><a href="-horizontal-radio-preference/index.html">HorizontalRadioPreference</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">context<span class="token operator">: </span><a href="https://developer.android.com/reference/kotlin/android/content/Context.html">Context</a><span class="token punctuation">, </span></span><span class="parameter ">attrs<span class="token operator">: </span><a href="https://developer.android.com/reference/kotlin/android/util/AttributeSet.html">AttributeSet</a><span class="token operator">?</span></span></span><span class="token punctuation">)</span> : <a href="https://tribalfs.github.io/sesl-androidx/preference/androidx.preference/-preference/index.html">Preference</a>, <a href="../dev.oneuiproject.oneui.preference.core/-string-setter/index.html">StringSetter</a></div><div class="brief "><p class="paragraph">A Preference that allows the user to choose an option from a list of up to 3 items displayed horizontally. Each item can optionally have an icon.</p></div></div></div>
                 </div>
               </div>
             </div>
           </div>
-<a data-name="133518725%2FClasslikes%2F1915391025" anchor-label="InsetPreferenceCategory" id="133518725%2FClasslikes%2F1915391025" data-filterable-set=":oneui-design/main"></a>
-          <div class="table-row" data-filterable-current=":oneui-design/main" data-filterable-set=":oneui-design/main">
+<a data-name="133518725%2FClasslikes%2F-678948715" anchor-label="InsetPreferenceCategory" id="133518725%2FClasslikes%2F-678948715" data-filterable-set=":oneui-design/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":oneui-design/release" data-filterable-set=":oneui-design/release">
             <div class="main-subrow keyValue ">
               <div class=""><span class="inline-flex">
                   <div><a href="-inset-preference-category/index.html"><span>Inset</span><wbr></wbr><span>Preference</span><wbr></wbr><span><span>Category</span></span></a></div>
-<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="133518725%2FClasslikes%2F1915391025"></span>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="133518725%2FClasslikes%2F-678948715"></span>
                     <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
                   </span></span></div>
               <div>
                 <div class="title">
-                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":oneui-design/main"><div class="symbol monospace"><span class="token keyword">class </span><a href="-inset-preference-category/index.html">InsetPreferenceCategory</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">context<span class="token operator">: </span><span data-unresolved-link="/&amp;lt;Error class: unknown class&amp;gt;///PointingToDeclaration/">&lt;Error class: unknown class&gt;</span><span class="token punctuation">, </span></span><span class="parameter ">attrs<span class="token operator">: </span><span data-unresolved-link="/&amp;lt;Error class: unknown class&amp;gt;///PointingToDeclaration/">&lt;Error class: unknown class&gt;</span><span class="token operator">?</span><span class="token operator"> = </span>null</span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">A PreferenceCategory that provides a custom height and rounded corners. It is used to create a visual separation between groups of preferences. The height can be customized using the <code class="lang-kotlin">app:height</code> attribute in XML or by calling the <code class="lang-kotlin">setHeight()</code> method. The rounded corners can be customized using the <code class="lang-kotlin">app:roundedCorners</code> attribute in XML.</p></div></div></div>
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":oneui-design/release"><div class="symbol monospace"><span class="token keyword">class </span><a href="-inset-preference-category/index.html">InsetPreferenceCategory</a> <span><span class="token annotation builtin">@</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.jvm/-jvm-overloads/index.html"><span class="token annotation builtin">JvmOverloads</span></a> </span><span class="token keyword">constructor</span><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">context<span class="token operator">: </span><a href="https://developer.android.com/reference/kotlin/android/content/Context.html">Context</a><span class="token punctuation">, </span></span><span class="parameter ">attrs<span class="token operator">: </span><a href="https://developer.android.com/reference/kotlin/android/util/AttributeSet.html">AttributeSet</a><span class="token operator">?</span><span class="token operator"> = </span>null</span></span><span class="token punctuation">)</span> : <a href="https://tribalfs.github.io/sesl-androidx/preference/androidx.preference/-preference-category/index.html">PreferenceCategory</a></div><div class="brief "><p class="paragraph">A PreferenceCategory that provides a custom height and rounded corners. It is used to create a visual separation between groups of preferences. The height can be customized using the <code class="lang-kotlin">app:height</code> attribute in XML or by calling the <code class="lang-kotlin">setHeight()</code> method. The rounded corners can be customized using the <code class="lang-kotlin">app:roundedCorners</code> attribute in XML.</p></div></div></div>
                 </div>
               </div>
             </div>
           </div>
-<a data-name="-777893918%2FClasslikes%2F1915391025" anchor-label="LayoutPreference" id="-777893918%2FClasslikes%2F1915391025" data-filterable-set=":oneui-design/main"></a>
-          <div class="table-row" data-filterable-current=":oneui-design/main" data-filterable-set=":oneui-design/main">
+<a data-name="-777893918%2FClasslikes%2F-678948715" anchor-label="LayoutPreference" id="-777893918%2FClasslikes%2F-678948715" data-filterable-set=":oneui-design/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":oneui-design/release" data-filterable-set=":oneui-design/release">
             <div class="main-subrow keyValue ">
               <div class=""><span class="inline-flex">
                   <div><a href="-layout-preference/index.html"><span>Layout</span><wbr></wbr><span><span>Preference</span></span></a></div>
-<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-777893918%2FClasslikes%2F1915391025"></span>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-777893918%2FClasslikes%2F-678948715"></span>
                     <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
                   </span></span></div>
               <div>
                 <div class="title">
-                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":oneui-design/main"><div class="symbol monospace"><span class="token keyword">class </span><a href="-layout-preference/index.html">LayoutPreference</a></div></div></div>
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":oneui-design/release"><div class="symbol monospace"><span class="token keyword">class </span><a href="-layout-preference/index.html">LayoutPreference</a> : <a href="https://tribalfs.github.io/sesl-androidx/preference/androidx.preference/-preference/index.html">Preference</a></div><div class="brief "><p class="paragraph">A <a href="https://tribalfs.github.io/sesl-androidx/preference/androidx.preference/-preference/index.html">Preference</a> that hosts an arbitrary custom <a href="https://developer.android.com/reference/kotlin/android/view/View.html">View</a> instead of the standard preference layout.</p></div></div></div>
                 </div>
               </div>
             </div>
           </div>
-<a data-name="755232688%2FClasslikes%2F1915391025" anchor-label="SeekBarPreferencePro" id="755232688%2FClasslikes%2F1915391025" data-filterable-set=":oneui-design/main"></a>
-          <div class="table-row" data-filterable-current=":oneui-design/main" data-filterable-set=":oneui-design/main">
+<a data-name="755232688%2FClasslikes%2F-678948715" anchor-label="SeekBarPreferencePro" id="755232688%2FClasslikes%2F-678948715" data-filterable-set=":oneui-design/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":oneui-design/release" data-filterable-set=":oneui-design/release">
             <div class="main-subrow keyValue ">
               <div class=""><span class="inline-flex">
                   <div><a href="-seek-bar-preference-pro/index.html"><span>Seek</span><wbr></wbr><span>Bar</span><wbr></wbr><span>Preference</span><wbr></wbr><span><span>Pro</span></span></a></div>
-<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="755232688%2FClasslikes%2F1915391025"></span>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="755232688%2FClasslikes%2F-678948715"></span>
                     <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
                   </span></span></div>
               <div>
                 <div class="title">
-                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":oneui-design/main"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">class </span><a href="-seek-bar-preference-pro/index.html">SeekBarPreferencePro</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">context<span class="token operator">: </span><span data-unresolved-link="/&amp;lt;Error class: unknown class&amp;gt;///PointingToDeclaration/">&lt;Error class: unknown class&gt;</span><span class="token punctuation">, </span></span><span class="parameter ">attrs<span class="token operator">: </span><span data-unresolved-link="/&amp;lt;Error class: unknown class&amp;gt;///PointingToDeclaration/">&lt;Error class: unknown class&gt;</span><span class="token operator">?</span><span class="token punctuation">, </span></span><span class="parameter ">defStyleAttr<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a><span class="token operator"> = </span>TypedArrayUtils.getAttr(
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":oneui-design/release"><div class="symbol monospace"><span class="token keyword">open </span><span class="token keyword">class </span><a href="-seek-bar-preference-pro/index.html">SeekBarPreferencePro</a> <span><span class="token annotation builtin">@</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.jvm/-jvm-overloads/index.html"><span class="token annotation builtin">JvmOverloads</span></a> </span><span class="token keyword">constructor</span><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">context<span class="token operator">: </span><a href="https://developer.android.com/reference/kotlin/android/content/Context.html">Context</a><span class="token punctuation">, </span></span><span class="parameter ">attrs<span class="token operator">: </span><a href="https://developer.android.com/reference/kotlin/android/util/AttributeSet.html">AttributeSet</a><span class="token operator">?</span><span class="token punctuation">, </span></span><span class="parameter ">defStyleAttr<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a><span class="token operator"> = </span>TypedArrayUtils.getAttr(
         context, R.attr.seekBarPreferenceProStyle,
         preferenceR.attr.seekBarPreferenceStyle
-    )<span class="token punctuation">, </span></span><span class="parameter ">defStyleRes<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a><span class="token operator"> = </span><span class="token constant">0</span></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">Preference based SeekBarPreference but with more options and flexibility</p></div></div></div>
+    )<span class="token punctuation">, </span></span><span class="parameter ">defStyleRes<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a><span class="token operator"> = </span><span class="token constant">0</span></span></span><span class="token punctuation">)</span> : <a href="https://tribalfs.github.io/sesl-androidx/preference/androidx.preference/-seek-bar-preference/index.html">SeekBarPreference</a>, <a href="https://developer.android.com/reference/kotlin/android/view/View.OnClickListener.html">View.OnClickListener</a>, <a href="https://developer.android.com/reference/kotlin/android/view/View.OnLongClickListener.html">View.OnLongClickListener</a>, <a href="https://developer.android.com/reference/kotlin/android/view/View.OnTouchListener.html">View.OnTouchListener</a></div><div class="brief "><p class="paragraph">Preference based <a href="https://tribalfs.github.io/sesl-androidx/preference/androidx.preference/-seek-bar-preference/index.html">SeekBarPreference</a> but with more options and flexibility</p></div></div></div>
                 </div>
               </div>
             </div>
           </div>
-<a data-name="940231064%2FClasslikes%2F1915391025" anchor-label="SuggestionCardPreference" id="940231064%2FClasslikes%2F1915391025" data-filterable-set=":oneui-design/main"></a>
-          <div class="table-row" data-filterable-current=":oneui-design/main" data-filterable-set=":oneui-design/main">
+<a data-name="940231064%2FClasslikes%2F-678948715" anchor-label="SuggestionCardPreference" id="940231064%2FClasslikes%2F-678948715" data-filterable-set=":oneui-design/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":oneui-design/release" data-filterable-set=":oneui-design/release">
             <div class="main-subrow keyValue ">
               <div class=""><span class="inline-flex">
                   <div><a href="-suggestion-card-preference/index.html"><span>Suggestion</span><wbr></wbr><span>Card</span><wbr></wbr><span><span>Preference</span></span></a></div>
-<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="940231064%2FClasslikes%2F1915391025"></span>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="940231064%2FClasslikes%2F-678948715"></span>
                     <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
                   </span></span></div>
               <div>
                 <div class="title">
-                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":oneui-design/main"><div class="symbol monospace"><span class="token keyword">class </span><a href="-suggestion-card-preference/index.html">SuggestionCardPreference</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">context<span class="token operator">: </span><span data-unresolved-link="/&amp;lt;Error class: unknown class&amp;gt;///PointingToDeclaration/">&lt;Error class: unknown class&gt;</span><span class="token punctuation">, </span></span><span class="parameter ">attrs<span class="token operator">: </span><span data-unresolved-link="/&amp;lt;Error class: unknown class&amp;gt;///PointingToDeclaration/">&lt;Error class: unknown class&gt;</span><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter ">defStyleAttr<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a><span class="token operator"> = </span>preferenceStyle<span class="token punctuation">, </span></span><span class="parameter ">defStyleRes<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a><span class="token operator"> = </span><span class="token constant">0</span></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">A Preference that provides a layout that looks like a suggestion card.</p></div></div></div>
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":oneui-design/release"><div class="symbol monospace"><span class="token keyword">class </span><a href="-suggestion-card-preference/index.html">SuggestionCardPreference</a> <span><span class="token annotation builtin">@</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.jvm/-jvm-overloads/index.html"><span class="token annotation builtin">JvmOverloads</span></a> </span><span class="token keyword">constructor</span><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">context<span class="token operator">: </span><a href="https://developer.android.com/reference/kotlin/android/content/Context.html">Context</a><span class="token punctuation">, </span></span><span class="parameter ">attrs<span class="token operator">: </span><a href="https://developer.android.com/reference/kotlin/android/util/AttributeSet.html">AttributeSet</a><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter ">defStyleAttr<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a><span class="token operator"> = </span>preferenceStyle<span class="token punctuation">, </span></span><span class="parameter ">defStyleRes<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a><span class="token operator"> = </span><span class="token constant">0</span></span></span><span class="token punctuation">)</span> : <a href="https://tribalfs.github.io/sesl-androidx/preference/androidx.preference/-preference/index.html">Preference</a></div><div class="brief "><p class="paragraph">A Preference that provides a layout that looks like a suggestion card.</p></div></div></div>
                 </div>
               </div>
             </div>
           </div>
-<a data-name="-250969215%2FClasslikes%2F1915391025" anchor-label="SwitchBarPreference" id="-250969215%2FClasslikes%2F1915391025" data-filterable-set=":oneui-design/main"></a>
-          <div class="table-row" data-filterable-current=":oneui-design/main" data-filterable-set=":oneui-design/main">
+<a data-name="-250969215%2FClasslikes%2F-678948715" anchor-label="SwitchBarPreference" id="-250969215%2FClasslikes%2F-678948715" data-filterable-set=":oneui-design/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":oneui-design/release" data-filterable-set=":oneui-design/release">
             <div class="main-subrow keyValue ">
               <div class=""><span class="inline-flex">
                   <div><a href="-switch-bar-preference/index.html"><span>Switch</span><wbr></wbr><span>Bar</span><wbr></wbr><span><span>Preference</span></span></a></div>
-<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-250969215%2FClasslikes%2F1915391025"></span>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-250969215%2FClasslikes%2F-678948715"></span>
                     <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
                   </span></span></div>
               <div>
                 <div class="title">
-                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":oneui-design/main"><div class="symbol monospace"><span class="token keyword">class </span><a href="-switch-bar-preference/index.html">SwitchBarPreference</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">context<span class="token operator">: </span><span data-unresolved-link="/&amp;lt;Error class: unknown class&amp;gt;///PointingToDeclaration/">&lt;Error class: unknown class&gt;</span><span class="token punctuation">, </span></span><span class="parameter ">attrs<span class="token operator">: </span><span data-unresolved-link="/&amp;lt;Error class: unknown class&amp;gt;///PointingToDeclaration/">&lt;Error class: unknown class&gt;</span><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter ">defStyleAttr<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a><span class="token operator"> = </span><span class="token constant">0</span><span class="token punctuation">, </span></span><span class="parameter ">defStyleRes<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a><span class="token operator"> = </span><span class="token constant">0</span></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">A Preference that provides a two-state toggleable option using a SeslSwitchBar.</p></div></div></div>
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":oneui-design/release"><div class="symbol monospace"><span class="token keyword">class </span><a href="-switch-bar-preference/index.html">SwitchBarPreference</a> <span><span class="token annotation builtin">@</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.jvm/-jvm-overloads/index.html"><span class="token annotation builtin">JvmOverloads</span></a> </span><span class="token keyword">constructor</span><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">context<span class="token operator">: </span><a href="https://developer.android.com/reference/kotlin/android/content/Context.html">Context</a><span class="token punctuation">, </span></span><span class="parameter ">attrs<span class="token operator">: </span><a href="https://developer.android.com/reference/kotlin/android/util/AttributeSet.html">AttributeSet</a><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter ">defStyleAttr<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a><span class="token operator"> = </span><span class="token constant">0</span><span class="token punctuation">, </span></span><span class="parameter ">defStyleRes<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a><span class="token operator"> = </span><span class="token constant">0</span></span></span><span class="token punctuation">)</span> : <a href="https://tribalfs.github.io/sesl-androidx/preference/androidx.preference/-two-state-preference/index.html">TwoStatePreference</a></div><div class="brief "><p class="paragraph">A Preference that provides a two-state toggleable option using a <a href="https://tribalfs.github.io/sesl-androidx/appcompat/androidx.appcompat.widget/-sesl-switch-bar/index.html">SeslSwitchBar</a>.</p></div></div></div>
                 </div>
               </div>
             </div>
           </div>
-<a data-name="372280932%2FClasslikes%2F1915391025" anchor-label="TipsCardPreference" id="372280932%2FClasslikes%2F1915391025" data-filterable-set=":oneui-design/main"></a>
-          <div class="table-row" data-filterable-current=":oneui-design/main" data-filterable-set=":oneui-design/main">
+<a data-name="372280932%2FClasslikes%2F-678948715" anchor-label="TipsCardPreference" id="372280932%2FClasslikes%2F-678948715" data-filterable-set=":oneui-design/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":oneui-design/release" data-filterable-set=":oneui-design/release">
             <div class="main-subrow keyValue ">
               <div class=""><span class="inline-flex">
                   <div><a href="-tips-card-preference/index.html"><span>Tips</span><wbr></wbr><span>Card</span><wbr></wbr><span><span>Preference</span></span></a></div>
-<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="372280932%2FClasslikes%2F1915391025"></span>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="372280932%2FClasslikes%2F-678948715"></span>
                     <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
                   </span></span></div>
               <div>
                 <div class="title">
-                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":oneui-design/main"><div class="symbol monospace"><span class="token keyword">class </span><a href="-tips-card-preference/index.html">TipsCardPreference</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">context<span class="token operator">: </span><span data-unresolved-link="/&amp;lt;Error class: unknown class&amp;gt;///PointingToDeclaration/">&lt;Error class: unknown class&gt;</span><span class="token punctuation">, </span></span><span class="parameter ">attrs<span class="token operator">: </span><span data-unresolved-link="/&amp;lt;Error class: unknown class&amp;gt;///PointingToDeclaration/">&lt;Error class: unknown class&gt;</span><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter ">defStyleAttr<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a><span class="token operator"> = </span>preferenceStyle<span class="token punctuation">, </span></span><span class="parameter ">defStyleRes<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a><span class="token operator"> = </span><span class="token constant">0</span></span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">A Preference that displays a TipsCard.</p></div></div></div>
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":oneui-design/release"><div class="symbol monospace"><span class="token keyword">class </span><a href="-tips-card-preference/index.html">TipsCardPreference</a> <span><span class="token annotation builtin">@</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.jvm/-jvm-overloads/index.html"><span class="token annotation builtin">JvmOverloads</span></a> </span><span class="token keyword">constructor</span><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">context<span class="token operator">: </span><a href="https://developer.android.com/reference/kotlin/android/content/Context.html">Context</a><span class="token punctuation">, </span></span><span class="parameter ">attrs<span class="token operator">: </span><a href="https://developer.android.com/reference/kotlin/android/util/AttributeSet.html">AttributeSet</a><span class="token operator">?</span><span class="token operator"> = </span>null<span class="token punctuation">, </span></span><span class="parameter ">defStyleAttr<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a><span class="token operator"> = </span>preferenceStyle<span class="token punctuation">, </span></span><span class="parameter ">defStyleRes<span class="token operator">: </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-int/index.html">Int</a><span class="token operator"> = </span><span class="token constant">0</span></span></span><span class="token punctuation">)</span> : <a href="https://tribalfs.github.io/sesl-androidx/preference/androidx.preference/-preference/index.html">Preference</a></div><div class="brief "><p class="paragraph">A Preference that displays a TipsCard.</p></div></div></div>
                 </div>
               </div>
             </div>
           </div>
-<a data-name="-1634103802%2FClasslikes%2F1915391025" anchor-label="UpdatableWidgetPreference" id="-1634103802%2FClasslikes%2F1915391025" data-filterable-set=":oneui-design/main"></a>
-          <div class="table-row" data-filterable-current=":oneui-design/main" data-filterable-set=":oneui-design/main">
+<a data-name="-1634103802%2FClasslikes%2F-678948715" anchor-label="UpdatableWidgetPreference" id="-1634103802%2FClasslikes%2F-678948715" data-filterable-set=":oneui-design/release"></a>
+          <div class="table-row table-row_content" data-filterable-current=":oneui-design/release" data-filterable-set=":oneui-design/release">
             <div class="main-subrow keyValue ">
               <div class=""><span class="inline-flex">
                   <div><a href="-updatable-widget-preference/index.html"><span>Updatable</span><wbr></wbr><span>Widget</span><wbr></wbr><span><span>Preference</span></span></a></div>
-<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1634103802%2FClasslikes%2F1915391025"></span>
+<span class="anchor-wrapper"><span class="anchor-icon" pointing-to="-1634103802%2FClasslikes%2F-678948715"></span>
                     <div class="copy-popup-wrapper "><span class="copy-popup-icon"></span><span>Link copied to clipboard</span></div>
                   </span></span></div>
               <div>
                 <div class="title">
-                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":oneui-design/main"><div class="symbol monospace"><span class="token keyword">class </span><a href="-updatable-widget-preference/index.html">UpdatableWidgetPreference</a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">context<span class="token operator">: </span><span data-unresolved-link="/&amp;lt;Error class: unknown class&amp;gt;///PointingToDeclaration/">&lt;Error class: unknown class&gt;</span><span class="token punctuation">, </span></span><span class="parameter ">attrs<span class="token operator">: </span><span data-unresolved-link="/&amp;lt;Error class: unknown class&amp;gt;///PointingToDeclaration/">&lt;Error class: unknown class&gt;</span><span class="token operator">?</span><span class="token operator"> = </span>null</span></span><span class="token punctuation">)</span></div><div class="brief "><p class="paragraph">A Preference that can update its widget dynamically.</p></div></div></div>
+                  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":oneui-design/release"><div class="symbol monospace"><span class="token keyword">class </span><a href="-updatable-widget-preference/index.html">UpdatableWidgetPreference</a> <span><span class="token annotation builtin">@</span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.jvm/-jvm-overloads/index.html"><span class="token annotation builtin">JvmOverloads</span></a> </span><span class="token keyword">constructor</span><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">context<span class="token operator">: </span><a href="https://developer.android.com/reference/kotlin/android/content/Context.html">Context</a><span class="token punctuation">, </span></span><span class="parameter ">attrs<span class="token operator">: </span><a href="https://developer.android.com/reference/kotlin/android/util/AttributeSet.html">AttributeSet</a><span class="token operator">?</span><span class="token operator"> = </span>null</span></span><span class="token punctuation">)</span> : <a href="https://tribalfs.github.io/sesl-androidx/preference/androidx.preference/-preference/index.html">Preference</a></div><div class="brief "><p class="paragraph">A Preference that can update its widget dynamically.</p></div></div></div>
                 </div>
               </div>
             </div>
@@ -273,17 +287,21 @@
   </div>
 </div>
     <div class="footer">
-        <a href="#content" id="go-to-top-link" class="footer--button footer--button_go-to-top"></a>
-        <span>© 2026 Copyright</span>
-        <span class="pull-right">
-            <span>Generated by </span>
-            <a class="footer--link footer--link_external" href="https://github.com/Kotlin/dokka">
-                <span>dokka</span>
-            </a>
-        </span>
-    </div>
+        <div class="footer--container">
+            <a href="#content" id="go-to-top-link" class="footer--button footer--button_go-to-top"></a>
+            <div class="footer--content">
+                <div>
+                    <span>Generated by </span>
+                    <a class="footer--link footer--link_external" href="https://github.com/Kotlin/dokka">
+                        Dokka
+                    </a>
+                    <div>© 2026 Copyright</div>
+                </div>
             </div>
         </div>
     </div>
+        </div>
+    </div>
+</div>
 </body>
 </html>
