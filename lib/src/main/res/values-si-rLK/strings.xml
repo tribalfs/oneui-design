@@ -39,4 +39,5 @@
     <string name="oui_des_qrdialog_not_matched_request_type_error_body">මෙම යෙදුමට භාවිතා කළ හැකි තතු කිසිවක් QR කේතයේ අඩංගු නොවේ.</string>
     <string name="oui_des_qrdialog_not_matched_request_type_error_title">QR කේතය වලංගු නොවේ</string>
     <string name="oui_des_scan_qr_code">QR කේතය පිරික්සන්න</string>
+    <string name="oui_des_open_gallery">ගැලරිය විවෘත කරන්න</string>
 </resources>

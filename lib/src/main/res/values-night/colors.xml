@@ -18,7 +18,7 @@
     <color name="oui_des_btn_ripple_color">@color/sesl_ripple_color_dark</color>
 
     <!-- RelatedCard -->
-    <color name="oui_des_relative_link_title_text_color">#fffafafa</color>
+    <color name="oui_des_relative_link_title_text_color">#fcfcff</color>
 
     <!-- UnclickablePreference -->
     <color name="oui_des_unclickablepref_text_color">#ffe5e5e5</color>
@@ -44,10 +44,7 @@
     <color name="oui_des_grid_menu_dialog_item_icon_text_color">#fffafafa</color>
 
     <!-- DrawerLayout -->
-    <color name="oui_des_drawerlayout_drawer_dim_color">#cc000000</color>
     <color name="oui_des_drawerlayout_drawer_bg_color">#171717</color>
-
-    <color name="oui_des_drawer_menu_item_count_text_color">#999999</color>
     <color name="oui_des_drawer_menu_item_selected_bg_color">#2d2d30</color>
     <color name="oui_des_drawer_menu_dotted_line_color">#585858</color>
     <color name="oui_des_drawer_menu_category_stroke_color">#47E4E4E4</color>
@@ -84,6 +81,7 @@
 
     <!--BottomTipView-->
     <color name="oui_des_bottom_tip_textview_text_color">@color/sesl_list_subheader_text_color_dark</color>
+    <color name="basic_token_sys_primary_high">@color/basic_token_primary_40</color>
 
     <!--BottomTabLayout-->
     <color name="oui_des_more_menu_list_edge_effect_color">#0ffafafa</color>
@@ -97,4 +95,22 @@
     <color name="oui_des_rounded_tab_layout_background_color">#47474a</color>
     <color name="oui_des_rounded_tab_unselected_text_color">#a3a3a7</color>
 
+    <!--PillarTabLayout-->
+    <color name="oui_des_pillar_tab_layout_bg">#59000000</color>
+    <color name="oui_des_pillar_tab_border">#47ffffff</color>
+    <color name="oui_des_pillar_tab_selected_bg">#26fcfcff</color>
+    <color name="oui_des_pillar_tab_shadow_horizontal_soft">#11ffffff</color>
+    <color name="oui_des_pillar_tab_shadow_vertical_top_soft">#09ffffff</color>
+    <color name="oui_des_pillar_tab_shadow_vertical_bottom_soft">#09ffffff</color>
+    <color name="oui_des_pillar_tab_icon_tint">#bbc5d4</color>
+    <color name="oui_des_pillar_tab_selected_icon_tint">#e7ebf1</color>
+
+    <!--Bottom SearchView-->
+    <color name="oui_des_search_voice_input_icon_color">#fffcfcff</color>
+    <color name="oui_des_home_search_view_bg_color" tools:ignore="PrivateResource">@color/sesl_search_textfield_color_dark</color>
+    <color name="oui_des_search_ai_bg_color">#313131</color>
+    <color name="oui_des_search_ai_hint_gradient_color_1">#9d8bff</color>
+    <color name="oui_des_search_ai_hint_gradient_color_2">#779eff</color>
+    <color name="oui_des_search_ai_hint_gradient_color_3">#61a6ff</color>
+    <color name="oui_des_search_ai_hint_gradient_color_4">#6ab2b0</color>
 </resources>

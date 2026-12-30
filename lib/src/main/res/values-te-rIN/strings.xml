@@ -39,4 +39,5 @@
     <string name="oui_des_qrdialog_not_matched_request_type_error_body">QR కోడ్‌లో ఈ అప్లికేషన్ ఉపయోగించగల ఎటువంటి సమాచారం ఉండదు.</string>
     <string name="oui_des_qrdialog_not_matched_request_type_error_title">QR కోడ్ చెల్లదు</string>
     <string name="oui_des_scan_qr_code">QR కోడ్‌ను స్కాన్ చేయి</string>
+    <string name="oui_des_open_gallery">గ్యాలరీని తెరవండి</string>
 </resources>

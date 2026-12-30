@@ -39,4 +39,5 @@
     <string name="oui_des_qrdialog_not_matched_request_type_error_body">Codul QR nu conține informații pe care să le poată utiliza această aplicație.</string>
     <string name="oui_des_qrdialog_not_matched_request_type_error_title">Cod QR nevalid</string>
     <string name="oui_des_scan_qr_code">Scanare cod QR</string>
+    <string name="oui_des_open_gallery">Deschide galeria</string>
 </resources>

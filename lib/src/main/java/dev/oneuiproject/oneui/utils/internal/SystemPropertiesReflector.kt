@@ -8,6 +8,7 @@ import java.lang.reflect.InvocationTargetException
 @SuppressLint("PrivateApi")
 internal fun getSystemProp(key: String?): String? {
     val value: String? = try {
+        @Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
         Class.forName("android.os.SystemProperties")
             .getMethod("get", java.lang.String::class.java).invoke(null, key) as String
     } catch (e: IllegalAccessException) {

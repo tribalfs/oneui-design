@@ -39,4 +39,5 @@
     <string name="oui_des_qrdialog_not_matched_request_type_error_body">QR kodeak ez du aplikazio honek erabil dezakeen informaziorik.</string>
     <string name="oui_des_qrdialog_not_matched_request_type_error_title">QR kodeak ez du balio</string>
     <string name="oui_des_scan_qr_code">Eskaneatu QR kodea</string>
+    <string name="oui_des_open_gallery">Ireki galeria</string>
 </resources>

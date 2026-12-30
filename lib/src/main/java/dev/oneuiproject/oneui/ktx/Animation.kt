@@ -2,6 +2,11 @@ package dev.oneuiproject.oneui.ktx
 
 import android.view.animation.Animation
 
+/**
+ * Sets an [Animation.AnimationListener] built from the given callbacks, replacing any previous listener.
+ *
+ * @return the listener that was set.
+ */
 inline fun Animation.setListener(
     crossinline onStart: (animation: Animation) -> Unit = {},
     crossinline onEnd: (animation: Animation) -> Unit = {},

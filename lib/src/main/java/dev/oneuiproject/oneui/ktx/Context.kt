@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.res.ColorStateList
 import android.graphics.Color
+import android.provider.Settings
 import android.text.format.DateFormat
 import android.util.TypedValue
 import androidx.activity.ComponentActivity
@@ -21,6 +22,7 @@ import androidx.picker.app.SeslDatePickerDialog
 import androidx.picker.app.SeslTimePickerDialog
 import androidx.picker.widget.SeslDatePicker
 import androidx.picker.widget.SeslTimePicker
+import androidx.reflect.provider.SeslSettingsReflector.SeslSystemReflector
 import dev.oneuiproject.oneui.design.R
 import dev.oneuiproject.oneui.utils.DeviceLayoutUtil.getWindowHeight
 import dev.oneuiproject.oneui.utils.DeviceLayoutUtil.getWindowWidthNet
@@ -281,6 +283,35 @@ inline val Context.defaultSummaryColor: ColorStateList
         return ContextCompat.getColorStateList(this, colorResId)!!
     }
 
+/** Shows a OneUI-styled [SemToast] with the given [message] and [duration]. */
 @JvmOverloads
 inline fun Context.semToast(message: CharSequence, duration: Int = SemToast.LENGTH_SHORT) =
     SemToast.makeText(this, message, duration).show()
+
+/** Returns the theme's `roundedCornerColor`, the color behind SESL rounded corners. */
+inline fun Context.getRoundedCornerColor(): Int =
+    getThemeAttributeValue(androidx.appcompat.R.attr.roundedCornerColor)!!.data
+
+/**
+ * Returns true if the Samsung accessibility setting to reduce transparency is turned on.
+ *
+ * Always false where the setting is not supported.
+ */
+@SuppressLint("RestrictedApi")
+fun Context.isReduceTransparencySettingsOn(): Boolean {
+    val fieldReduceTransparency = SeslSystemReflector.getField_SEM_ACCESSIBILITY_REDUCE_TRANSPARENCY()
+    return (fieldReduceTransparency != "not_supported")
+        && Settings.System.getInt(contentResolver, fieldReduceTransparency, 0) == 1
+}
+
+/** Returns the theme's `listPreferredItemPaddingStart`, in pixels. */
+fun Context.getListPreferredItemPaddingStart(): Int =
+    getThemeAttributeValue(android.R.attr.listPreferredItemPaddingStart)!!.run {
+        resources.getDimensionPixelSize(resourceId)
+    }
+
+/** Returns the theme's `listPreferredItemPaddingEnd`, in pixels. */
+fun Context.getListPreferredItemPaddingEnd(): Int =
+    getThemeAttributeValue(android.R.attr.listPreferredItemPaddingEnd)!!.run {
+        resources.getDimensionPixelSize(resourceId)
+    }

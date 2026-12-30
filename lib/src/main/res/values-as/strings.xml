@@ -39,4 +39,5 @@
     <string name="oui_des_qrdialog_not_matched_request_type_error_body">QR ক\'ডটোত এই এপ্প্‌টোৱে ব্যৱহাৰ কৰিব পৰা কোনো তথ্য নাই।</string>
     <string name="oui_des_qrdialog_not_matched_request_type_error_title">QR ক\'ড বৈধ নহয়</string>
     <string name="oui_des_scan_qr_code">QR ক\'ড স্কেন কৰক</string>
+    <string name="oui_des_open_gallery">গেলাৰী খোলক</string>
  </resources>

@@ -39,4 +39,5 @@
     <string name="oui_des_qrdialog_not_matched_request_type_error_body">二维码不包含任何此应用程序可以使用的信息。</string>
     <string name="oui_des_qrdialog_not_matched_request_type_error_title">二维码无效</string>
     <string name="oui_des_scan_qr_code">扫描二维码</string>
+    <string name="oui_des_open_gallery">打开相册</string>
 </resources>

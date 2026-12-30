@@ -3,6 +3,11 @@ package dev.oneuiproject.oneui.ktx
 import android.animation.Animator
 import android.view.ViewPropertyAnimator
 
+/**
+ * Sets an [Animator.AnimatorListener] built from the given callbacks, replacing any previous listener.
+ *
+ * @return the listener that was set.
+ */
 inline fun ViewPropertyAnimator.setListener(
     crossinline onStart: (animation: Animator) -> Unit = {},
     crossinline onEnd: (animation: Animator) -> Unit = {},
@@ -12,8 +17,8 @@ inline fun ViewPropertyAnimator.setListener(
     val listener = object : Animator.AnimatorListener {
         override fun onAnimationStart(animation: Animator) = onStart(animation)
         override fun onAnimationEnd(animation: Animator) = onEnd (animation)
-        override fun onAnimationCancel(animation: Animator) = onRepeat(animation)
-        override fun onAnimationRepeat(animation: Animator)  = onCancel(animation)
+        override fun onAnimationCancel(animation: Animator) = onCancel(animation)
+        override fun onAnimationRepeat(animation: Animator) = onRepeat(animation)
     }
     setListener(listener)
     return listener

@@ -1,4 +1,5 @@
 @file:Suppress("NOTHING_TO_INLINE")
+
 package dev.oneuiproject.oneui.ktx
 
 import android.annotation.SuppressLint
@@ -6,30 +7,42 @@ import android.app.Activity
 import android.app.ActivityOptions
 import android.content.Context.INPUT_METHOD_SERVICE
 import android.content.Intent
-import android.os.Build
+import android.content.res.SemConfiguration
 import android.os.Build.VERSION
+import android.os.IBinder
 import android.view.inputmethod.InputMethodManager
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.reflect.DeviceInfo
+import androidx.reflect.DeviceInfo.isOneUI
 import dev.oneuiproject.oneui.popover.PopOverOptions
-
-/**Returns whether this activity is in multi-window mode. */
-inline val Activity.isInMultiWindowModeCompat get() = VERSION.SDK_INT >= 24 && isInMultiWindowMode
+import dev.rikka.tools.refine.Refine
 
 /**Hide the soft input if showing and optionally clear focus on the text input view.*/
 @JvmOverloads
-inline fun Activity.hideSoftInput(clearFocus: Boolean = true) {
-    with (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager) {
-        if (isAcceptingText) {
-            if (clearFocus) currentFocus?.clearFocus()
-            hideSoftInputFromWindow(window.decorView.windowToken, 0)
+inline fun Activity.hideSoftInput(
+    clearFocus: Boolean = true,
+    windowToken: IBinder? = window?.decorView?.windowToken
+) {
+    val decorView = window?.decorView ?: return
+
+    with(getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager) {
+        // Before API 30, insets miss the IME of a non-resizing window; an active editor suffices.
+        if (!isAcceptingText && !decorView.isSoftKeyboardShowing) return
+        if (isAcceptingText && clearFocus) {
+            currentFocus?.clearFocus()
         }
+        hideSoftInputFromWindow(windowToken ?: decorView.windowToken, 0)
     }
 }
 
+/** Whether this activity's window decor view fits system windows. */
 inline val Activity.fitsSystemWindows get() = window.decorView.fitsSystemWindows
 
+val Activity.isPopOver: Boolean get() = try {
+        VERSION.SDK_INT >= 31 && isOneUI() &&
+            Refine.unsafeCast<SemConfiguration>(resources.configuration).semIsPopOver()
+    } catch (_: Throwable){ false }
 
 /**
  * Starts an activity in PopOver mode. This mode is only available to large display
@@ -42,7 +55,7 @@ inline val Activity.fitsSystemWindows get() = window.decorView.fitsSystemWindows
  * ```kotlin
  * startPopOverActivity(
  *     activityClass = SearchActivity::class.java,
- *     popOverOptions = PopOverOptions.topRightAnchored(context)
+ *     popOverOptions = PopOverOptions.topEndAnchored(context)
  *   )
  * )
  * ```
@@ -77,7 +90,7 @@ inline fun <T : Activity> Activity.startPopOverActivity(
  * ```kotlin
  * startPopOverActivity(
  *     intent = Intent(context, SearchActivity::class.java),
- *     popOverOptions = PopOverOptions.topRightAnchored(context)
+ *     popOverOptions = PopOverOptions.topEndAnchored(context)
  *   )
  * )
  * ```
@@ -96,7 +109,7 @@ fun Activity.startPopOverActivity(
 ) {
     startActivity(
         intent,
-        if (DeviceInfo.isOneUI()) {
+        if (DeviceInfo.isOneUI() && !isPopOver) {
             @SuppressLint("NewApi")//OneUI starts from API 28
             ActivityOptions.makeBasic().apply {
                 semSetPopOverOptions(
@@ -125,7 +138,7 @@ fun Activity.startPopOverActivity(
  *
  * startPopOverActivityForResult(
  *     intent = Intent(context, SearchActivity::class.java),
- *     popOverOptions = PopOverOptions.topRightAnchored(context)
+ *     popOverOptions = PopOverOptions.topEndAnchored(context)
  *     resultLauncher = searchLauncher
  * )
  * ```
@@ -140,24 +153,21 @@ inline fun Activity.startPopOverActivityForResult(
     popOverOptions: PopOverOptions = PopOverOptions.topCenterAnchored(this),
     resultLauncher: ActivityResultLauncher<Intent>
 ) {
-
-    val activityOptionsBundle = if (Build.VERSION.SDK_INT >= 24) {
-        ActivityOptions.makeBasic().apply {
-            semSetPopOverOptions(
-                popOverOptions.popOverSize.getWidthArray(),
-                popOverOptions.popOverSize.getHeightArray(),
-                popOverOptions.anchor.getPointArray(),
-                popOverOptions.anchorPositions.getFlagArray(),
-            )
-        }.toBundle()
-    } else null
-
     resultLauncher.launch(
         intent.apply {
-            putExtra(
-                ActivityResultContracts.StartActivityForResult.EXTRA_ACTIVITY_OPTIONS_BUNDLE,
-                activityOptionsBundle
-            )
+            if (isOneUI() && !isPopOver) {
+                val activityOptionsBundle = ActivityOptions.makeBasic().apply {
+                    semSetPopOverOptions(
+                        popOverOptions.popOverSize.getWidthArray(),
+                        popOverOptions.popOverSize.getHeightArray(),
+                        popOverOptions.anchor.getPointArray(),
+                        popOverOptions.anchorPositions.getFlagArray(),
+                    )
+                }.toBundle()
+                putExtra(
+                    ActivityResultContracts.StartActivityForResult.EXTRA_ACTIVITY_OPTIONS_BUNDLE,
+                    activityOptionsBundle
+                )
+            }
         })
-
 }

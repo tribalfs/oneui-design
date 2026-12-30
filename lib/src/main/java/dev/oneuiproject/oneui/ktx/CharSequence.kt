@@ -2,16 +2,22 @@
 
 package dev.oneuiproject.oneui.ktx
 
+import dev.oneuiproject.oneui.utils.internal.foldDiacritics
 import java.util.StringTokenizer
 
 /**
  * Checks if this [CharSequence] contains all tokens of the given [query].
+ *
+ * @param ignoreDiacritics Whether diacritics on Latin letters are ignored on both sides, so "cafe" matches "Café".
  */
 @JvmName("containsAllTokens")
-inline fun <T: CharSequence>T.containsAllTokensOf(query: String): Boolean{
+@JvmOverloads
+inline fun <T: CharSequence>T.containsAllTokensOf(query: String, ignoreDiacritics: Boolean = false): Boolean{
+    val text: CharSequence = if (ignoreDiacritics) foldDiacritics(this) else this
     val tokenizer = StringTokenizer(query)
     while (tokenizer.hasMoreTokens()) {
-        if (!this.contains(tokenizer.nextToken(),true)) {
+        val token = tokenizer.nextToken()
+        if (!text.contains(if (ignoreDiacritics) foldDiacritics(token) else token, true)) {
             return false
         }
     }
@@ -25,6 +31,7 @@ inline fun <T: CharSequence>T.containsAllTokensOf(query: String): Boolean{
 inline fun <T: CharSequence>T.containsTokenOf(query: String) = containsAllTokensOf(query)
 
 
+/** Returns true if this text parses as an [Int]. */
 inline fun <T: CharSequence>T.isNumericValue(): Boolean {
     try {
         toString().toInt()

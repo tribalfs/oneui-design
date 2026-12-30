@@ -39,4 +39,5 @@
     <string name="oui_des_qrdialog_not_matched_request_type_error_body">El codi QR no té cap informació que aquesta aplicació pugui utilitzar.</string>
     <string name="oui_des_qrdialog_not_matched_request_type_error_title">El codi QR no és vàlid</string>
     <string name="oui_des_scan_qr_code">Escanejar el codi QR</string>
+    <string name="oui_des_open_gallery">Obre la galeria</string>
 </resources>

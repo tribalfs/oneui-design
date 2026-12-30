@@ -39,4 +39,5 @@
     <string name="oui_des_qrdialog_not_matched_request_type_error_body">Kod QR nie zawiera żadnych informacji, które ta aplikacja mogłaby wykorzystać.</string>
     <string name="oui_des_qrdialog_not_matched_request_type_error_title">Nieprawidłowy kod QR</string>
     <string name="oui_des_scan_qr_code">Skanuj kod QR</string>
+    <string name="oui_des_open_gallery">Otwórz galerię</string>
 </resources>

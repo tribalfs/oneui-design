@@ -35,4 +35,5 @@
     <string name="oui_des_qrdialog_not_matched_request_type_error_body">Lambar QR ba ta ƙunshi wani bayani da wannan manhajan zai iya amfani da shi ba.</string>
     <string name="oui_des_qrdialog_not_matched_request_type_error_title">lambar QR ba inganci</string>
     <string name="oui_des_scan_qr_code">Bincika lambar QR</string>
+    <string name="oui_des_open_gallery">Buɗe Hotuna</string>
 </resources>

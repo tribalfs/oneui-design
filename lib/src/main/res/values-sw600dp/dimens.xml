@@ -15,4 +15,5 @@
     <dimen name="oui_des_drawer_menu_category_view_icon_margin_start">32dp</dimen>
     <dimen name="oui_des_drawer_menu_category_view_count_margin_end">32dp</dimen>
 
+    <!--ToolbarLayout-->
 </resources>

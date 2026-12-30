@@ -39,4 +39,5 @@
     <string name="oui_des_qrdialog_not_matched_request_type_error_body">Mã QR không có bất kỳ thông tin nào mà ứng dụng này có thể sử dụng.</string>
     <string name="oui_des_qrdialog_not_matched_request_type_error_title">Mã QR không hợp lệ</string>
     <string name="oui_des_scan_qr_code">Quét mã QR</string>
+    <string name="oui_des_open_gallery">Mở thư viện ảnh</string>
 </resources>

@@ -39,4 +39,5 @@
     <string name="oui_des_qrdialog_not_matched_request_type_error_body">កូដ QR មិនមាន​ព័ត៌មាន​ណា​មួយ​ដែល​កម្មវិធី​នេះ​អាច​ប្រើ​ទេ។</string>
     <string name="oui_des_qrdialog_not_matched_request_type_error_title">កូដ QR អសុពលភាព</string>
     <string name="oui_des_scan_qr_code">ស្កេន​កូដ QR</string>
+    <string name="oui_des_open_gallery">បើកវិចិត្រសាល</string>
 </resources>

@@ -5,6 +5,7 @@ package dev.oneuiproject.oneui.utils
 import android.graphics.Typeface
 import android.os.Build
 
+/** Returns the OneUI bold (700) typeface; uses the Samsung `sec` family on API 34+. */
 fun getBoldFont(): Typeface {
     if (Build.VERSION.SDK_INT >= 34){
         val family = Typeface.create("sec", Typeface.NORMAL)
@@ -14,6 +15,7 @@ fun getBoldFont(): Typeface {
     }
 }
 
+/** Returns the OneUI semi-bold (600) typeface; uses the Samsung `sec` family on API 34+. */
 fun getSemiBoldFont(): Typeface {
     if (Build.VERSION.SDK_INT >= 34){
         val family = Typeface.create("sec", Typeface.NORMAL)
@@ -27,6 +29,7 @@ fun getSemiBoldFont(): Typeface {
 @Deprecated("Use getRegularFont instead", ReplaceWith("getRegularFont()"))
 inline fun getNormalFont() = getRegularFont()
 
+/** Returns the OneUI regular (400) typeface; uses the Samsung `sec` family on API 34+. */
 fun getRegularFont(): Typeface {
     if (Build.VERSION.SDK_INT >= 34){
         val family = Typeface.create("sec", Typeface.NORMAL)
@@ -36,6 +39,7 @@ fun getRegularFont(): Typeface {
     }
 }
 
+/** Returns the OneUI light (300) typeface; uses the Samsung `sec` family on API 34+. */
 fun getLightFont(): Typeface {
     if (Build.VERSION.SDK_INT >= 34){
         val family = Typeface.create("sec", Typeface.NORMAL)

@@ -7,12 +7,12 @@ import android.view.animation.OvershootInterpolator
 import android.view.animation.PathInterpolator
 import androidx.annotation.RestrictTo
 import androidx.appcompat.animation.SeslAnimationUtils
-import java.lang.ref.SoftReference
+import java.lang.ref.WeakReference
 import java.util.concurrent.ConcurrentHashMap
 
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal object CachedInterpolatorFactory {
-    private val interpolatorCache = ConcurrentHashMap<Type, SoftReference<Interpolator>>()
+    private val interpolatorCache = ConcurrentHashMap<Type, WeakReference<Interpolator>>()
 
     enum class Type {
         SINE_IN_OUT_33,
@@ -31,7 +31,7 @@ internal object CachedInterpolatorFactory {
 
     fun getOrCreate(type: Type): Interpolator {
         return interpolatorCache[type]?.get() ?: createInterpolator(type).also {
-            interpolatorCache[type] = SoftReference(it)
+            interpolatorCache[type] = WeakReference(it)
         }
     }
 

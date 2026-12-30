@@ -30,4 +30,5 @@
     <string name="oui_des_qrdialog_not_matched_request_type_error_body">DREAM_CAM_BODY_THE_QR_CODE_DOESNT_CONTAIN_ANY_INFO_THIS_APP_CAN_USE</string>
     <string name="oui_des_qrdialog_not_matched_request_type_error_title">DREAM_CAM_PHEADER_QR_CODE_NOT_VALID</string>
     <string name="oui_des_scan_qr_code">DREAM_CAM_BUTTON_SCAN_QR_CODE_20</string>
+    <string name="oui_des_open_gallery">Open gallery</string>
 </resources>

@@ -8,8 +8,14 @@ import androidx.core.content.ContextCompat
 import androidx.appcompat.R as appcompatR
 import androidx.core.graphics.toColorInt
 
+/**
+ * Color configuration for the dual-color overlap region of a [SeslSeekBar],
+ * used with [updateDualColorRange].
+ */
 sealed interface SeslSeekBarDualColors{
+    /** Uses the OneUI default overlap colors for the current light/dark theme. */
     data object Default: SeslSeekBarDualColors
+    /** Uses the given overlap colors. */
     data class Custom(
         /**
          * Overlap color for background tract

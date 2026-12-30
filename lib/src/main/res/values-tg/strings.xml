@@ -39,4 +39,5 @@
     <string name="oui_des_qrdialog_not_matched_request_type_error_body">Рамзи QR ягон маълумоте надорад, ки ин гуруҳ тавонад истифода барад.</string>
     <string name="oui_des_qrdialog_not_matched_request_type_error_title">Рамзи QR нодуруст аст</string>
     <string name="oui_des_scan_qr_code">Рамзи QR скан кардан</string>
+    <string name="oui_des_open_gallery">Кушодани галерея</string>
 </resources>

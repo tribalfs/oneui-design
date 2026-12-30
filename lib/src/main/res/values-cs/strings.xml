@@ -39,4 +39,5 @@
     <string name="oui_des_qrdialog_not_matched_request_type_error_body">QR kód neobsahuje žádné informace, které může tato aplikace použít.</string>
     <string name="oui_des_qrdialog_not_matched_request_type_error_title">QR kód není platný</string>
     <string name="oui_des_scan_qr_code">Skenovat QR kód</string>
+    <string name="oui_des_open_gallery">Otevřít galerii</string>
 </resources>

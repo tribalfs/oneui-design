@@ -4,13 +4,16 @@ package dev.oneuiproject.oneui.ktx
 
 import androidx.core.widget.NestedScrollView
 
-inline fun NestedScrollView.seslSetScrollbarVerticalPadding(verticalPadding: Int) {
+/** Sets the same top and bottom padding, in pixels, for the vertical scrollbar. */
+inline fun NestedScrollView.seslSetScrollbarVerticalPadding(verticalPadding: Int) =
     seslSetScrollbarVerticalPadding(verticalPadding, verticalPadding)
-}
 
-inline fun NestedScrollView.seslSetFillHorizontalPaddingEnabled(fill: Boolean) {
-    seslSetFillHorizontalPaddingEnabled(
-        fill,
-        context.getThemeAttributeValue(androidx.appcompat.R.attr.roundedCornerColor)!!.data
-    )
-}
+/** Enables or disables filling the horizontal padding.
+ * @param fill Whether to fill the horizontal padding.
+ * @param fillColor The color to fill the horizontal padding with.
+ * Defaults to the color of the theme's `roundedCornerColor`.
+ **/
+inline fun NestedScrollView.seslSetFillHorizontalPaddingEnabled(
+    fill: Boolean,
+    fillColor: Int = context.getThemeAttributeValue(androidx.appcompat.R.attr.roundedCornerColor)!!.data
+) = seslSetFillHorizontalPaddingEnabled(fill, fillColor)

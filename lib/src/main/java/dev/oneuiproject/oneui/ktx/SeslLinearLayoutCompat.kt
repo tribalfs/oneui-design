@@ -7,6 +7,11 @@ import androidx.annotation.ColorInt
 import androidx.annotation.RequiresApi
 import androidx.appcompat.widget.SeslLinearLayoutCompat
 
+/**
+ * Sets the [color] of the rounded corners while keeping the corners currently rounded.
+ *
+ * This is only available on devices running Android Q or later.
+ */
 @RequiresApi(Build.VERSION_CODES.Q)
 inline fun SeslLinearLayoutCompat.setRoundedCornerColor(@ColorInt color: Int) =
     roundedCorner.let { it.setRoundedCornerColor(it.roundedCorners, color) }

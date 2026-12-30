@@ -39,4 +39,5 @@
     <string name="oui_des_qrdialog_not_matched_request_type_error_body">ລະຫັດ QR ບໍ່ມີຂໍ້ມູນໃດໜຶ່ງທີ່ແອັບນີ້ສາມາດໃຊ້ໄດ້.</string>
     <string name="oui_des_qrdialog_not_matched_request_type_error_title">ລະຫັດ QR ບໍ່ຖືກຕ້ອງ</string>
     <string name="oui_des_scan_qr_code">ສະແກນລະຫັດ QR</string>
+    <string name="oui_des_open_gallery">ເປີດກາລາຣີ</string>
 </resources>

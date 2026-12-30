@@ -39,4 +39,5 @@
     <string name="oui_des_qrdialog_not_matched_request_type_error_body">De QR-code bevat geen informatie die deze app kan gebruiken.</string>
     <string name="oui_des_qrdialog_not_matched_request_type_error_title">QR-code niet geldig</string>
     <string name="oui_des_scan_qr_code">QR-code scannen</string>
+    <string name="oui_des_open_gallery">Galerij openen</string>
 </resources>

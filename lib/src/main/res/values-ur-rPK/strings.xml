@@ -39,4 +39,5 @@
     <string name="oui_des_qrdialog_not_matched_request_type_error_body">‏QR کوڈ میں ایسی کوئی معلومات نہیں ہوتی ہے جسے یہ ایپلیکیشن استعمال کرسکے۔</string>
     <string name="oui_des_qrdialog_not_matched_request_type_error_title">‏QR کوڈ درست نہیں ہے</string>
     <string name="oui_des_scan_qr_code">‏QR کوڈ اسکین کریں</string>
+    <string name="oui_des_open_gallery">گیلری کھولیں</string>
 </resources>

@@ -121,23 +121,10 @@
          Set this to true if clicking the navigation button returns the user up by a single level in your UI;
          the navigation button will display a back icon, set the tooltip to 'Navigate up', and
          will invoke [OnBackPressedDispatcher.onBackPressed] when clicked.-->
-        <attr name="showNavButtonAsBack" format="boolean"/>
+        <attr name="showNavButtonAsBack" format="boolean" />
         <!--The toolbar's navigation icon when showNavButtonAsBack is false (default).
         Don't forget to also set tooltip programmatically with setNavigationButtonTooltip(CharSequence).-->
         <attr name="navigationIcon" format="reference" />
-        <!-- Set to true to show a SeslSwitchBar right below the AppBarLayout. Default is false.-->
-        <attr name="showSwitchBar" format="boolean"/>
-        <!-- Sets rounded corners around the main content. Default is all.-->
-        <attr name="mainRoundedCorners">
-            <enum name="all" value="0" />
-            <enum name="top" value="1" />
-            <enum name="bottom" value="2" />
-            <enum name="none" value="3" />
-        </attr>
-        <!--The dimen value to be set as the inset to the horizontal edges and
-         rounded corners of the main content. This doesn't changed horizontal padding.
-         Default is 10dp. -->
-        <attr format="dimension" name="edgeInsetHorizontal"/>
         <!--Gravity to be set on the toolbar(s).
         This is set to bottom by default.-->
         <attr name="toolbarGravity">
@@ -149,7 +136,10 @@
         <!-- Defines the minimum screen height in px for showing the status bar in landscape mode.
         If the screen height is less than or equal to this value while in landscape,
         the status bar will be hidden. The default is 420. -->
-        <attr format="integer" name="landscapeHeightForStatusBar"/>
+        <attr format="integer" name="landscapeHeightForStatusBar" />
+        <attr name="android:background"/>
+        <attr name="showBottomFloatingBackground" format="boolean" />
+        <attr name="resizeTopFloating" format="boolean" />
     </declare-styleable>
 
     <declare-styleable name="DrawerLayout">
@@ -158,6 +148,16 @@
         <attr name="drawerBackAnimation" format="boolean" />
         <!--For preview purposes only. No effect on runtime-->
         <attr name="isOpen" format="boolean"/>
+    </declare-styleable>
+
+    <declare-styleable name="NavDrawerLayout">
+        <!--Enable OneUI elevation tiers for drawer open/close states.
+        Applies to devices with >= sw600dp. Default: true.-->
+        <attr name="tieredDrawerElevation" format="boolean" />
+        <!--Available width at which the drawer becomes inline.
+        Below this value, drawer will show as a floating overlay.
+        Applies to devices with >= sw600dp. Default: 960dp.-->
+        <attr name="inlineDrawerWidthThreshold" format="dimension" />
     </declare-styleable>
 
     <attr name="drawerBackgroundColor" format="reference|color" />
@@ -175,22 +175,56 @@
             <!--Sets this view as the custom title view for the expanded AppBarLayout.
             This is equivalent to invoking the `setCustomTitleView` method.-->
             <enum name="appbar_header" value="1" />
-            <!--Adds the view to the bottom of the layout
-            ensuring it does not overlap with other content.-->
-            <enum name="footer" value="2" />
+            <!--Adds the view over the expanded AppBarLayout, as Samsung Tips' category header.
+            It is as tall as the expanded app bar and stays where it is while the app bar collapses:
+            the content below covers it and it fades out by half way. Hidden while the app bar
+            can't expand.-->
+            <enum name="appbar_overlay" value="11" />
+            <!--Adds the view to the top floating layout.-->
+            <enum name="top_floating" value="2" />
+            <!--Same as top_floating but also applies dynamic blur
+             on views implementing BlurSupportable.
+             Otherwise, this behaves exactly the same as top_floating.-->
+            <enum name="top_floating_blur" value="3" />
+            <!--Adds the view to the bottom floating layout.-->
+            <enum name="bottom_floating" value="4" />
+            <!-- Same as bottom_floating but also applies dynamic blur
+            on views implementing BlurSupportable.
+            Otherwise, this behaves the exactly same as bottom_floating. -->
+            <enum name="bottom_floating_blur" value="5" />
             <!--Adds the view as a direct child of the CoordinatorLayout.
             Typically overlaps with the `main_content` view.-->
-            <enum name="root" value="3" />
+            <enum name="root" value="6" />
+            <!--Similar to `root`, but constrained within same side margins
+            applied to `main_content`.-->
+            <enum name="root_bounded" value="7" />
+            <!--Adds the view to a floating layout centered at toolbar level, pinned to the
+             collapsed app bar position. Unlike top_floating, which sits below the toolbar,
+             this projects its content into the toolbar row itself with a wrapping pill
+             background.-->
+            <enum name="toolbar_floating" value="9" />
+            <!--Same as toolbar_floating but also applies dynamic blur on views implementing
+             BlurSupportable. Otherwise, this behaves exactly the same as toolbar_floating.-->
+            <enum name="toolbar_floating_blur" value="10" />
+            <!--Adds the view behind the entire internal content and drawer hierarchy.
+            Opaque foreground surfaces cover it. Decorative
+            backdrops should remain noninteractive and use the default elevation.-->
+            <enum name="backdrop" value="8" />
             <!--Sets the view as a custom header row within the drawer panel.
             Serves as the topmost element in the drawer.-->
-            <enum name="drawer_header" value="4" />
+            <enum name="drawer_header" value="101" />
             <!--Adds the view to inside the drawer panel
              below the `drawer_header`. -->
-            <enum name="drawer_panel" value="5" />
-            <!--Similar to `root`, but constrained within same side margins
-             applied to `main_content`.-->
-            <enum name="root_bounded" value="6" />
+            <enum name="drawer_panel" value="102" />
         </attr>
+        <!--Whether this floating layout will be bounded to the active scrolling view.
+        Set to true to enable floating scroll behaviors and effects to this view.
+        This applies only to FloatingBottomLayout added to `root` or `root_bounded`.-->
+        <attr name="bindToScrollable" format="boolean" />
+        <!--For `bottom_floating` and `bottom_floating_blur` children only: stretch this view to
+        the full width of the bottom floating layout. By default the bottom floating content
+        wraps its content, even for a match_parent child. The default is false.-->
+        <attr name="layout_fillFloatingWidth" format="boolean" />
     </declare-styleable>
 
     <declare-styleable name="SplashLayout">
@@ -217,7 +251,8 @@
         <attr name="seamless" format="boolean"/>
     </declare-styleable>
 
-    <declare-styleable name="QRImageView">
+    <declare-styleable name="QrImageView">
+        <attr name="qrAsyncGeneration" format="boolean"/>
         <attr name="qrContent" format="string" />
         <attr name="qrSize" format="dimension"/>
         <attr name="qrRoundedFrame" format="boolean"/>
@@ -272,7 +307,40 @@
         <attr name="drawableEnd" format="reference" />
     </declare-styleable>
 
+    <declare-styleable name="InputCardItemView">
+        <attr name="android:enabled"/>
+        <attr name="android:clickable"/>
+        <attr name="android:focusable"/>
+        <attr name="android:inputType"/>
+        <attr name="android:imeOptions"/>
+        <attr name="icon" />
+        <attr name="iconTint"/>
+        <attr name="iconSize" />
+        <!-- Small label shown above the input. Also used as the hint when no hint is set. -->
+        <attr name="title" />
+        <!-- Shown in place of the input while it is empty. Defaults to the title. -->
+        <attr name="hint" />
+        <attr name="titleMaxLines" />
+        <!-- The value displayed below the title. -->
+        <attr name="input" format="string" />
+        <attr name="inputMaxLines" format="integer" />
+        <!-- If set to true title will be themed with active color to indicate the input is user-updatable-->
+        <attr name="userUpdatableInput" format="boolean" />
+        <!-- If set to true, the input can be edited inline. False by default.
+             Use android:inputType and android:imeOptions to configure the editor. -->
+        <attr name="inputEditable" format="boolean" />
+        <!--Show divider at the top. Default is true-->
+        <attr name="showTopDivider" />
+        <!--Show divider at the bottom. Default is false-->
+        <attr name="showBottomDivider" />
+        <!-- Set to true to make top divider extend to cover the icon. False by default-->
+        <attr name="fullWidthDivider" />
+        <!-- Drawable to set to the end image view -->
+        <attr name="drawableEnd" />
+    </declare-styleable>
+
     <attr name="bottomNavigationTextStyle" format="reference"/>
+    <attr name="bottomNavigationFloatingTextIconStyle" format="reference"/>
 
     <!--SelectableLinearLayout - designed for actionMode-->
     <declare-styleable name="SelectableLinearLayout">
@@ -324,8 +392,11 @@
 
 
     <declare-styleable name="BottomTabLayout">
-        <attr name="menu" />
-        <attr name="minSideMargin" format="dimension"/>
+        <attr name="menu" format="reference"/>
+        <!-- Specifies the maximum number of visible tabs
+        (from 3 to 5, including the "More" overflow button if present).
+        Default is 4. An @integer resource reference is re-resolved on configuration changes. -->
+        <attr name="maxVisibleTabs" format="integer" />
     </declare-styleable>
 
     <!-- The SeslTimePicker dialog theme. -->
@@ -393,4 +464,8 @@
     <declare-styleable name="BottomFloatingLayout">
         <attr name="maxChildWidth" format="dimension" />
     </declare-styleable>
+
+    <attr format="reference" name="floatingTabStyle"/>
+    <attr format="reference" name="roundedTabStyle"/>
+    <attr format="reference" name="pillarTabStyle"/>
 </resources>

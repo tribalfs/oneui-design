@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
 
     <color name="oui_des_round_and_bgcolor">@color/sesl_round_and_bgcolor_light</color>
     <color name="oui_des_background_color">@color/sesl_background_color_light</color>
@@ -20,7 +20,7 @@
     <color name="oui_des_btn_ripple_color">@color/sesl_ripple_color_light</color>
 
     <!-- RelatedCard -->
-    <color name="oui_des_relative_link_title_text_color">#ff252525</color>
+    <color name="oui_des_relative_link_title_text_color">#010102</color>
 
     <!-- UnclickablePreference -->
     <color name="oui_des_unclickablepref_text_color">#ff252525</color>
@@ -48,11 +48,10 @@
     <color name="oui_des_grid_menu_dialog_item_icon_text_color">#ff252525</color>
 
     <!-- DrawerLayout -->
-    <color name="oui_des_drawerlayout_drawer_dim_color">#33000000</color>
-    <color name="oui_des_drawerlayout_drawer_bg_color">#CCFCFCFC</color>
+    <!--Opaque responsive drawer surface-->
+    <color name="oui_des_drawerlayout_drawer_bg_color">#FCFCFC</color>
     <color name="oui_des_drawerlayout_header_icon_tint">#ff676768</color>
     <color name="oui_des_drawer_menu_item_text_color">@color/oui_des_primary_text_color</color>
-    <color name="oui_des_drawer_menu_item_count_text_color">#8c8c8c</color>>
     <color name="oui_des_drawer_menu_item_selected_bg_color">#0d010102</color>
     <color name="oui_des_drawer_menu_dotted_line_color">#c6c6c6</color>
     <color name="oui_des_drawer_menu_expand_indicator_color">#797979</color>
@@ -90,6 +89,7 @@
 
     <!--BottomTipView-->
     <color name="oui_des_bottom_tip_textview_text_color">@color/sesl_list_subheader_text_color</color>
+    <color name="basic_token_sys_primary_high">@color/basic_token_primary_60</color>
 
     <color name="oui_des_suggestion_card_close_button_bg_color">#6669696c</color>
     <color name="oui_des_suggestion_card_close_button_color">#fafaff</color>
@@ -111,7 +111,30 @@
     <color name="oui_des_rounded_tab_selected_text_color">#fafaff</color>
     <color name="oui_des_rounded_tab_unselected_text_color">#848487</color>
 
+    <!--PillarTabLayout-->
+    <color name="oui_des_pillar_tab_layout_bg">#0affffff</color>
+    <color name="oui_des_pillar_tab_border">#6bffffff</color>
+    <color name="oui_des_pillar_tab_selected_bg">#f2fcfcff</color>
+    <color name="oui_des_pillar_tab_shadow_horizontal_soft">#52ffffff</color>
+    <color name="oui_des_pillar_tab_shadow_vertical_top_soft">#3dffffff</color>
+    <color name="oui_des_pillar_tab_shadow_vertical_bottom_soft">#3dffffff</color>
+    <color name="oui_des_pillar_tab_shadow_transparent">#00ffffff</color>
+    <color name="oui_des_pillar_tab_icon_tint">#54565b</color>
+    <color name="oui_des_pillar_tab_selected_icon_tint">#55565b</color>
+    <color name="oui_des_pillar_tab_ripple">#1a4e4e4e</color>
+
     <color name="oui_des_qr_scanner_guide_text_color">#fffcfcfc</color>
     <color name="oui_des_qrcode_popup_high_frequency_bg_color">#ff707070</color>
     <color name="oui_des_qr_scanner_guide_text_stroke_color">#4d000000</color>
+
+    <!--Bottom SearchView-->
+    <color name="oui_des_search_voice_input_icon_color">#ff010102</color>
+    <!-- Plate colour of SESL's bottom search view -->
+    <color name="oui_des_home_search_view_bg_color" tools:ignore="PrivateResource">@color/sesl_search_textfield_color</color>
+    <!-- SearchViewStyle.AI: search plate fill and hint gradient -->
+    <color name="oui_des_search_ai_bg_color">#fcfcff</color>
+    <color name="oui_des_search_ai_hint_gradient_color_1">#7659ee</color>
+    <color name="oui_des_search_ai_hint_gradient_color_2">#3581ff</color>
+    <color name="oui_des_search_ai_hint_gradient_color_3">#31afff</color>
+    <color name="oui_des_search_ai_hint_gradient_color_4">#79ccca</color>
 </resources>

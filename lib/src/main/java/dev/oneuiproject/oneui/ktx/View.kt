@@ -7,6 +7,7 @@ import android.util.Log
 import android.view.SemView
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewGroup.MarginLayoutParams
 import android.view.ViewOutlineProvider
 import androidx.annotation.ColorInt
 import androidx.appcompat.util.SeslRoundedCorner.ROUNDED_CORNER_NONE
@@ -17,11 +18,14 @@ import androidx.core.view.SemBlurCompat.BLUR_UI_HIGH_ULTRA_THICK_DARK
 import androidx.core.view.SemBlurCompat.BLUR_UI_HIGH_ULTRA_THICK_LIGHT
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.children
+import androidx.core.view.updateLayoutParams
 import androidx.reflect.DeviceInfo
 import com.google.android.material.shape.MaterialShapeDrawable
 import dev.oneuiproject.oneui.design.R
 import dev.rikka.tools.refine.Refine
 import dev.oneuiproject.oneui.utils.supports3DTransitionFlag
+import kotlin.collections.addAll
 import androidx.appcompat.R as appcompatR
 
 /**
@@ -48,10 +52,44 @@ inline fun View.doOnAttachedStateChanged(
     }
 }
 
-inline val View.isSoftKeyboardShowing
-    get() = ViewCompat.getRootWindowInsets(this)?.isVisible(
-        WindowInsetsCompat.Type.ime()
-    ) == true
+/**
+ * Checks if the soft keyboard is currently visible on the screen.
+ */
+val View.isSoftKeyboardShowing: Boolean
+    get() = isSoftKeyboardShowing(false)
+
+/**
+ * Checks if the soft keyboard is currently visible on the screen.
+ * Attempts to ignore floating shortcut bar, which is also reported
+ * as WindowInsetsCompat.Type.ime(), by heuristic.
+ */
+@JvmOverloads
+fun View.isSoftKeyboardShowing(
+    ignoreFloatingShortcutBar: Boolean,
+    windowInsets: WindowInsetsCompat? = null
+): Boolean {
+    val windowInsets = windowInsets ?: ViewCompat.getRootWindowInsets(this) ?: return false
+    if (!windowInsets.isVisible(WindowInsetsCompat.Type.ime())) {
+        return false
+    }
+
+    if (!ignoreFloatingShortcutBar) {
+        return true
+    }
+
+    val imeBottom = windowInsets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+    val navBottom = windowInsets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
+    val imeHeightPx = (imeBottom - navBottom).coerceAtLeast(0)
+    val imeHeightDp = imeHeightPx.pxToDp(resources)
+    val windowHeight = context.windowHeight
+    if (windowHeight <= 0) return false
+
+    val relativeHeight =
+        imeHeightPx.toFloat() / windowHeight
+
+    return imeHeightDp >= 150f &&
+            relativeHeight >= 0.15f
+}
 
 
 /**
@@ -166,7 +204,7 @@ inline fun View.semSetRoundedCornerColor(
  * @param T The type of the ancestor to find.
  * @return The first ancestor of type [T], or null if no such ancestor is found.
  */
-inline fun <reified T: ViewGroup> View.findAncestorOfType(): T?{
+inline fun <reified T: View> View.findAncestorOfType(): T?{
     var targetParent: T? = null
     var parent = this.parent
     while (parent is ViewGroup) {
@@ -180,6 +218,24 @@ inline fun <reified T: ViewGroup> View.findAncestorOfType(): T?{
 }
 
 /**
+ * Returns this view, or its first descendant in breadth-first order, that is an instance of [T];
+ * null if there is none.
+ */
+inline fun <reified T : View> View.findViewOfType(): T? {
+    if (this is T) return this
+    val queue = ArrayDeque<View>()
+    queue.add(this)
+    while (queue.isNotEmpty()) {
+        val view = queue.removeFirst()
+        if (view is T) return view
+        if (view is ViewGroup) {
+            queue.addAll(view.children)
+        }
+    }
+    return null
+}
+
+/**
  * Checks if this View is a descendant of the given [parentView].
  *
  * This function traverses up the view hierarchy from the current view and checks if
@@ -189,7 +245,7 @@ inline fun <reified T: ViewGroup> View.findAncestorOfType(): T?{
  * @return `true` if this view is a descendant of [parentView], `false` otherwise.
  */
 @JvmName("isViewDescendant")
-inline fun View.isDescendantOf(parentView: ViewGroup): Boolean {
+fun View.isDescendantOf(parentView: ViewGroup): Boolean {
     var parent = this.parent
     while (parent is ViewGroup) {
         if (parent == parentView) {
@@ -244,7 +300,7 @@ inline fun View.onMultiClick(clickCount: Int = 7, maxClickIntervalMillis: Long =
  * @see SemBlurCompat.setBlurEffectPreset
  */
 fun View.semSetBackgroundBlurEnabled(): Boolean {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+    if (Build.VERSION.SDK_INT >= 35) {
         if (!supports3DTransitionFlag) return false
 
         val isLightTheme = context.isLightMode()
@@ -252,14 +308,13 @@ fun View.semSetBackgroundBlurEnabled(): Boolean {
         val blurColor: Int = context.getColor(appcompatR.color.sesl_dialog_blur_background_color)
         val blurRadius = context.resources.getDimensionPixelSize(appcompatR.dimen.sesl_dialog_background_corner_radius).toFloat()
 
-        SemBlurCompat.setBlurEffectPreset(
+        return SemBlurCompat.setBlurEffectPreset(
             this,
             BLUR_MODE_WINDOW,
             colorCurve,
             blurColor,
             blurRadius
         )
-        return true
     } else {
         return false
     }
@@ -304,3 +359,55 @@ fun View.setRoundedCorners(radius: Float) {
     }
 }
 
+/**
+ * Updates only the specified relative margins of this View, leaving unrequested axes intact.
+ *
+ * Passing null for an axis means "don't touch it" - the setter is never invoked for that side.
+ *
+ * No-op if [layoutParams] are not [MarginLayoutParams], or if all requested values already
+ * match the current margins.
+ *
+ * @param start The start margin in pixels, or null to leave unchanged.
+ * @param top The top margin in pixels, or null to leave unchanged.
+ * @param end The end margin in pixels, or null to leave unchanged.
+ * @param bottom The bottom margin in pixels, or null to leave unchanged.
+ */
+@JvmOverloads
+inline fun View.updateMarginsRelative(
+    start: Int? = null,
+    top: Int? = null,
+    end: Int? = null,
+    bottom: Int? = null
+) {
+    val lp = (layoutParams as? MarginLayoutParams) ?: return
+    if ((start == null || start == lp.marginStart)
+        && (top == null || top == lp.topMargin)
+        && (end == null || end == lp.marginEnd)
+        && (bottom == null || bottom == lp.bottomMargin)) return
+
+    updateLayoutParams<MarginLayoutParams> {
+        if (start != null) marginStart = start
+        if (top != null) topMargin = top
+        if (end != null) marginEnd = end
+        if (bottom != null) bottomMargin = bottom
+    }
+}
+
+
+/**
+ * Executes [block] with a typed version of the View's layoutParams and reassigns the layoutParams
+ * with the updated version if the block return's true.
+ *
+ * @throws NullPointerException If no `LayoutParams` is set on the view.
+ * @throws ClassCastException If the `LayoutParams` type is not `T` or a subtype of `T`.
+ * @see View.getLayoutParams
+ * @see View.setLayoutParams
+ */
+@JvmName("updateLayoutParamsTyped")
+inline fun <reified T : ViewGroup.LayoutParams> View.updateLayoutParamsIf(
+    block: T.() -> Boolean
+) {
+    val params = layoutParams as T
+    if (!block(params)) return
+    layoutParams = params
+}

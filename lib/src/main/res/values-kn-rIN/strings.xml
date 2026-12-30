@@ -39,4 +39,5 @@
     <string name="oui_des_qrdialog_not_matched_request_type_error_body">ಈ ಅನ್ವಯಿಸುವಿಕೆಯ ಬಳಸಬಹುದಾದ ಯಾವುದೇ ಮಾಹಿತಿಯನ್ನು QR ಕೋಡ್ ಒಳಗೊಂಡಿಲ್ಲ.</string>
     <string name="oui_des_qrdialog_not_matched_request_type_error_title">QR ಕೋಡ್ ಮಾನ್ಯವಾಗಿಲ್ಲ</string>
     <string name="oui_des_scan_qr_code">QR ಕೋಡ್ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ</string>
+    <string name="oui_des_open_gallery">ಗ್ಯಾಲರಿ ತೆರೆಯಿರಿ</string>
 </resources>

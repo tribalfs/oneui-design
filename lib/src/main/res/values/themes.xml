@@ -4,26 +4,37 @@
     <style name="OneUITheme" parent="Theme.AppCompat.Light.NoActionBar">
         <item name="android:listChoiceBackgroundIndicator">?attr/listChoiceBackgroundIndicator</item>
 
-        <item name="android:statusBarColor">@color/sesl_round_and_bgcolor_light</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:windowBackground">@color/sesl_round_and_bgcolor_light</item>
-        <item name="android:navigationBarColor">@color/sesl_round_and_bgcolor_light</item>
-        <item name="android:windowLightStatusBar" tools:targetApi="m">true</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">true</item>
+        <item name="android:enforceNavigationBarContrast" tools:targetApi="29">false</item>
+        <!-- ToolbarLayout animates IME insets itself; automatic window panning
+             would move its floating footer a second time. -->
+        <item name="android:windowSoftInputMode">adjustResize</item>
 
         <item name="android:windowLayoutInDisplayCutoutMode" tools:targetApi="o_mr1">shortEdges</item>
 
         <item name="android:windowSplashScreenBackground" tools:targetApi="s">@color/sesl_round_and_bgcolor_light</item>
         <item name="android:windowSplashScreenAnimatedIcon" tools:targetApi="s">@color/sesl_round_and_bgcolor_light</item>
 
-        <item name="collapsingToolbarLayoutStyle">@style/Widget.Design.Light.CollapsingToolbar</item>
-        <item name="bottomNavigationStyle">@style/Widget.Design.Light.BottomNavigationView</item>
-        <item name="tabStyle">@style/OneUI.TabLayoutStyle.Light</item>
-
+        <item name="preferenceTheme">@style/PreferenceThemeOverlay</item>
         <item name="seekBarPreferenceProStyle">@style/OneUI.SeekBarPreferencePro</item>
 
-        <item name="floatingActionButtonStyle">@style/OneUI.FloatingActionButton</item>
+        <item name="collapsingToolbarLayoutStyle">@style/Widget.Design.Light.CollapsingToolbar</item>
+        <item name="appBarLayoutStyle">@style/Widget.Design.AppBarLayout</item>
 
+        <item name="bottomNavigationStyle">@style/Widget.Design.Light.BottomNavigationView</item>
         <item name="bottomNavigationTextStyle">@style/Widget.Design.Light.BottomNavigationView.Text</item>
+        <item name="bottomNavigationFloatingTextIconStyle">@style/Widget.Design.Light.BottomNavigationView.Floating.IconText</item>
+
+        <item name="tabStyle">@style/OneUI.TabLayoutStyle.Light</item>
+        <item name="floatingTabStyle">@style/Widget.Design.TabLayout.Light.Main.IconText</item>
+        <item name="roundedTabStyle">@style/OneUI.RoundedTabLayoutStyle</item>
+        <item name="pillarTabStyle">@style/OneUI.PillarTabLayoutStyle</item>
+
+        <item name="floatingActionButtonStyle">@style/OneUI.FloatingActionButton</item>
 
         <item name="alertDialogTheme">@style/OneUI.ThemeOverlay.AlertDialog.Light</item>
 

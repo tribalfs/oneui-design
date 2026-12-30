@@ -39,4 +39,5 @@
     <string name="oui_des_qrdialog_not_matched_request_type_error_body">QR 코드에 이 앱에서 사용하는 정보가 포함되어 있지 않습니다.</string>
     <string name="oui_des_qrdialog_not_matched_request_type_error_title">유효하지 않은 QR 코드</string>
     <string name="oui_des_scan_qr_code">QR 코드 스캔</string>
+    <string name="oui_des_open_gallery">갤러리 열기</string>
 </resources>

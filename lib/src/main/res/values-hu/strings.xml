@@ -38,4 +38,5 @@
     <string name="oui_des_qrdialog_not_matched_request_type_error_body">A QR-kód nem tartalmaz olyan információt, amelyet az alkalmazás használni tudna.</string>
     <string name="oui_des_qrdialog_not_matched_request_type_error_title">A QR-kód érvénytelen</string>
     <string name="oui_des_scan_qr_code">QR-kód leolvasása</string>
+    <string name="oui_des_open_gallery">Galéria megnyitása</string>
 </resources>

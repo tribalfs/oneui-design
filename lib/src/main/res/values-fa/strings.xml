@@ -39,4 +39,5 @@
     <string name="oui_des_qrdialog_not_matched_request_type_error_body">کد QR حاوی اطلاعاتی که این برنامه بتواند استفاده کند، نیست.</string>
     <string name="oui_des_qrdialog_not_matched_request_type_error_title">کد QR معتبر نیست</string>
     <string name="oui_des_scan_qr_code">اسکن کد QR</string>
+    <string name="oui_des_open_gallery">باز کردن گالری</string>
 </resources>

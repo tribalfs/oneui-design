@@ -39,4 +39,5 @@
     <string name="oui_des_qrdialog_not_matched_request_type_error_body">இந்த பயன்பாட்டில் பயன்படுத்தக்கூடிய எந்த விவரமும் QR குறியீட்டில் இல்லை.</string>
     <string name="oui_des_qrdialog_not_matched_request_type_error_title">தவறான QR குறியீடு</string>
     <string name="oui_des_scan_qr_code">QR குறியீடு ஸ்கேன்செய்க</string>
+    <string name="oui_des_open_gallery">கேலரியைத் திற</string>
 </resources>

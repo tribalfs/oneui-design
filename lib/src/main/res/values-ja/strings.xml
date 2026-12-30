@@ -39,4 +39,5 @@
     <string name="oui_des_qrdialog_not_matched_request_type_error_body">QRコードには、このアプリで使用可能な情報が含まれていません。</string>
     <string name="oui_des_qrdialog_not_matched_request_type_error_title">無効なQRコード</string>
     <string name="oui_des_scan_qr_code">QRコードをスキャン</string>
+    <string name="oui_des_open_gallery">ギャラリーを開く</string>
 </resources>

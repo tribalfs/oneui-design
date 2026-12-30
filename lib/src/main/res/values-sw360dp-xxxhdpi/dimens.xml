@@ -15,4 +15,5 @@
     <dimen name="oui_des_qr_scanner_roi_width">330dp</dimen>
     <dimen name="oui_des_qr_scanner_scanning_rect_radius">4dp</dimen>
 
+    <!--ToolbarLayout-->
 </resources>

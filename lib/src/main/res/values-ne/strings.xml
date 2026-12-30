@@ -39,4 +39,5 @@
     <string name="oui_des_qrdialog_not_matched_request_type_error_body">यो QR कोडमा यो एपले प्रयोग गर्न मिल्ने केही पनि जानकारी छैन।</string>
     <string name="oui_des_qrdialog_not_matched_request_type_error_title">QR कोड मान्य छैन</string>
     <string name="oui_des_scan_qr_code">QR कोड स्क्यान गर्नुहोस्</string>
+    <string name="oui_des_open_gallery">ग्यालरी खोल्नुहोस्</string>
 </resources>

@@ -15,21 +15,35 @@ import kotlin.contracts.InvocationKind
 import kotlin.contracts.contract
 import kotlin.math.roundToInt
 
+/** Converts this dp value to pixels using the given display [densityScale], truncating the result. */
 @Px
-inline fun Int.dpToPx(densityScale: Float): Int = (this * densityScale).toInt()
+@JvmOverloads
+inline fun Int.dpToPx(densityScale: Float, roundToInt: Boolean = false): Int =
+    if (roundToInt) (this * densityScale).roundToInt() else (this * densityScale).toInt()
 
+/** Converts this dp value to pixels using [displayMetrics], truncating the result. */
 @Px
-inline fun Float.dpToPx(displayMetrics: DisplayMetrics): Int = (this * displayMetrics.density).toInt()
+@JvmOverloads
+inline fun Float.dpToPx(displayMetrics: DisplayMetrics, roundToInt: Boolean = false): Int =
+    if (roundToInt) (this * displayMetrics.density).roundToInt() else (this * displayMetrics.density).toInt()
 
+/** Converts this dp value to pixels using [displayMetrics], truncating the result. */
 @Px
-inline fun Int.dpToPx(displayMetrics: DisplayMetrics): Int = (this * displayMetrics.density).toInt()
+@JvmOverloads
+inline fun Int.dpToPx(displayMetrics: DisplayMetrics, roundToInt: Boolean = false): Int =
+    if (roundToInt) (this * displayMetrics.density).roundToInt() else (this * displayMetrics.density).toInt()
 
+/** Converts this dp value to pixels using the display density of [resources], truncating the result. */
 @Px
-inline fun Int.dpToPx(resources: Resources): Int = toFloat().dpToPx(resources)
+@JvmOverloads
+inline fun Int.dpToPx(resources: Resources, roundToInt: Boolean = false): Int =
+    dpToPx(resources.displayMetrics, roundToInt)
 
+/** Converts this pixel value to dp using the display density of [resources]. */
 @Dimension(unit = Dimension.DP)
 inline fun Int.pxToDp(resources: Resources): Float = (this / resources.displayMetrics.density)
 
+/** Returns this value, or the result of [block] if this value is zero or negative. */
 @OptIn(ExperimentalContracts::class)
 inline fun Int.ifNegativeOrZero(block: () -> Int): Int {
     contract {
@@ -38,6 +52,7 @@ inline fun Int.ifNegativeOrZero(block: () -> Int): Int {
     return if (this <= 0) block() else this
 }
 
+/** Returns this value, or the result of [block] if this value is negative. */
 @OptIn(ExperimentalContracts::class)
 inline fun Int.ifNegative(block: () -> Int): Int {
     contract {

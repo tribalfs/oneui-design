@@ -35,4 +35,5 @@
     <string name="oui_des_qrdialog_not_matched_request_type_error_body">Kóòdù QR náà kò ní àlàyé kankan tí áàpù yìí lè lò.</string>
     <string name="oui_des_qrdialog_not_matched_request_type_error_title">KóòdÚ QR kò fẹsẹ̀múlẹ̀</string>
     <string name="oui_des_scan_qr_code">Ṣàyẹ̀wò kóòdù QR</string>
+    <string name="oui_des_open_gallery">Ṣí Gallery</string>
 </resources>

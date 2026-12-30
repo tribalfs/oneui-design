@@ -38,4 +38,5 @@
     <string name="oui_des_qrdialog_not_matched_request_type_error_body">Ο κωδικός QR δεν περιέχει πληροφορίες που μπορεί να χρησιμοποιήσει αυτή η εφαρμογή.</string>
     <string name="oui_des_qrdialog_not_matched_request_type_error_title">Ο κωδικός QR δεν είναι έγκυρος</string>
     <string name="oui_des_scan_qr_code">Σάρωση κωδικού QR</string>
+    <string name="oui_des_open_gallery">Άνοιγμα συλλογής</string>
 </resources>

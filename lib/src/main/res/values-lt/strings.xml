@@ -39,4 +39,5 @@
     <string name="oui_des_qrdialog_not_matched_request_type_error_body">QR kode nėra jokios informacijos, kurią galėtų panaudoti ši programa.</string>
     <string name="oui_des_qrdialog_not_matched_request_type_error_title">Netinkamas QR kodas</string>
     <string name="oui_des_scan_qr_code">Nuskaityti QR kodą</string>
+    <string name="oui_des_open_gallery">Atidaryti galeriją</string>
 </resources>

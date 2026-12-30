@@ -29,6 +29,7 @@ class SemTouchFeedbackAnimator(private val animateView: View) {
         SeslLinearLayoutCompat.ItemBackgroundHolder()
     }
 
+    /** Applies the pressed or released feedback for [motionEvent]. Call it from the view's touch listener. */
     fun animate(motionEvent: MotionEvent) {
         val action = motionEvent.getAction()
         when (action) {

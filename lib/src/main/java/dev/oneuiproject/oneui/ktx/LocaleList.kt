@@ -1,14 +1,12 @@
 package dev.oneuiproject.oneui.ktx
 
-import android.os.Build
 import android.os.LocaleList
-import androidx.annotation.RequiresApi
 import kotlin.contracts.ExperimentalContracts
 import kotlin.contracts.InvocationKind
 import kotlin.contracts.contract
 
+/** Returns this list, or the result of [block] if this list is empty. */
 @OptIn(ExperimentalContracts::class)
-@RequiresApi(Build.VERSION_CODES.N)
 inline fun LocaleList.ifEmpty(block: () -> LocaleList): LocaleList {
     contract {
         callsInPlace(block, InvocationKind.AT_MOST_ONCE)

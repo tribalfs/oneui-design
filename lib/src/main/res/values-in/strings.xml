@@ -39,4 +39,5 @@
     <string name="oui_des_qrdialog_not_matched_request_type_error_body">Kode QR tidak berisi info yang dapat digunakan aplikasi ini.</string>
     <string name="oui_des_qrdialog_not_matched_request_type_error_title">Kode QR tidak valid</string>
     <string name="oui_des_scan_qr_code">Pindai kode QR</string>
+    <string name="oui_des_open_gallery">Buka galeri</string>
 </resources>

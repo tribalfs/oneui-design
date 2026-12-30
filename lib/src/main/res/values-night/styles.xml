@@ -10,4 +10,12 @@
         <item name="android:backgroundDimEnabled">true</item>
     </style>
 
+    <style name="OneUI.FloatingTabLayoutStyle" parent="@style/Widget.Design.TabLayout.Main.IconText"/>
+    <style name="OneUI.FloatingBlurTabLayoutStyle" parent="@style/Widget.Design.TabLayout.Main.BlurBackground.IconText"/>
+
+    <!--PillarTabLayout-->
+    <style name="OneUI.PillarTabLayoutStyle" parent="@style/Widget.Design.TabLayout">
+        <item name="tabPadding">0dp</item>
+    </style>
+
 </resources>

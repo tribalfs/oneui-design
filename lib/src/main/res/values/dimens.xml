@@ -3,15 +3,15 @@
 
     <!-- RelatedCard -->
     <dimen name="oui_des_relative_link_gap_height">20.0dip</dimen>
-    <dimen name="oui_des_relative_link_view_margin_start_end">24.0dip</dimen>
+    <dimen name="oui_des_relative_link_view_margin_start_end">18.0dip</dimen>
     <dimen name="oui_des_relative_link_view_margin_top_bottom">20.0dip</dimen>
     <dimen name="oui_des_relative_link_view_margin_start_tip">18.0dip</dimen>
-    <dimen name="oui_des_relative_link_title_text_size">18.0sp</dimen>
+    <dimen name="oui_des_relative_link_title_text_size">15.0sp</dimen>
     <dimen name="oui_des_relative_link_title_text_margin_bottom">10.0dip</dimen>
-    <dimen name="oui_des_relative_link_text_margin_start">8.0dip</dimen>
+    <dimen name="oui_des_relative_link_text_margin_start">2.0dip</dimen>
     <dimen name="oui_des_relative_link_text_padding_side">16.0dip</dimen>
     <dimen name="oui_des_relative_link_text_padding_top">6.0dip</dimen>
-    <dimen name="oui_des_relative_link_text_size">17.0sp</dimen>
+    <dimen name="oui_des_relative_link_text_size">14.0sp</dimen>
 
     <!-- UnclickablePreference -->
     <dimen name="oui_des_unclickablepref_text_padding_start_end">24.0dip</dimen>
@@ -21,9 +21,6 @@
     <dimen name="oui_des_unclickablepref_first_margin_top">0.0dip</dimen>
     <dimen name="oui_des_unclickablepref_subheader_margin_bottom">20.0dip</dimen>
     <dimen name="oui_des_unclickablepref_subheader_margin_top">6.0dip</dimen>
-
-    <!-- MarginsTabLayout -->
-    <dimen name="oui_des_tab_layout_default_padding">24.0dip</dimen>
 
     <!-- GridMenuDialog -->
     <dimen name="oui_des_grid_menu_dialog_horizontal_padding">10.0dip</dimen>
@@ -40,6 +37,9 @@
     <!-- ToolbarLayout -->
     <dimen name="oui_des_n_badge_view_size">17.0dip</dimen>
     <dimen name="oui_des_toolbar_title_margin_end">21dp</dimen>
+    <dimen name="oui_des_floating_bottom_left_right_inset">10dp</dimen>
+    <dimen name="oui_des_home_search_view_width">245dp</dimen>
+    <dimen name="oui_des_home_search_corner_radius">26dp</dimen>
 
     <!-- HorizontalRadioPreference -->
     <dimen name="oui_des_horizontalradiopref_padding_start_end">8.0dip</dimen>
@@ -87,6 +87,10 @@
     <dimen name="oui_des_obs_item_text_max_width">300dp</dimen>
     <dimen name="oui_des_obs_item_text_min_width">260dp</dimen>
 
+    <!--Dialog.semSetAnchor (non-One UI)-->
+    <dimen name="oui_des_dialog_anchor_margin_top">8dp</dimen>
+    <dimen name="oui_des_dialog_anchor_toolbar_width">46dp</dimen>
+
     <!--StartEnd Time Picker-->
     <dimen name="oui_des_dialog_start_end_time_picker_height">155dp</dimen>
     <dimen name="oui_des_dialog_start_end_time_picker_margin_bottom">16dp</dimen>
@@ -103,6 +107,9 @@
     <dimen name="oui_des_drawer_header_icon_margin_bottom">1dp</dimen>
     <dimen name="oui_des_drawer_header_height">56dp</dimen>
     <dimen name="oui_des_drawer_header_icon_size">48dp</dimen>
+    <dimen name="oui_des_drawer_drawer_inset">10dp</dimen>
+    <dimen name="oui_des_nav_drawer_corner_radius">22dp</dimen>
+    <dimen name="oui_des_nav_drawer_floating_margin_vertical">4dp</dimen>
 
     <dimen name="oui_des_drawer_menu_category_title_text_size">17sp</dimen>
     <dimen name="oui_des_drawer_menu_category_min_height">52dp</dimen>
@@ -123,7 +130,6 @@
 
     <dimen name="oui_des_drawer_menu_item_icon_size">24dp</dimen>
     <dimen name="oui_des_drawer_menu_item_count_margin_end">32dp</dimen>
-    <dimen name="oui_des_drawer_menu_item_count_text_size">13dp</dimen>
     <dimen name="oui_des_drawer_menu_group_expand_margin_end">32dp</dimen>
     <dimen name="oui_des_drawer_menu_group_margin_vertical">8dp</dimen>
     <dimen name="oui_des_drawer_menu_item_icon_margin_start">32dp</dimen>
@@ -136,20 +142,15 @@
     <dimen name="oui_des_drawer_menu_item_action_container_margin">8dp</dimen>
     <dimen name="oui_des_drawer_menu_item_bg_corner_radius">8dp</dimen>
 
-
     <!--SuggestionCardPreference-->
     <dimen name="oui_des_suggestionpref_tile_image_margin_start">20dp</dimen>
     <dimen name="oui_des_suggestionpref_round_button_bg_radius">22dp</dimen>
     <dimen name="oui_des_suggestionpref_round_button_padding_start_end">16dp</dimen>
     <dimen name="oui_des_suggestionpref_round_button_padding_top_bottom">9dp</dimen>
 
-    <!-- MarginsTabLayout -->
-    <dimen name="oui_des_tab_layout_default_side_margin">10dp</dimen>
-    <dimen name="oui_des_tab_layout_default_tab_padding">8dp</dimen>
-
     <!--BottomTabLayout-->
     <dimen name="oui_des_more_menu_dialog_y_offset_dex">88dp</dimen>
-    <dimen name="oui_des_more_menu_dialog_y_offset">48dp</dimen>
+    <dimen name="oui_des_more_menu_dialog_y_offset">64dp</dimen>
     <dimen name="oui_des_more_menu_dialog_padding_horizontal">8dp</dimen>
     <dimen name="oui_des_more_menu_griditem_padding_horizontal">8dp</dimen>
     <dimen name="oui_des_more_menu_grid_item_min_width">56dp</dimen>
@@ -178,6 +179,15 @@
     <!--RoundedTabLayout-->
     <dimen name="oui_des_rounded_tab_min_height">40dp</dimen>
 
+    <!--PillarTabLayout-->
+    <dimen name="oui_des_pillar_tab_height">44dp</dimen>
+    <!-- No practical cap: PillarTabLayout splits its width evenly between its tabs. -->
+    <dimen name="oui_des_pillar_tab_max_width">1000dp</dimen>
+    <dimen name="oui_des_pillar_tab_icon_size">28dp</dimen>
+    <dimen name="oui_des_pillar_tab_layout_radius">26dp</dimen>
+    <dimen name="oui_des_pillar_tab_radius">122dp</dimen>
+
+    <!--QRCodeScannerView-->
     <dimen name="oui_des_qr_scanner_guide_text_height">40dp</dimen>
     <dimen name="oui_des_qr_scanner_guide_text_top_margin">74dp</dimen>
     <dimen name="oui_des_qr_scanner_detected_image_padding">4dp</dimen>

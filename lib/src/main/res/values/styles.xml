@@ -7,7 +7,7 @@
     <style name="OneUI.RelativeLinkTitleTextStyle">
         <item name="android:textSize">@dimen/oui_des_relative_link_title_text_size</item>
         <item name="android:textColor">@color/oui_des_relative_link_title_text_color</item>
-        <item name="android:textAppearance">@style/RobotoRegular</item>
+        <item name="android:textAppearance" tools:ignore="PrivateResource">@style/RobotoMedium</item>
     </style>
 
     <style name="OneUI.RelativeLinkTextViewStyle">
@@ -19,9 +19,12 @@
         <item name="android:textAppearance">@style/OneUI.RelativeLinkTextViewTextStyle</item>
     </style>
 
-    <style name="OneUI.RelativeLinkTextViewTextStyle" parent="@style/RobotoRegular">
+    <style name="OneUI.RelativeLinkTextViewTextStyle" parent="@style/RobotoMedium"
+        tools:ignore="PrivateResource">
         <item name="android:textSize">@dimen/oui_des_relative_link_text_size</item>
         <item name="android:textColor">?attr/colorPrimaryDark</item>
+        <item name="android:fontFamily">sec</item>
+        <item name="android:textFontWeight" tools:ignore="NewApi">600</item>
     </style>
 
     <!-- UnclickablePreference -->
@@ -40,7 +43,8 @@
         <item name="android:textSize">12dp</item>
         <item name="android:textColor">?actionMenuTextColor</item>
         <item name="android:fontFamily">sec</item>
-        <item name="fontWeight">300</item>
+        <item name="fontWeight">400</item>
+        <item name="android:textFontWeight" tools:targetApi="28">400</item>
         <item name="android:maxLines">1</item>
         <item name="android:ellipsize">end</item>
     </style>
@@ -65,6 +69,15 @@
         <item name="android:focusable">true</item>
         <item name="android:minHeight">52dp</item>
         <item name="android:maxLines">2</item>
+        <item name="android:theme">@style/OneUI.ContainedButtonTheme</item>
+    </style>
+
+    <style name="OneUI.ContainedButtonColored" parent="OneUI.ContainedButton">
+        <item name="android:theme">@style/OneUI.ContainedPrimaryColorButtonTheme</item>
+    </style>
+
+    <style name="OneUI.ContainedButtonTransparent" parent="OneUI.ContainedButton">
+        <item name="android:theme">@style/OneUI.ContainedTransparentButtonTheme</item>
     </style>
 
     <style name="OneUI.ButtonStyleColored" parent="@style/Widget.AppCompat.Light.Button">
@@ -166,7 +179,7 @@
     </style>
 
     <!-- Radio item Divider-->
-    <style name="OneUI.RadioOItemDividerStyle" >
+    <style name="OneUI.RadioItemDividerStyle" >
         <item name="android:background">?attr/listDividerColor</item>
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">@dimen/sesl_list_divider_height</item>
@@ -193,22 +206,26 @@
 
     <style name="OneUI.BottomSheetDialog.Light" parent="@style/Theme.Design.Light.BottomSheetDialog">
         <item name="bottomSheetStyle">@style/OneUI.BottomSheetStyle</item>
-        <item name="android:backgroundDimAmount">.35</item>
+        <item name="android:backgroundDimAmount">.20</item>
         <item name="android:backgroundDimEnabled">true</item>
         <item name="android:windowAnimationStyle">@style/Animation.OneUI.BottomSheetDialog</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowIsFloating">false</item>
         <item name="enableEdgeToEdge">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:windowSoftInputMode">adjustResize</item>
     </style>
 
     <style name="OneUI.BottomSheetDialog" parent="@style/Theme.Design.BottomSheetDialog">
         <item name="bottomSheetStyle">@style/OneUI.BottomSheetStyle</item>
-        <item name="android:backgroundDimAmount">.65</item>
+        <item name="android:backgroundDimAmount">.50</item>
         <item name="android:backgroundDimEnabled">true</item>
         <item name="android:windowAnimationStyle">@style/Animation.OneUI.BottomSheetDialog</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowIsFloating">false</item>
         <item name="enableEdgeToEdge">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:windowSoftInputMode">adjustResize</item>
     </style>
 
     <style name="OneUI.BottomSheetStyle" parent="Widget.Design.BottomSheet.Modal">
@@ -223,9 +240,12 @@
     </style>
 
     <style name="OneUI.BottomSheet.DragHandle" parent="">
+        <item name="srcCompat">@drawable/oui_des_bottomsheet_drag_handle</item>
+        <item name="android:scaleType">center</item>
         <item name="android:contentDescription">@string/bottomsheet_drag_handle_content_description</item>
-        <item name="android:minHeight">24dp</item>
-        <item name="android:paddingBottom">@dimen/m3_bottom_sheet_drag_handle_bottom_padding</item>
+        <item name="android:minWidth">@dimen/mtrl_min_touch_target_size</item>
+        <item name="android:minHeight">20dp</item>
+        <item name="tint">@color/oui_des_bottomsheet_drag_handler_tint_selector</item>
     </style>
 
     <style name="Animation.OneUI.BottomSheetDialog" parent="Animation.AppCompat.Dialog">
@@ -246,19 +266,13 @@
         <item name="android:textColor">?colorPrimaryDark</item>
     </style>
 
-    <!--Note: No separate color resource was added for dark mode
-    in the framework SESL theming meta XML. Dynamic colors for both light and dark
-    modes, however, resolve to the same value. Therefore, we are using the same color resource
-    as the light theme, but we need to override the default color values for dark mode.-->
-    <style name="OneUI.TabLayoutStyle" parent="Widget.Design.TabLayout">
-        <item name="tabIndicatorColor">@color/sesl_tablayout_selected_indicator_color</item>
-        <item name="tabSelectedTextColor">@color/sesl_tablayout_selected_text_color</item>
-    </style>
+    <style name="OneUI.TabLayoutStyle" parent="Widget.Design.TabLayout"/>
 
-    <style name="OneUI.TabLayoutStyle.Light" parent="Widget.Design.TabLayout.Light">
-        <item name="tabIndicatorColor">@color/sesl_tablayout_selected_indicator_color</item>
-        <item name="tabSelectedTextColor">@color/sesl_tablayout_selected_text_color</item>
-    </style>
+    <style name="OneUI.TabLayoutStyle.Light" parent="Widget.Design.TabLayout.Light"/>
+
+    <style name="OneUI.FloatingTabLayoutStyle" parent="@style/Widget.Design.TabLayout.Light.Main.IconText"/>
+
+    <style name="OneUI.FloatingBlurTabLayoutStyle" parent="@style/Widget.Design.TabLayout.Light.Main.BlurBackground.IconText"/>
 
     <style name="OneUI.StartEndTimePickerTab">
         <item name="android:layout_width">match_parent</item>
@@ -266,6 +280,8 @@
         <item name="android:layout_marginTop">@dimen/oui_des_dialog_start_end_time_picker_tab_margin_top</item>
         <item name="android:layout_marginStart">@dimen/oui_des_dialog_start_end_time_picker_tab_margin</item>
         <item name="android:layout_marginEnd">@dimen/oui_des_dialog_start_end_time_picker_tab_margin</item>
+<!--        <item name="tabTextAppearance">@style/TextAppearance.Design.Tab.DatePicker</item>
+        <item name="seslTabSubTextAppearance">@color/TextAppearance.Design.Tab.DatePicker.SubText</item>-->
     </style>
 
     <style name="OneUI.StartEndTimePickerDialog" parent="@style/Theme.AppCompat.DayNight.Dialog.Alert">
@@ -310,11 +326,6 @@
         <item name="android:textDirection">locale</item>
     </style>
 
-    <style name="OneUI.Drawer.Category.Count" parent="@style/RobotoRegular">
-        <item name="android:textSize">@dimen/oui_des_drawer_menu_item_count_text_size</item>
-        <item name="android:textColor">@color/oui_des_drawer_menu_item_count_text_color</item>
-    </style>
-
     <style name="OneUI.Drawer.Category.Title" parent="@style/OneUI.DrawerCategoryTitle"/>
 
 
@@ -324,17 +335,17 @@
         <item name="android:stateListAnimator">?attr/seslMediumTouchAnimator</item>
     </style>
 
-    <style name="MoreMenuDialogStyle" parent="@style/Theme.AppCompat.DayNight.Dialog.Alert">
+    <style name="OneUI.MoreMenuDialogStyle" parent="@style/Theme.AppCompat.DayNight.Dialog.Alert">
         <item name="android:windowNoTitle">true</item>
         <item name="android:colorEdgeEffect">@color/oui_des_more_menu_list_edge_effect_color</item>
     </style>
 
-    <style name="MoreMenuDialogSlideLeft" parent="">
+    <style name="OneUI.MoreMenuDialogSlideLeft" parent="">
         <item name="android:windowEnterAnimation">@anim/oui_des_more_menu_dialog_slide_left</item>
         <item name="android:windowExitAnimation">@anim/oui_des_more_menu_dialog_slide_left_exit</item>
     </style>
 
-    <style name="MoreMenuDialogSlideRight" parent="">
+    <style name="OneUI.MoreMenuDialogSlideRight" parent="">
         <item name="android:windowEnterAnimation">@anim/oui_des_more_menu_dialog_slide_right</item>
         <item name="android:windowExitAnimation">@anim/oui_des_more_menu_dialog_slide_right_exit</item>
     </style>
@@ -356,9 +367,21 @@
     </style>
 
     <!--RoundedTabLayout-->
-    <style name="TabTextStyle" parent="@style/TextAppearance.Design.Tab">
+    <style name="OneUI.RoundedTabTextStyle" parent="@style/TextAppearance.Design.Tab">
         <item name="android:textSize">15sp</item>
         <item name="android:layout_width">156dp</item>
+    </style>
+
+    <style name="OneUI.RoundedTabLayoutStyle" parent="@style/Widget.Design.TabLayout.Light">
+        <item name="tabPadding">2dp</item>
+    </style>
+
+    <!--PillarTabLayout-->
+    <style name="OneUI.PillarTabLayoutStyle" parent="@style/Widget.Design.TabLayout.Light">
+        <item name="tabPadding">0dp</item>
+        <!-- SESL's 0dp leaves TabLayout's own cap, the bar's width less 56dp, which shrinks the tabs of a
+             narrow pill (two 48dp tabs) to their content. Pillar tabs share the pill evenly instead. -->
+        <item name="tabMaxWidth">@dimen/oui_des_pillar_tab_max_width</item>
     </style>
 
     <style name="OneUI.QRScannerBottomNavigationView" parent="@style/Widget.Design.BottomNavigationView.Text">
@@ -366,4 +389,16 @@
         <item name="itemTextColor">@color/sesl_text1_dark</item>
     </style>
 
+    <!-- SESL's bottom search view: SESL draws the opaque (or blurred) search plate,
+         its stroke and elevation. -->
+    <style name="OneUI.BottomSearchViewStyle" parent="@style/Base.Widget.AppCompat.SearchView.Bottom">
+        <item name="android:ellipsize">end</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:fontFamily">sec</item>
+        <item name="iconifiedByDefault">false</item>
+        <item name="android:textFontWeight" tools:ignore="NewApi">600</item>
+        <item name="closeIcon">@drawable/sesl_ic_search_bottom_clear</item>
+        <item name="voiceIcon">@drawable/oui_des_ic_bottom_search_view_google_voice</item>
+        <item name="voiceIconSVI">@drawable/oui_des_ic_bottom_search_view_samsung_voice</item>
+    </style>
 </resources>
