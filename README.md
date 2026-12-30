@@ -4,6 +4,7 @@ This design lib is consists of custom components intended to complement and inte
 and [SESL Material Components for Android](https://github.com/tribalfs/sesl-material-components-android?tab=readme-ov-file#sesloneui-material-components-for-android-unofficial).
 
 ## Usage
+- Moving an app from One UI 8? See the [migration guide](MIGRATION.md).
 - Declare the needed github maven and authentication for [SESL Android Jetpack Modules](https://github.com/tribalfs/sesl-androidx?tab=readme-ov-file#sesloneui-android-jetpack-unofficial)
   and [SESL Material Components for Android](https://github.com/tribalfs/sesl-material-components-android?tab=readme-ov-file#sesloneui-material-components-for-android-unofficial)
   dependencies to your project following their usage guide. Then add the following next:
