@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <color name="window_background_color">@color/sesl_round_and_bgcolor_light</color>
 
+    <!-- ToolbarLayout blur tint -->
 </resources>

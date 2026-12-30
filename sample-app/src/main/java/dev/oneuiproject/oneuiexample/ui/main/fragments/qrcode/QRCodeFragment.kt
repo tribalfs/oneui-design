@@ -10,22 +10,27 @@ import androidx.core.view.MenuProvider
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import com.sec.sesl.tester.R
+import com.sec.sesl.tester.databinding.FragmentQrCodeBinding
+import dev.oneuiproject.oneui.ktx.autoCleared
 import dev.oneuiproject.oneui.qr.app.QrScanConfig
-import dev.oneuiproject.oneui.qr.app.QrScanContract
+import dev.oneuiproject.oneui.qr.app.QrScanResultContract
 import dev.oneuiproject.oneuiexample.ui.main.MainActivity
-import dev.oneuiproject.oneuiexample.ui.main.core.base.AbsBaseFragment
+import dev.oneuiproject.oneuiexample.ui.main.core.base.OneUiAppBaseFragment
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
-class QRCodeFragment : AbsBaseFragment(R.layout.fragment_qr_code) {
+class QRCodeFragment : OneUiAppBaseFragment(R.layout.fragment_qr_code) {
 
-    private var qrScanLauncher  = registerForActivityResult(QrScanContract()) { result ->
+    private val binding by autoCleared { FragmentQrCodeBinding.bind(requireView()) }
+
+    private var qrScanLauncher  = registerForActivityResult(QrScanResultContract()) { result ->
         if (result != null) {
-            val wifi = parseWifiQrContent(result) ?: return@registerForActivityResult
+            val wifi = parseWifiQrContent(result.content) ?: return@registerForActivityResult
             lifecycleScope.launch {
-                delay(500)
+                delay(500.milliseconds)
                 AlertDialog.Builder(requireContext())
-                    .setTitle("Scanned Wi-Fi")
+                    .setTitle(result.suggestedTitle ?: "Scanned Wi-Fi")
                     .setMessage(
                         "SSID: ${wifi.ssid}" +
                                 "\nPassword: ${wifi.password}" +
@@ -39,6 +44,8 @@ class QRCodeFragment : AbsBaseFragment(R.layout.fragment_qr_code) {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        binding.qrImage4.setContent("Actual content")
+        binding.qrImage4.invalidate()
         (requireActivity() as MainActivity).addMenuProvider(menuProvider, viewLifecycleOwner, Lifecycle.State.RESUMED)
     }
 
@@ -62,4 +69,8 @@ class QRCodeFragment : AbsBaseFragment(R.layout.fragment_qr_code) {
             return false
         }
     }
+
+    override fun getScrollingView() = binding.nsv
+
+    override fun autoApplyBottomPadding() = true
 }

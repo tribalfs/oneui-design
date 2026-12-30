@@ -2,24 +2,27 @@ package dev.oneuiproject.oneuiexample.ui.main.fragments.seekbar
 
 import android.os.Bundle
 import android.view.View
-import androidx.appcompat.widget.SeslSeekBar
+import androidx.core.widget.SeslScrollable
 import com.sec.sesl.tester.R
-import com.sec.sesl.tester.databinding.FragmentSeekBarBinding
+import com.sec.sesl.tester.databinding.FragmentSeekbarsBinding
 import dev.oneuiproject.oneui.ktx.updateDualColorRange
-import dev.oneuiproject.oneuiexample.ui.main.core.base.AbsBaseFragment
-import dev.oneuiproject.oneuiexample.ui.main.core.util.autoCleared
+import dev.oneuiproject.oneuiexample.ui.main.core.base.OneUiAppBaseFragment
+import dev.oneuiproject.oneui.ktx.autoCleared
 
-class SeekBarFragment : AbsBaseFragment(R.layout.fragment_seek_bar) {
-
-    private val binding by autoCleared { FragmentSeekBarBinding.bind(requireView()) }
+class SeekBarFragment : OneUiAppBaseFragment(R.layout.fragment_seekbars) {
+    private val binding by autoCleared { FragmentSeekbarsBinding.bind(requireView()) }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        val seekbarSeamless = view.findViewById<SeslSeekBar>(R.id.seekbar_level_seamless)
+        val seekbarSeamless = binding.seekbarLevelSeamless
         seekbarSeamless.setSeamless(true)
 
-        val seekBarOverlap = view.findViewById<SeslSeekBar>(R.id.fragment_seekbar_overlap)
+        val seekBarOverlap = binding.fragmentSeekbarOverlap
         seekBarOverlap.updateDualColorRange(70)
     }
+
+    override fun getScrollingView(): SeslScrollable = binding.nsv
+
+    override fun autoApplyBottomPadding() = true
 }

@@ -12,5 +12,6 @@
     <string name="grid_checkbox">Grid, CheckBox</string>
     <string name="show_system_apps">Show system apps</string>
     <string name="hide_system_apps">Hide system apps</string>
+    <string name="list_type">List type</string>
 
 </resources>

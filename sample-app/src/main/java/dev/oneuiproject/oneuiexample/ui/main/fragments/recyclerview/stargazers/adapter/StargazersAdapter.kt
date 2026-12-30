@@ -13,6 +13,7 @@ import androidx.core.view.isVisible
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import com.sec.sesl.tester.R
+import dev.oneuiproject.oneui.ktx.getThemeAttributeValue
 import dev.oneuiproject.oneui.layout.ToolbarLayout.AllSelectorState
 import dev.oneuiproject.oneui.recyclerview.adapter.IndexedSelectableListAdapter
 import dev.oneuiproject.oneui.recyclerview.model.AdapterItem
@@ -23,13 +24,14 @@ import dev.oneuiproject.oneuiexample.ui.main.fragments.recyclerview.stargazers.m
 import dev.oneuiproject.oneuiexample.ui.main.fragments.recyclerview.stargazers.model.StargazersListItemUiModel.GroupItem
 import dev.oneuiproject.oneuiexample.ui.main.fragments.recyclerview.stargazers.model.StargazersListItemUiModel.SeparatorItem
 import dev.oneuiproject.oneuiexample.ui.main.fragments.recyclerview.stargazers.model.StargazersListItemUiModel.StargazerItem
+import dev.oneuiproject.oneuiexample.ui.main.fragments.recyclerview.stargazers.model.StargazersListItemUiModel.TopBottomSpacer
 import dev.oneuiproject.oneuiexample.ui.main.fragments.recyclerview.stargazers.util.loadImageFromUrl
 
 class StargazersAdapter(
     onAllSelectorStateChanged: ((AllSelectorState) -> Unit),
     onBlockActionMode: (() -> Unit),
 ) :
-    IndexedSelectableListAdapter<StargazersListItemUiModel, StargazersAdapter.ViewHolder, Long>(
+    IndexedSelectableListAdapter<StargazersListItemUiModel, RecyclerView.ViewHolder, Long>(
         indexLabelExtractor = indexLabelExtractor,
         onAllSelectorStateChanged = onAllSelectorStateChanged,
         onBlockActionMode = onBlockActionMode,
@@ -37,8 +39,9 @@ class StargazersAdapter(
         isSelectable = isSelectable,
         selectionChangePayload = Payload.SELECTION_MODE,
         useAlphabeticIndex = false,
-        diffCallback = diffCallback
-) {
+        diffCallback = diffCallback,
+        prepareMetadataInBackground = true
+    ) {
 
     init {
         setHasStableIds(true)
@@ -56,10 +59,9 @@ class StargazersAdapter(
             }
         }
 
-    var onClickItem: ((StargazersListItemUiModel, Int, ViewHolder) -> Unit)? = null
+    var onClickItem: ((StargazersListItemUiModel, Int, ItemViewHolder) -> Unit)? = null
 
     var onLongClickItem: (() -> Unit)? = null
-
 
     var highlightWord: String = ""
         set(value) {
@@ -69,35 +71,48 @@ class StargazersAdapter(
             }
         }
 
+    var footerHeight: Int = 0
+        set(value) {
+            if (field != value) {
+                field = value
+                if (itemCount > 0) {
+                    notifyItemChanged(itemCount - 1)
+                }
+            }
+        }
 
-    override fun getItemId(position: Int) = currentList[position].toStableId()
+    override fun getItemId(position: Int): Long = getItem(position).toStableId()
 
     fun getItemByPosition(position: Int): StargazersListItemUiModel = currentList[position]
 
     override fun getItemViewType(position: Int): Int {
-        return when(currentList[position]){
+        return when (getItemByPosition(position)) {
             is GroupItem -> GroupItem.VIEW_TYPE
             is StargazerItem -> StargazerItem.VIEW_TYPE
             is SeparatorItem -> SeparatorItem.VIEW_TYPE
+            is TopBottomSpacer -> TopBottomSpacer.VIEW_TYPE
         }
     }
 
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
         val context = parent.context
         stringHighlight = SearchHighlighter(context)
 
-        when(viewType){
+        when (viewType) {
             GroupItem.VIEW_TYPE,
             StargazerItem.VIEW_TYPE -> {
                 val inflater = LayoutInflater.from(context)
                 val view = inflater.inflate(
                     R.layout.view_stargazers_list_item, parent, false
                 )
-                return ViewHolder(view, false).apply vh@{
+                return ItemViewHolder(view, isSeparator = false).apply vh@{
                     itemView.apply {
                         setOnClickListener {
-                            bindingAdapterPosition.let{
-                                onClickItem?.invoke(currentList[it],it,this@vh)
+                            val pos = bindingAdapterPosition
+                            if (pos != RecyclerView.NO_POSITION) {
+                                if (pos in currentList.indices) {
+                                    onClickItem?.invoke(getItem(pos), pos, this@vh)
+                                }
                             }
                         }
                         setOnLongClickListener {
@@ -109,29 +124,60 @@ class StargazersAdapter(
             }
 
             SeparatorItem.VIEW_TYPE -> {
-                return ViewHolder(Separator(context), true).apply {
-                    itemView.layoutParams = MarginLayoutParams(MATCH_PARENT, LayoutParams.WRAP_CONTENT)
+                return ItemViewHolder(Separator(context), isSeparator = true).apply {
+                    itemView.layoutParams =
+                        MarginLayoutParams(MATCH_PARENT, LayoutParams.WRAP_CONTENT)
                 }
+            }
+
+            TopBottomSpacer.VIEW_TYPE -> {
+                val view = View(parent.context).apply {
+                    layoutParams = RecyclerView.LayoutParams(
+                        MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT
+                    )
+                    val color = context.getThemeAttributeValue(
+                        androidx.appcompat.R.attr.roundedCornerColor)?.data ?: 0
+                    setBackgroundColor(color)
+                }
+                return SpacerViewHolder(view)
             }
 
             else -> throw IllegalArgumentException("Invalid view type")
         }
     }
 
-    override fun onBindViewHolder(holder: ViewHolder, position: Int, payloads: MutableList<Any>) {
 
+    override fun onBindViewHolder(
+        holder: RecyclerView.ViewHolder,
+        position: Int,
+        payloads: MutableList<Any>
+    ) {
         if (payloads.isEmpty()) {
             onBindViewHolder(holder, position)
-        }else{
-            val item = currentList[position]
-            for (payload in payloads.toSet()) {
-                when(payload){
-                    Payload.SELECTION_MODE -> holder.bindActionModeAnimate(getItemId(position))
-                    Payload.HIGHLIGHT -> {
-                        when (item){
-                            is StargazerItem -> with(item.stargazer){ holder.bindDetails(getDisplayName(), html_url) }
-                            is GroupItem -> holder.bindDetails(item.groupName, null)
-                            else -> Unit
+        } else {
+            val item = getItem(position)
+            when (holder) {
+                is ItemViewHolder -> {
+                    for (payload in payloads.toSet()) {
+                        when (payload) {
+                            Payload.SELECTION_MODE -> {
+                                holder.bindActionModeAnimate(getItemId(position))
+                            }
+
+                            Payload.HIGHLIGHT -> {
+                                when (item) {
+                                    is StargazerItem -> with(item.stargazer) {
+                                        holder.bindDetails(
+                                            getDisplayName(),
+                                            html_url
+                                        )
+                                    }
+
+                                    is GroupItem -> holder.bindDetails(item.groupName, null)
+                                    else -> Unit
+                                }
+                            }
                         }
                     }
                 }
@@ -139,28 +185,47 @@ class StargazersAdapter(
         }
     }
 
-    override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-        when(val item = currentList[position]){
-            is GroupItem -> holder.bind(getItemId(position), item.groupName, null, null)
-            is StargazerItem -> {
-                with(item.stargazer) {
-                    holder.bind(
-                        getItemId(position),
-                        getDisplayName(),
-                        avatar_url,
-                        html_url
-                    )
+    override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+        val item = getItem(position)
+
+        when (holder) {
+            is SpacerViewHolder -> {
+                val itemView = holder.itemView
+                val newHeight = if ((item as TopBottomSpacer).top) {
+                    itemView.resources.getDimensionPixelSize(R.dimen.spacing_for_floating_tab)
+                } else footerHeight
+                var lp = holder.itemView.layoutParams
+                if (lp == null) {
+                    lp = RecyclerView.LayoutParams(MATCH_PARENT, newHeight)
+                    holder.itemView.layoutParams = lp
+                } else if (lp.height != newHeight) {
+                    lp.height = newHeight
+                    holder.itemView.layoutParams = lp
                 }
-                holder.itemView.transitionName = item.stargazer.id.toString()
             }
-            is SeparatorItem -> holder.nameView.text = item.indexText
+
+            is ItemViewHolder -> {
+                when (item) {
+                    is GroupItem -> holder.bind(getItemId(position), item.groupName, null, null)
+                    is StargazerItem -> {
+                        with(item.stargazer) {
+                            holder.bind(getItemId(position), getDisplayName(), avatar_url, html_url)
+                        }
+                        holder.itemView.transitionName = item.stargazer.id.toString()
+                    }
+                    is SeparatorItem -> holder.nameView!!.text = item.indexText
+                    else -> {}
+                }
+            }
         }
     }
 
-    inner class ViewHolder (itemView: View, var isSeparator: Boolean) :
+    class SpacerViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView)
+
+    inner class ItemViewHolder(itemView: View, var isSeparator: Boolean) :
         RecyclerView.ViewHolder(itemView) {
 
-        var nameView: TextView
+        var nameView: TextView? = null
         var avatarView: ImageView? = null
         private var githubView: TextView? = null
         private var selectableLayout: SelectableLinearLayout? = null
@@ -176,33 +241,33 @@ class StargazersAdapter(
             }
         }
 
-        fun bind(itemId: Long, name: String, imageUrl: String?, number: String?){
+        fun bind(itemId: Long, name: String, imageUrl: String?, number: String?) {
             if (imageUrl != null) {
-                avatarView!!.loadImageFromUrl(imageUrl)
+                avatarView?.loadImageFromUrl(imageUrl)
             }
             bindDetails(name, number)
             bindActionMode(itemId)
 
         }
 
-        fun bindDetails(name: String, number: String?){
-            nameView.text =  stringHighlight(name, highlightWord)
-            number?.let{
-                githubView!!.apply{
+        fun bindDetails(name: String, number: String?) {
+            nameView?.text = stringHighlight(name, highlightWord)
+            number?.let {
+                githubView?.apply {
                     text = stringHighlight(it, highlightWord)
                     isVisible = true
                 }
             } ?: run { githubView?.isVisible = false }
         }
 
-        fun bindActionMode(itemId: Long){
+        fun bindActionMode(itemId: Long) {
             selectableLayout?.apply {
                 isSelectionMode = isActionMode
                 setSelected(isSelected(itemId))
             }
         }
 
-        fun bindActionModeAnimate(itemId: Long){
+        fun bindActionModeAnimate(itemId: Long) {
             selectableLayout?.apply {
                 isSelectionMode = isActionMode
                 setSelectedAnimate(isSelected(itemId))
@@ -210,28 +275,35 @@ class StargazersAdapter(
         }
     }
 
-    enum class Payload{
+    enum class Payload {
         SELECTION_MODE,
         HIGHLIGHT
     }
 
     companion object {
+
         private val indexLabelExtractor: (StargazersListItemUiModel) -> CharSequence =
             { uiModel ->
                 when (uiModel) {
                     is StargazerItem -> uiModel.stargazer.getDisplayName().first().toString().uppercase()
                     is GroupItem -> "\uD83D\uDC65"
                     is SeparatorItem -> uiModel.indexText
+                    is TopBottomSpacer -> ""
                 }
             }
 
         private val isSelectable: ((rv: RecyclerView, item: AdapterItem) -> Boolean) =
-            { rv, item -> (rv.adapter as StargazersAdapter).getItemByPosition(item.position) !is SeparatorItem }
+            { rv, item ->
+                val adapter = rv.adapter as StargazersAdapter
+                adapter.getItemByPosition(item.position).let {
+                    it !is SeparatorItem && it !is TopBottomSpacer
+                }
+            }
 
         private val selectableIdsProvider: (currentList: List<StargazersListItemUiModel>) -> List<Long> =
-            { listItems -> listItems.filter {it !is SeparatorItem}.map { it.toStableId() } }
+            { listItems -> listItems.filter { it !is SeparatorItem }.map { it.toStableId() } }
 
-        private val diffCallback = object :DiffUtil.ItemCallback<StargazersListItemUiModel>() {
+        private val diffCallback = object : DiffUtil.ItemCallback<StargazersListItemUiModel>() {
             override fun areItemsTheSame(
                 oldItem: StargazersListItemUiModel,
                 newItem: StargazersListItemUiModel

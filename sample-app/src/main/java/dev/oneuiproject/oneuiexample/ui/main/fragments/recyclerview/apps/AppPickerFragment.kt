@@ -1,14 +1,18 @@
 package dev.oneuiproject.oneuiexample.ui.main.fragments.recyclerview.apps
 
-import android.content.Context
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
-import android.view.inputmethod.InputMethodManager
+import androidx.activity.viewModels
+import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.widget.SearchView
 import androidx.core.view.MenuProvider
 import androidx.core.view.isVisible
+import androidx.core.view.updatePaddingRelative
+import androidx.core.widget.SeslScrollable
+import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.picker.di.AppPickerContext
@@ -22,77 +26,115 @@ import androidx.picker.widget.SeslAppPickerView.Companion.ORDER_ASCENDING
 import com.sec.sesl.tester.R
 import com.sec.sesl.tester.databinding.FragmentApppickerBinding
 import dagger.hilt.android.AndroidEntryPoint
-import dev.oneuiproject.oneui.delegates.AppBarAwareYTranslator
-import dev.oneuiproject.oneui.delegates.ViewYTranslator
 import dev.oneuiproject.oneui.ktx.dpToPx
-import dev.oneuiproject.oneui.ktx.isSoftKeyboardShowing
-import dev.oneuiproject.oneui.ktx.setEntries
-import dev.oneuiproject.oneui.layout.NavDrawerLayout
+import dev.oneuiproject.oneui.ktx.setSearchableInfoFrom
+import dev.oneuiproject.oneui.layout.DrawerLayout
 import dev.oneuiproject.oneui.layout.ToolbarLayout
-import dev.oneuiproject.oneui.layout.startSearchMode
-import dev.oneuiproject.oneui.recyclerview.ktx.seslSetFastScrollerAdditionalPadding
-import dev.oneuiproject.oneuiexample.ui.main.MainActivity
-import dev.oneuiproject.oneuiexample.ui.main.core.base.AbsBaseFragment
-import dev.oneuiproject.oneuiexample.ui.main.core.util.autoCleared
+import dev.oneuiproject.oneuiexample.ui.main.core.base.OneUiAppBaseFragment
+import dev.oneuiproject.oneuiexample.ui.main.core.base.OneUiAppMainLayoutHost
+import dev.oneuiproject.oneui.ktx.autoCleared
+import dev.oneuiproject.oneui.ktx.getRoundedCornerColor
+import dev.oneuiproject.oneuiexample.ui.main.MainViewModel
+import dev.oneuiproject.oneui.ktx.launchAndRepeatWithViewLifecycle
 import dev.oneuiproject.oneuiexample.ui.main.core.util.semToast
 import dev.oneuiproject.oneuiexample.ui.main.fragments.recyclerview.RvParentViewModel
 import dev.oneuiproject.oneuiexample.ui.main.fragments.recyclerview.apps.model.ListTypes
-import dev.oneuiproject.oneuiexample.ui.main.fragments.recyclerview.apps.util.getAppList
-
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
-class AppPickerFragment : AbsBaseFragment(R.layout.fragment_apppicker),
-    ViewYTranslator by AppBarAwareYTranslator() {
+class AppPickerFragment : OneUiAppBaseFragment(R.layout.fragment_apppicker) {
 
     private val binding by autoCleared { FragmentApppickerBinding.bind(requireView()) }
-    private lateinit var navDrawerLayout: NavDrawerLayout
+    private lateinit var drawerLayout: DrawerLayout
+    private val activityViewModel by activityViewModels<MainViewModel>()
     private val parentViewModel by viewModels<RvParentViewModel>({ requireParentFragment() })
-    private val packageManagerHelper by lazy { AppPickerContext(requireContext()).packageManagerHelper }
-    private var currentPicker: SeslAppPickerView? = null
     private val viewModel by viewModels<AppPickerViewModel>()
+    private var currentPicker: SeslAppPickerView? = null
+    private val packageManagerHelper by lazy { AppPickerContext(requireContext()).packageManagerHelper }
 
+    private val searchModeListener = object: ToolbarLayout.SearchModeListener {
+        override fun onSearchModeToggle(
+            searchView: SearchView,
+            isActive: Boolean
+        ) {
+            if (isActive) {
+                searchView.queryHint = "Search app"
+                searchView.setSearchableInfoFrom(requireActivity())
+                parentViewModel.isTabLayoutEnabled = false
+            } else {
+                applyFilter("")
+                parentViewModel.isTabLayoutEnabled = true
+            }
+        }
+
+        override fun onQueryTextSubmit(query: String?): Boolean {
+            applyFilter(query ?: "")
+            return true
+        }
+
+        override fun onQueryTextChange(newText: String?): Boolean {
+            applyFilter(newText ?: "")
+            return true
+        }
+    }
+    
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        (requireActivity() as MainActivity).let {
-            navDrawerLayout = it.drawerLayout
-            it.addMenuProvider(menuProvider, viewLifecycleOwner, Lifecycle.State.RESUMED)
+        @Suppress("UNCHECKED_CAST")
+        drawerLayout = (requireActivity() as OneUiAppMainLayoutHost).getLayout() as DrawerLayout
+        requireActivity().addMenuProvider(menuProvider, viewLifecycleOwner, Lifecycle.State.RESUMED)
+        binding.appPickerSelectLayout.appPickerStateView.apply {
+            clipToPadding = false
+            updatePaddingRelative(top = 46.dpToPx(resources))
+            setBackgroundColor(requireContext().getRoundedCornerColor())
         }
-
-        showAppPicker()
+        binding.appPickerView.seslHideTopFadingEdge(true)
+        binding.appPickerGridView.seslHideTopFadingEdge(true)
+        observeUiState()
     }
 
-    private fun showAppPicker() {
-        viewModel.isSelectLayout.let {
-            binding.appPickerSelectLayout.isVisible = it
-            binding.simpleAppPickerFrame.isVisible = !it
-            binding.simpleAppPickerSpinner.isVisible = !it
+    private fun observeUiState() {
+        launchAndRepeatWithViewLifecycle {
+            launch {
+                viewModel.uiState.collectLatest { state ->
+                    showProgressBar(state.isLoading)
+                    if (state.isLoading) return@collectLatest
 
-            if (it) {
-                configureSelectLayout()
-            } else {
-                configureSpinner()
+                    binding.appPickerSelectLayout.isVisible = state.isSelectLayout
+                    binding.simpleAppPickerFrame.isVisible = !state.isSelectLayout
+
+                    if (state.isSelectLayout) {
+                        configureSelectLayout()
+                        binding.appPickerSelectLayout.submitList(state.appList)
+                    } else {
+                        currentPicker = when (state.listType) {
+                            ListTypes.TYPE_GRID,
+                            ListTypes.TYPE_GRID_CHECKBOX -> binding.appPickerGridView.also {
+                                it.isVisible = true
+                                binding.appPickerView.isVisible = false
+                            }
+
+                            else -> binding.appPickerView.also {
+                                it.isVisible = true
+                                binding.appPickerGridView.isVisible = false
+                            }
+                        }
+                        configureAppPicker(currentPicker!!)
+                        currentPicker!!.submitList(state.appList)
+                        updateAppPickerVisibility(state.appList.isNotEmpty())
+                    }
+
+                    rebindFloatingScrollView()
+                }
+            }
+
+            launch {
+                activityViewModel.isDrawerMode.collectLatest {
+                    binding.appPickerSelectLayout.setBottomSearchVisible(!it)
+                }
             }
         }
-    }
-
-    private fun setType(listType: ListTypes) {
-        showProgressBar(true)
-        currentPicker = when (listType) {
-            ListTypes.TYPE_GRID,
-            ListTypes.TYPE_GRID_CHECKBOX -> binding.appPickerGridView.also {
-                it.isVisible = true
-                binding.appPickerView.isVisible = false
-            }
-            else -> binding.appPickerView.also {
-                it.isVisible = true
-                binding.appPickerGridView.isVisible = false
-            }
-        }
-        configureAppPicker(currentPicker!!)
-        val packages = getAppList(requireContext(), listType)
-        currentPicker!!.submitList(packages)
-        updateAppPickerVisibility(packages.isNotEmpty())
-        showProgressBar(false)
     }
 
     private fun configureAppPicker(appPicker: SeslAppPickerView) {
@@ -102,8 +144,7 @@ class AppPickerFragment : AbsBaseFragment(R.layout.fragment_apppicker),
         appPicker.apply {
             appListOrder = ORDER_ASCENDING
             seslSetFillHorizontalPaddingEnabled(true)
-            seslSetIndexTipEnabled(true)
-            seslSetFastScrollerAdditionalPadding(10.dpToPx(resources))
+            seslSetIndexTipEnabled(true, 40.dpToPx(resources))
 
             setOnItemClickEventListener { _, appInfo ->
                 semToast("${packageManagerHelper.getAppLabel(appInfo)} clicked!")
@@ -142,28 +183,36 @@ class AppPickerFragment : AbsBaseFragment(R.layout.fragment_apppicker),
         binding.apppickerProgress.isVisible = show
     }
 
-    private fun configureSpinner() {
-        if (binding.simpleAppPickerSpinner.getTag(R.id.tag_app_picker_configured) == true) return
-        binding.simpleAppPickerSpinner.setTag(R.id.tag_app_picker_configured, true)
+    private fun showListTypeDialog() {
+        val types = ListTypes.entries
+        val typeNames = types.map { getString(it.description) }.toTypedArray()
+        val currentTypeIndex = types.indexOf(viewModel.listType).coerceAtLeast(0)
 
-        binding.simpleAppPickerSpinner.setEntries(
-            ListTypes.entries.map { getString(it.description) }
-        ){pos, _ ->
-            pos?.let{ setType(ListTypes.entries[it]) }
-        }
+        AlertDialog.Builder(requireContext())
+            .setTitle(R.string.list_type)
+            .setSingleChoiceItems(typeNames, currentTypeIndex) { dialog, which ->
+                val selectedType = types[which]
+                if (selectedType != viewModel.listType) {
+                    viewModel.listType = selectedType
+                }
+                dialog.dismiss()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     private fun applyFilter(query: String) {
         if (viewModel.isSelectLayout) {
             binding.appPickerSelectLayout.setSearchFilter(query)
         } else {
-            currentPicker!!.setSearchFilter(query) {
+            currentPicker?.setSearchFilter(query) {
                 updateAppPickerVisibility(it > 0)
             }
         }
     }
 
-    private fun updateAppPickerVisibility( visible: Boolean) {
+    private fun updateAppPickerVisibility(visible: Boolean) {
+        if (viewModel.isSelectLayout) return
         if (visible) {
             binding.nsvNoItem.isVisible = false
             currentPicker?.isVisible = true
@@ -173,32 +222,20 @@ class AppPickerFragment : AbsBaseFragment(R.layout.fragment_apppicker),
         }
     }
 
-     private fun configureSelectLayout() {
-        if (binding.appPickerSelectLayout.getTag(R.id.tag_app_picker_configured) == true) return
-        binding.appPickerSelectLayout.setTag(R.id.tag_app_picker_configured, true)
+    private fun configureSelectLayout() {
+        if (binding.appPickerSelectLayout.getTag(R.id.tag_app_picker_configured) != true) {
+            binding.appPickerSelectLayout.setTag(R.id.tag_app_picker_configured, true)
 
-        binding.appPickerSelectLayout.apply {
-            appPickerStateView.appListOrder = ORDER_ASCENDING
-            submitList(getAppList(requireContext(), ListTypes.TYPE_LIST_CHECKBOX))
-            enableSelectedAppPickerView(true)
-            setOnStateChangeListener(
-                object : OnStateChangeListener {
-                    override fun onStateAllChanged(isAllSelected: Boolean) {}
-
-                    override fun onStateChanged(
-                        appInfo: AppInfo,
-                        isSelected: Boolean
-                    ) {
-                        if (isSelected) {
-                            addSelectedItem(appInfo)
-                        } else {
-                            removeSelectedItem(appInfo)
-                        }
-                    }
-                }
-            )
+            binding.appPickerSelectLayout.apply {
+                enableSelectedAppPickerView(true)
+                appPickerStateView.appListOrder = ORDER_ASCENDING
+            }
         }
     }
+
+    override fun getScrollingView(): SeslScrollable? = if (viewModel.isSelectLayout) {
+            binding.appPickerSelectLayout.appPickerStateView
+        } else (currentPicker as? SeslScrollable) ?: binding.appPickerView
 
     private val menuProvider = object : MenuProvider {
         override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
@@ -207,46 +244,26 @@ class AppPickerFragment : AbsBaseFragment(R.layout.fragment_apppicker),
 
         override fun onPrepareMenu(menu: Menu) {
             super.onPrepareMenu(menu)
-            if (viewModel.isSelectLayout) {
-                menu.findItem(R.id.menu_apppicker_options).title = "Single picker mode"
+            val isSelectLayout = viewModel.isSelectLayout
+            menu.findItem(R.id.menu_apppicker_options).title = if (isSelectLayout) {
+                "Select layout"
             } else {
-                menu.findItem(R.id.menu_apppicker_options).title = "Select layout mode"
+                "Basic layout"
             }
+            menu.findItem(R.id.menu_apppicker_list_type).isVisible = !isSelectLayout
         }
 
         override fun onMenuItemSelected(menuItem: MenuItem): Boolean {
             return when (menuItem.itemId) {
 
-                R.id.menu_apppicker_search -> {
-                    navDrawerLayout.apply {
-                        startSearchMode(
-                            onStart = {
-                                it.queryHint = "Search app"
-                                if (!isSoftKeyboardShowing) {
-                                    val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-                                    imm.showSoftInput(it, 0)
-                                }
-                                parentViewModel.isTabLayoutEnabled = false
-                                binding.simpleAppPickerSpinner.isEnabled = false
-                            },
-                            onQuery = { query, _ ->
-                                applyFilter(query)
-                                true
-                            },
-                            onEnd = {
-                                applyFilter("")
-                                parentViewModel.isTabLayoutEnabled = true
-                                binding.simpleAppPickerSpinner.isEnabled = true
-                            },
-                            onBackBehavior = ToolbarLayout.SearchModeOnBackBehavior.CLEAR_DISMISS
-                        )
-                    }
+                R.id.menu_apppicker_list_type -> {
+                    showListTypeDialog()
                     true
                 }
 
                 R.id.menu_apppicker_options -> {
                     viewModel.isSelectLayout = !viewModel.isSelectLayout
-                    showAppPicker()
+                    requireActivity().invalidateOptionsMenu()
                     true
                 }
                 else -> false

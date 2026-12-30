@@ -18,7 +18,6 @@ import dev.oneuiproject.oneuiexample.ui.main.fragments.recyclerview.stargazers.u
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted.Companion.WhileSubscribed
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
@@ -36,13 +35,14 @@ class StargazersViewModel @Inject constructor(
 
     private val _queryStateFlow = MutableStateFlow("")
 
-    private val _stargazersListScreenStateFlow = MutableStateFlow(StargazersListUiState())
-    val stargazersListScreenStateFlow = _stargazersListScreenStateFlow.asStateFlow()
+    val stargazersListScreenStateFlow: StateFlow<StargazersListUiState>
+        field = MutableStateFlow(StargazersListUiState())
 
-    private val _userMessage: MutableStateFlow<String?> = MutableStateFlow(null)
-    val userMessage: StateFlow<String?> = _userMessage
+    fun isEmptyList() = stargazersListScreenStateFlow.value.itemsList.isEmpty()
+    val userMessage: StateFlow<String?>
+        field = MutableStateFlow(null)
 
-    fun setUserMessageShown() = _userMessage.update { null }
+    fun setUserMessageShown() = userMessage.update { null }
 
     init {
         viewModelScope.launch {
@@ -61,7 +61,7 @@ class StargazersViewModel @Inject constructor(
                         fetchStatus = fetchStatus
                     )
                 }.collectLatest { uiState ->
-                    _stargazersListScreenStateFlow.value = uiState
+                    stargazersListScreenStateFlow.value = uiState
                 }
             }
         }
@@ -80,7 +80,7 @@ class StargazersViewModel @Inject constructor(
 
     fun refreshStargazers(notifyResult: Boolean = true) = viewModelScope.launch {
         if (!isOnline(appCtx)) {
-            _userMessage.value = "No internet connection detected."
+            userMessage.value = "No internet connection detected."
             return@launch
         }
 
@@ -88,25 +88,25 @@ class StargazersViewModel @Inject constructor(
             if (!notifyResult) return@sr
             when (result){
                 RefreshResult.UpdateRunning -> {
-                    _userMessage.value = "Stargazer's already refreshing."
+                    userMessage.value = "Stargazer's already refreshing."
                 }
                 is RefreshResult.OtherException -> {
-                    _userMessage.value = result.exception.message ?: "Error fetching stargazers."
+                    userMessage.value = result.exception.message ?: "Error fetching stargazers."
                 }
                 RefreshResult.Updated -> {
-                    _userMessage.value = "Latest stargazers data successfully fetched!"
+                    userMessage.value = "Latest stargazers data successfully fetched!"
                 }
                 RefreshResult.ForbiddenError -> {
-                    _userMessage.value = "Rate limit exceeded! Try again later."
+                    userMessage.value = "Rate limit exceeded! Try again later."
                 }
                 RefreshResult.UnauthorizedError -> {
-                    _userMessage.value = "Bad credentials."
+                    userMessage.value = "Bad credentials."
                 }
                 RefreshResult.NotFoundError -> {
-                    _userMessage.value = "One or more repositories is missing."
+                    userMessage.value = "One or more repositories is missing."
                 }
                 is RefreshResult.OtherHttpException -> {
-                    _userMessage.value = "HttpException (${result.code}: ${result.message})"
+                    userMessage.value = "HttpException (${result.code}: ${result.message})"
                 }
             }
         }
@@ -131,6 +131,10 @@ class StargazersViewModel @Inject constructor(
         stargazersRepo.setShowCancel(showCancel)
     }
 
+    fun setAiSearchViewStyle(enabled: Boolean) = viewModelScope.launch {
+        stargazersRepo.setAiSearchViewStyle(enabled)
+    }
+
     val allSelectorStateFlow = MutableStateFlow(ToolbarLayout.AllSelectorState())
     private val isActionModeStateFlow: StateFlow<Boolean> =
         savedStateHandle.getStateFlow(KEY_IS_ACTION_MODE, false)
@@ -144,7 +148,8 @@ class StargazersViewModel @Inject constructor(
     var initialSelectedIds
         get() = savedStateHandle.get<Set<Long>>(KEY_ACTION_MODE_SELECTED_IDS)
         set(value) {
-            savedStateHandle[KEY_ACTION_MODE_SELECTED_IDS] = value
+            // Ensure to unwrapped set from MutableSetWrapper
+            savedStateHandle[KEY_ACTION_MODE_SELECTED_IDS] = value?.toSet()
         }
 
 

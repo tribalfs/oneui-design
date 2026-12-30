@@ -3,6 +3,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_height="match_parent"
     android:layout_width="match_parent"
+    android:background="@android:color/transparent"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <dev.oneuiproject.oneui.widget.RoundedRecyclerView
@@ -10,15 +11,16 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         tools:listitem="@layout/view_icon_listview_item"
-        android:background="?android:colorBackground"
-        android:clipToPadding="false"
         android:paddingHorizontal="10dp"
         app:fillHorizontalPadding="true"
+        android:background="?android:colorBackground"
         android:scrollbarStyle="outsideOverlay"
+        android:visibility="gone"
         tools:visibility="visible" />
 
     <androidx.core.widget.NestedScrollView
         android:id="@+id/nsvNoItem"
+        android:paddingTop="@dimen/spacing_for_floating_tab"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:visibility="gone">

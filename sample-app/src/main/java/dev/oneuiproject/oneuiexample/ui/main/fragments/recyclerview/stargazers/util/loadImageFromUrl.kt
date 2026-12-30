@@ -6,7 +6,7 @@ import com.bumptech.glide.Glide
 import com.bumptech.glide.load.engine.DiskCacheStrategy
 import com.bumptech.glide.request.target.CustomTarget
 import com.bumptech.glide.request.transition.Transition
-import dev.oneuiproject.oneui.widget.QRImageView
+import dev.oneuiproject.oneui.qr.widget.QrImageView
 
 fun ImageView.loadImageFromUrl(imageUrl: String){
     Glide.with(context)
@@ -17,7 +17,7 @@ fun ImageView.loadImageFromUrl(imageUrl: String){
         .into(this)
 }
 
-fun QRImageView.loadImageFromUrl(imageUrl: String){
+fun QrImageView.loadImageFromUrl(imageUrl: String){
     Glide.with(this)
         .load(imageUrl)
         .circleCrop()

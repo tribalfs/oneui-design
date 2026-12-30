@@ -150,12 +150,19 @@ class StargazersRepo @Inject constructor(
         }
     }
 
+    suspend fun setAiSearchViewStyle(enabled: Boolean) {
+        dataStore.edit {
+            it[PREF_STARGAZERS_AI_SEARCH_VIEW_STYLE] = enabled
+        }
+    }
+
     val stargazersSettingsFlow: Flow<StargazersSettings> = dataStore.data.map {
         StargazersSettings(
             it[PREF_STARGAZERS_TEXT_MODE] ?: false,
             it[PREF_STARGAZERS_INDEXSCROLL_AUTO_HIDE] ?: true,
             ActionModeSearch.entries[it[PREF_STARGAZERS_ACTIONMODE_KEEP_SEARCH] ?: 0],
             it[PREF_STARGAZERS_ACTIONMODE_SHOW_CANCEL] ?: false,
+            it[PREF_STARGAZERS_AI_SEARCH_VIEW_STYLE] ?: false,
             lastRefresh = it[PREF_STARGAZERS_LAST_REFRESH] ?: 0,
         )
     }
@@ -165,6 +172,7 @@ class StargazersRepo @Inject constructor(
     companion object {
         private val PREF_STARGAZERS_ACTIONMODE_KEEP_SEARCH = intPreferencesKey("actionModeSearch")
         private val PREF_STARGAZERS_ACTIONMODE_SHOW_CANCEL = booleanPreferencesKey("actionModeShowCancel")
+        private val PREF_STARGAZERS_AI_SEARCH_VIEW_STYLE = booleanPreferencesKey("aiSearchViewStyle")
         private val PREF_STARGAZERS_TEXT_MODE = booleanPreferencesKey("indexScrollTextMode")
         private val PREF_STARGAZERS_INDEXSCROLL_AUTO_HIDE = booleanPreferencesKey("indexScrollAutoHide")
         private val PREF_STARGAZERS_LAST_REFRESH = longPreferencesKey("lastRefresh")

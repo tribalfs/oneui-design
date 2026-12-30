@@ -1,12 +1,16 @@
 package dev.oneuiproject.oneuiexample.ui.main.fragments.recyclerview.icons.adapter
 
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.appcompat.R
+import androidx.core.graphics.drawable.toDrawable
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import com.sec.sesl.tester.databinding.ViewIconListviewItemBinding
+import dev.oneuiproject.oneui.ktx.getThemeAttributeValue
 import dev.oneuiproject.oneui.layout.ToolbarLayout.AllSelectorState
 import dev.oneuiproject.oneui.recyclerview.adapter.IndexedSelectableListAdapter
 import dev.oneuiproject.oneui.recyclerview.model.AdapterItem
@@ -19,16 +23,17 @@ class IconsAdapter(
     onAllSelectorStateChanged: ((AllSelectorState) -> Unit),
     onBlockActionMode: (() -> Unit)
 ):
-    IndexedSelectableListAdapter<IconListItemUiModel, IconsAdapter.ViewHolder, Int>(
+    IndexedSelectableListAdapter<IconListItemUiModel, RecyclerView.ViewHolder, Int>(
         indexLabelExtractor,
         onAllSelectorStateChanged,
         onBlockActionMode,
         selectableIdsProvider,
         selectionIdProvider,
-        null,
+        isSelectable,
         null,
         false,
         diffCallback,
+        prepareMetadataInBackground = true,
 ) {
 
     var onClickItem: ((IconListItemUiModel, Int) -> Unit)? = null
@@ -42,34 +47,112 @@ class IconsAdapter(
             }
         }
 
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
-        val view =
-            ViewIconListviewItemBinding.inflate(LayoutInflater.from(parent.context), parent, false)
-        return ViewHolder(view).apply {
-            itemView.apply {
-                setOnClickListener {
-                    bindingAdapterPosition.let {
-                        onClickItem?.invoke(currentList[it], it)
+    var footerHeight: Int = 0
+        set(value) {
+            if (field != value) {
+                field = value
+                if (itemCount > 0) {
+                    notifyItemChanged(itemCount - 1)
+                }
+            }
+        }
+
+    override fun getItemCount(): Int {
+        val count = super.getItemCount()
+        // Plus top and bottom spacers
+        return if (count == 0) 0 else count + 2
+    }
+
+    override fun getItemViewType(position: Int): Int {
+        return when (position) {
+            0 -> VIEW_TYPE_TOP_SPACER
+            itemCount - 1 -> VIEW_TYPE_BOTTOM_SPACER
+            else -> VIEW_TYPE_ITEM
+        }
+    }
+
+    override fun getPositionForSection(sectionIndex: Int): Int {
+        return super.getPositionForSection(sectionIndex) + 1
+    }
+
+    override fun getSectionForPosition(position: Int): Int {
+        return super.getSectionForPosition((position - 1).coerceAtLeast(0))
+    }
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+        return when (viewType) {
+            VIEW_TYPE_TOP_SPACER -> {
+                val view = View(parent.context).apply {
+                    layoutParams = RecyclerView.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        resources.getDimensionPixelSize(com.sec.sesl.tester.R.dimen.spacing_for_floating_tab)
+                    )
+                    val color = context.getThemeAttributeValue(R.attr.roundedCornerColor)?.data ?: 0
+                    foreground = color.toDrawable()
+                }
+                SpacerViewHolder(view)
+            }
+            VIEW_TYPE_BOTTOM_SPACER -> {
+                val view = View(parent.context).apply {
+                    layoutParams = RecyclerView.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        footerHeight
+                    )
+                    val color = context.getThemeAttributeValue(R.attr.roundedCornerColor)?.data ?: 0
+                    foreground = color.toDrawable()
+                }
+                SpacerViewHolder(view)
+            }
+            VIEW_TYPE_ITEM -> {
+                val binding = ViewIconListviewItemBinding.inflate(
+                    LayoutInflater.from(parent.context), parent, false
+                )
+                ItemViewHolder(binding).apply {
+                    itemView.apply {
+                        setOnClickListener {
+                            val pos = bindingAdapterPosition
+                            if (pos != RecyclerView.NO_POSITION && pos > 0) {
+                                val itemPos = pos - 1
+                                onClickItem?.invoke(getItem(itemPos), pos)
+                            }
+                        }
+                        setOnLongClickListener {
+                            onLongClickItem?.invoke()
+                            true
+                        }
                     }
                 }
-                setOnLongClickListener {
-                    onLongClickItem?.invoke()
-                    true
-                }
+            }
+            else -> throw IllegalArgumentException("Invalid view type: $viewType")
+        }
+    }
+
+    override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+        if (holder is ItemViewHolder) {
+            holder.bind(getItem(position - 1))
+        } else if (holder is SpacerViewHolder && position == itemCount - 1) {
+            val lp = holder.itemView.layoutParams
+            if (lp == null) {
+                holder.itemView.layoutParams = RecyclerView.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    footerHeight
+                )
+            } else if (lp.height != footerHeight) {
+                lp.height = footerHeight
+                holder.itemView.layoutParams = lp
             }
         }
     }
 
     override fun onBindViewHolder(
-        holder: ViewHolder,
-        position: Int
-    ) = holder.bind(currentList[position])
-
-    override fun onBindViewHolder(holder: ViewHolder, position: Int, payloads: MutableList<Any>) {
+        holder: RecyclerView.ViewHolder,
+        position: Int,
+        payloads: MutableList<Any>
+    ) {
         if (payloads.isEmpty()) {
             onBindViewHolder(holder, position)
-        } else {
-            val item = currentList[position]
+        } else if (holder is ItemViewHolder) {
+            val item = getItem(position - 1)
             for (payload in payloads.toSet()) {
                 when (payload) {
                     StargazersAdapter.Payload.SELECTION_MODE -> holder.bindSelected(item)
@@ -79,9 +162,11 @@ class IconsAdapter(
         }
     }
 
-    inner class ViewHolder internal constructor(binding: ViewIconListviewItemBinding) :
+    class SpacerViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView)
+
+    inner class ItemViewHolder internal constructor(binding: ViewIconListviewItemBinding) :
         RecyclerView.ViewHolder(binding.root) {
-        private val stringHighlight = SearchHighlighter(binding.root.context)//needs theme context
+        private val stringHighlight = SearchHighlighter(binding.root.context)
         private var imageView: ImageView = binding.iconListItemIcon
         private var textView: TextView = binding.iconListItemText
 
@@ -105,6 +190,10 @@ class IconsAdapter(
     }
 
     companion object {
+        const val VIEW_TYPE_TOP_SPACER = 0
+        const val VIEW_TYPE_ITEM = 1
+        const val VIEW_TYPE_BOTTOM_SPACER = 2
+
         private val indexLabelExtractor: (IconListItemUiModel) -> CharSequence =
             { item ->
                 val firstChar = item.name.replace("ic_oui_", "")[0]
@@ -113,6 +202,12 @@ class IconsAdapter(
                 } else {
                     firstChar.toString().uppercase()
                 }
+            }
+
+        private val isSelectable: ((RecyclerView, AdapterItem) -> Boolean) =
+            { rv, item ->
+                val adapter = rv.adapter as IconsAdapter
+                item.position > 0 && item.position < adapter.itemCount - 1
             }
 
         private val selectableIdsProvider: (currentList: List<IconListItemUiModel>) -> List<Int> =
@@ -124,7 +219,14 @@ class IconsAdapter(
         }
 
         private val selectionIdProvider: ((RecyclerView, AdapterItem) -> Int) =
-            { rv, item -> (rv.adapter as IconsAdapter).getItem(item.position).id }
-
+            { rv, item ->
+                val adapter = rv.adapter as IconsAdapter
+                val dataPos = item.position - 1
+                if (dataPos in 0 until adapter.currentList.size) {
+                    adapter.getItem(dataPos).id
+                } else {
+                    -1
+                }
+            }
     }
 }

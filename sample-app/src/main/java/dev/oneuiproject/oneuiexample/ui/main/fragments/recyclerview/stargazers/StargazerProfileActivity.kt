@@ -6,13 +6,13 @@ import android.graphics.drawable.Drawable
 import android.os.Bundle
 import android.view.ViewGroup
 import android.widget.LinearLayout
-import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.content.IntentCompat
 import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
 import com.sec.sesl.tester.R
 import com.sec.sesl.tester.databinding.ActivityStargazerBinding
+import dev.oneuiproject.oneui.app.AbsFloatingScrollActivity
 import dev.oneuiproject.oneui.ktx.onSingleClick
 import dev.oneuiproject.oneui.ktx.semSetToolTipText
 import dev.oneuiproject.oneui.widget.CardItemView
@@ -24,8 +24,7 @@ import kotlinx.coroutines.launch
 import kotlin.jvm.java
 import dev.oneuiproject.oneui.R as designR
 
-
-class StargazerProfileActivity : AppCompatActivity(){
+class StargazerProfileActivity : AbsFloatingScrollActivity(){
 
     companion object{
         private const val TAG = "ProfileActivity"
@@ -47,8 +46,6 @@ class StargazerProfileActivity : AppCompatActivity(){
         initContent()
         setupBottomNav()
     }
-
-
 
     private fun initContent() {
         stargazer = IntentCompat.getParcelableExtra(intent, KEY_STARGAZER, Stargazer::class.java)!!
@@ -153,4 +150,8 @@ class StargazerProfileActivity : AppCompatActivity(){
             }
         }
     }
+
+    override fun getScrollingView() = binding.nsv
+
+    override fun getLayout() = binding.toolbarLayout
 }

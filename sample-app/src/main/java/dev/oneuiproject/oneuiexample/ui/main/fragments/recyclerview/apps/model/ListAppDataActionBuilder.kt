@@ -1,8 +1,6 @@
 package dev.oneuiproject.oneuiexample.ui.main.fragments.recyclerview.apps.model
 
-import android.graphics.drawable.Drawable
 import androidx.annotation.Keep
-import androidx.core.content.ContextCompat
 import androidx.picker.model.AppData.AppDataBuilder
 import androidx.picker.model.AppData.AppDataBuilderInfo
 import androidx.picker.model.AppData.Companion.TYPE_ITEM_ACTION_BUTTON

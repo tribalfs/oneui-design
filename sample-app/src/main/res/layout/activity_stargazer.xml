@@ -10,6 +10,7 @@
     android:background="?roundedCornerColor">
 
     <androidx.core.widget.NestedScrollView
+        android:id="@+id/nsv"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:overScrollMode="always"
@@ -91,7 +92,8 @@
         android:id="@+id/bottomNav"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        app:layout_location="footer"
-        app:menu="@menu/menu_stargazer_bottom"/>
+        app:layout_location="bottom_floating"
+        app:menu="@menu/menu_stargazer_bottom"
+        style="?bottomNavigationFloatingTextIconStyle" />
 
 </dev.oneuiproject.oneui.layout.ToolbarLayout>

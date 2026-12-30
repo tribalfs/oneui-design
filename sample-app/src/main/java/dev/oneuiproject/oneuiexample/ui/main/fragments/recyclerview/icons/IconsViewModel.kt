@@ -6,12 +6,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
-import dev.oneuiproject.oneui.delegates.AllSelectorState
+import dev.oneuiproject.oneui.layout.ToolbarLayout
 import dev.oneuiproject.oneuiexample.data.icons.IconsRepo
 import dev.oneuiproject.oneuiexample.ui.main.fragments.recyclerview.icons.util.toFilteredIconsUiModelList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted.Companion.WhileSubscribed
 import kotlinx.coroutines.flow.StateFlow
@@ -20,6 +19,7 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.milliseconds
 
 data class IconListItemUiModel(
     val id: Int,
@@ -44,7 +44,7 @@ class IconsViewModel @Inject constructor(
 
     @OptIn(FlowPreview::class)
     val iconsListStateFlow: StateFlow<IconsUiState?> = combine(
-        iconsRepo.iconsFlow, _queryStateFlow.debounce(300)
+        iconsRepo.iconsFlow, _queryStateFlow.debounce(300.milliseconds)
     ) { list, query ->
         IconsUiState(
             itemsList = list.toFilteredIconsUiModelList(appContext, query),
@@ -56,7 +56,9 @@ class IconsViewModel @Inject constructor(
         .stateIn(viewModelScope, WhileSubscribed(3_000), null)
 
 
-    val allSelectorStateFlow = MutableStateFlow(AllSelectorState())
+    val isEmptyList get() = iconsListStateFlow.value?.itemsList?.isEmpty() == true
+
+    val allSelectorStateFlow = MutableStateFlow(ToolbarLayout.AllSelectorState())
     private val isActionModeStateFlow: StateFlow<Boolean> = savedStateHandle.getStateFlow(KEY_IS_ACTION_MODE, false)
 
     var isActionMode

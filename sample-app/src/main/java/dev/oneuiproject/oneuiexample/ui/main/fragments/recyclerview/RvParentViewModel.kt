@@ -8,7 +8,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class RvParentViewModel @Inject constructor(
-    private val savedStateHandle: SavedStateHandle
+    val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
     val isTabLayoutEnabledStateFlow: StateFlow<Boolean> =

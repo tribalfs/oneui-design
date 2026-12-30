@@ -1,5 +1,6 @@
 package dev.oneuiproject.oneuiexample.data.stargazers.network.api
 
+import com.sec.sesl.tester.BuildConfig
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
@@ -9,15 +10,16 @@ object RetrofitClient {
 
     /**
      * To allow more than 60 requests per hour, you will need
-     * the `addHeader` line below to include a github access token (no scope).
+     * to add custom GITHUB_ACCESS_TOKEN build config.
      * https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api
-    */
+     */
     private val client = OkHttpClient.Builder()
         .addInterceptor { chain ->
-            val request = chain.request().newBuilder()
-                //.addHeader("Authorization", "Bearer <GITHUB_API_KEY>")
-                .build()
-            chain.proceed(request)
+            val requestBuilder = chain.request().newBuilder()
+            if (BuildConfig.GITHUB_ACCESS_TOKEN.isNotEmpty()) {
+                requestBuilder.addHeader("Authorization", "Bearer ${BuildConfig.GITHUB_ACCESS_TOKEN}")
+            }
+            chain.proceed(requestBuilder.build())
         }
         .build()
 

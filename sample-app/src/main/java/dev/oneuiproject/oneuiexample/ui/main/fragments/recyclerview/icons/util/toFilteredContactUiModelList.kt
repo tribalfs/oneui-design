@@ -11,7 +11,7 @@ fun List<Int>.toFilteredIconsUiModelList(
     map {
         IconListItemUiModel(
             it,
-            context.getResources().getResourceEntryName(it)
+            context.resources.getResourceEntryName(it)
         )
     }
         .filter { query == "" || it.name.containsAllTokensOf(query) }

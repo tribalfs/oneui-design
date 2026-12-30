@@ -14,9 +14,5 @@
         android:title="Item 2"
         app:showAsAction="always" />
 
-    <item
-        android:id="@+id/bvn_3"
-        android:title="Item 3"
-        app:showAsAction="never" />
 
 </menu>

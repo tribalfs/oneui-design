@@ -1,1 +1,4 @@
 /build
+/release/mapping.txt
+/release/native-debug-symbols.zip
+/release/output-metadata.json

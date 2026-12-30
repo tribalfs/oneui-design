@@ -15,11 +15,15 @@ sealed class StargazersListItemUiModel{
         companion object{ const val VIEW_TYPE = 1 }
     }
 
+    data class TopBottomSpacer(val top: Boolean) : StargazersListItemUiModel(){
+        companion object{ const val VIEW_TYPE = 999 }
+    }
     fun toStableId(): Long{
         return when(this){
             is GroupItem -> groupName.hashCode().toLong()
             is StargazerItem -> stargazer.id.toLong()
             is SeparatorItem -> indexText.hashCode().toLong()
+            is TopBottomSpacer -> if (top) -1111L else -9999L
         }
     }
 }

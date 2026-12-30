@@ -32,6 +32,13 @@
             app:showTopDivider="false"
             app:title="Show cancel button" />
 
+        <dev.oneuiproject.oneui.widget.SwitchItemView
+            android:id="@+id/swAiSearchStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:showTopDivider="false"
+            app:title="AI search bar style" />
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

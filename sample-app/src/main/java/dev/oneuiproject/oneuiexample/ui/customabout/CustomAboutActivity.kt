@@ -6,8 +6,9 @@ import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
+import android.view.WindowInsets
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.WindowInsetsCompat
+import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.view.animation.PathInterpolatorCompat
 import androidx.core.view.updateLayoutParams
 import com.google.android.material.appbar.AppBarLayout
@@ -15,11 +16,10 @@ import com.sec.sesl.tester.BuildConfig
 import com.sec.sesl.tester.R
 import com.sec.sesl.tester.databinding.ActivityAboutCustomBinding
 import dev.oneuiproject.oneui.ktx.invokeOnBack
-import dev.oneuiproject.oneui.ktx.isInMultiWindowModeCompat
 import dev.oneuiproject.oneui.ktx.semSetToolTipText
 import dev.oneuiproject.oneui.ktx.setEnableRecursive
 import dev.oneuiproject.oneui.utils.DeviceLayoutUtil
-import dev.oneuiproject.oneui.widget.AdaptiveCoordinatorLayout.Companion.MARGIN_PROVIDER_ADP_DEFAULT
+import dev.oneuiproject.oneui.widget.AdaptiveCoordinatorLayout.Companion.DEFAULT_SIDE_INSET_STRATEGY
 import dev.oneuiproject.oneuiexample.ui.customabout.CustomAboutActivity.ContentState.DISABLED
 import dev.oneuiproject.oneuiexample.ui.customabout.CustomAboutActivity.ContentState.ENABLED
 import dev.oneuiproject.oneuiexample.ui.customabout.CustomAboutActivity.ContentState.UNSET
@@ -42,7 +42,7 @@ class CustomAboutActivity : AppCompatActivity(){
         super.onCreate(savedInstanceState)
         mBinding = ActivityAboutCustomBinding.inflate(layoutInflater)
         mBinding.root.let {
-            it.configureAdaptiveMargin(MARGIN_PROVIDER_ADP_DEFAULT, mBinding.aboutBottomContainer)
+            it.setSideInsetStrategy(DEFAULT_SIDE_INSET_STRATEGY, mBinding.aboutBottomContainer)
             setContentView(it)
         }
 
@@ -58,7 +58,7 @@ class CustomAboutActivity : AppCompatActivity(){
     private fun applyInsetIfNeeded() {
         if (Build.VERSION.SDK_INT >= 30 && !window.decorView.fitsSystemWindows) {
             mBinding.root.setOnApplyWindowInsetsListener { _, insets ->
-                val systemBarsInsets = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+                val systemBarsInsets = insets.getInsets(WindowInsets.Type.systemBars())
                 mBinding.root.setPadding(
                     systemBarsInsets.left, systemBarsInsets.top,
                     systemBarsInsets.right, systemBarsInsets.bottom
@@ -131,7 +131,7 @@ class CustomAboutActivity : AppCompatActivity(){
 
     private fun refreshAppBar(config: Configuration) {
         if (config.orientation != Configuration.ORIENTATION_LANDSCAPE
-            && !isInMultiWindowModeCompat
+            && !isInMultiWindowMode
         ) {
             mBinding.aboutAppBar.apply {
                 seslSetCustomHeightProportion(true, 0.5f)//expanded
@@ -155,7 +155,7 @@ class CustomAboutActivity : AppCompatActivity(){
     }
 
     private fun initContent() {
-        val appIcon = getDrawable(R.mipmap.ic_launcher)
+        val appIcon = AppCompatResources.getDrawable(this,R.mipmap.ic_launcher)
         mBinding.aboutHeaderAppIcon.setImageDrawable(appIcon)
         mBinding.aboutBottomAppIcon.setImageDrawable(appIcon)
         mBinding.aboutHeaderAppVersion.text = "Version ${BuildConfig.VERSION_NAME}"
@@ -249,7 +249,7 @@ class CustomAboutActivity : AppCompatActivity(){
         callbackIsActiveState.value = (enable
             ?: (mBinding.aboutAppBar.seslIsCollapsed()
                     && DeviceLayoutUtil.isPortrait(resources.configuration)
-                    && !isInMultiWindowModeCompat))
+                    && !isInMultiWindowMode))
     }
 
     private enum class ContentState{

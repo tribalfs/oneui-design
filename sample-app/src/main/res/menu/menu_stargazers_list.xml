@@ -7,16 +7,8 @@
     <item
         android:id="@+id/menu_sg_loading"
         android:title="Search"
-        android:visible="true"
-        android:icon="@drawable/sesl_swipe_refresh_animated"
-        app:showAsAction="always" />
-
-    <item
-        android:id="@+id/menu_sg_search"
-        android:title="Search"
-        android:visible="true"
-        android:icon="@drawable/oui_des_ic_ab_search"
-        app:iconTint="?actionMenuTextColor"
+        android:visible="false"
+        android:icon="@drawable/sesl_progress"
         app:showAsAction="always" />
 
 

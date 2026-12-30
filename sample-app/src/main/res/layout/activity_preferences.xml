@@ -5,7 +5,6 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/toolbar_layout"
     android:layout_width="match_parent"
-    android:background="@android:color/transparent"
     android:layout_height="match_parent"
     app:expanded="false"
     tools:title="ToolbarLayout">
@@ -13,6 +12,8 @@
     <dev.oneuiproject.oneui.widget.RoundedFrameLayout
         android:id="@+id/frag_container"
         android:layout_width="match_parent"
+        android:clipChildren="false"
+        android:clipToPadding="false"
         android:layout_height="match_parent" />
 
 </dev.oneuiproject.oneui.layout.ToolbarLayout>

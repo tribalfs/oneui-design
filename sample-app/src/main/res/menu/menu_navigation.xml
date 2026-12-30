@@ -11,18 +11,31 @@
         app:actionViewClass="dev.oneuiproject.oneui.navigation.widget.DrawerCategoryItemView" />
 
     <group android:id="@+id/group1">
+        <item
+            android:id="@+id/recyclerview_dest"
+            android:icon="@drawable/ic_oui_list_search"
+            android:title="RecyclerViews"
+            app:showAsAction="always"
+            app:tint="#ff909090" />
 
         <item
             android:id="@+id/progressbar_dest"
-            android:icon="@drawable/drawer_page_icon_progressbar"
+            android:icon="@drawable/ic_oui_speed_player"
             android:title="ProgressBar"
             app:showAsAction="always"
             app:tint="#ff909090"
             tools:ignore="" />
 
         <item
+            android:id="@+id/tabs_dest"
+            android:icon="@drawable/ic_oui_navigationbar"
+            android:title="Navigation"
+            app:showAsAction="always"
+            app:tint="#ff909090" />
+
+        <item
             android:id="@+id/seekbar_dest"
-            android:icon="@drawable/drawer_page_icon_seekbar"
+            android:icon="@drawable/ic_oui_arrow_to_right"
             android:title="SeekBar"
             app:showAsAction="always"
             app:tint="#ff909090" />
@@ -43,17 +56,32 @@
             app:showAsAction="always"
             app:tint="#ff909090" />
 
+
         <item
-            android:id="@+id/tabs_dest"
-            android:icon="@drawable/ic_oui_navigationbar"
-            android:title="Navigation"
+            android:id="@+id/floatingdock_dest"
+            android:icon="@drawable/ic_oui_clipboard"
+            android:title="Floating Dock"
             app:showAsAction="always"
             app:tint="#ff909090" />
 
         <item
-            android:id="@+id/recyclerview_dest"
-            android:icon="@drawable/ic_oui_refresh"
-            android:title="RecyclerViews"
+            android:id="@+id/buttons_dest"
+            android:icon="@drawable/ic_oui_sysbar_docked"
+            android:title="Buttons"
+            app:showAsAction="always"
+            app:tint="#ff909090" />
+
+        <item
+            android:id="@+id/custom_item_views_dest"
+            android:icon="@drawable/ic_oui_list_extended"
+            android:title="Item Views"
+            app:showAsAction="always"
+            app:tint="#ff909090" />
+
+        <item
+            android:id="@+id/suggestion_dest"
+            android:icon="@drawable/ic_oui_tips_outline"
+            android:title="Suggestions"
             app:showAsAction="always"
             app:tint="#ff909090" />
 

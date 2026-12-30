@@ -2,10 +2,9 @@ package dev.oneuiproject.oneuiexample.ui.main.fragments.recyclerview.stargazers
 
 import android.content.Intent
 import android.content.res.Configuration
-import android.os.Build
+import android.graphics.drawable.Animatable
 import android.os.Bundle
 import android.util.LayoutDirection
-import android.util.Log
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
@@ -15,20 +14,21 @@ import androidx.appcompat.widget.SearchView
 import androidx.core.graphics.toColorInt
 import androidx.core.view.MenuProvider
 import androidx.core.view.isVisible
+import androidx.core.widget.SeslScrollable
 import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.picker.helper.getRoundedCornerColor
 import androidx.recyclerview.widget.ItemTouchHelper.END
 import androidx.recyclerview.widget.ItemTouchHelper.START
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.snackbar.Snackbar
 import com.sec.sesl.tester.R
 import com.sec.sesl.tester.databinding.FragmentStargazersBinding
 import com.sec.sesl.tester.databinding.ViewStargazersOptionsDialogBinding
 import dagger.hilt.android.AndroidEntryPoint
-import dev.oneuiproject.oneui.delegates.AppBarAwareYTranslator
-import dev.oneuiproject.oneui.delegates.ViewYTranslator
 import dev.oneuiproject.oneui.dialog.ProgressDialog
 import dev.oneuiproject.oneui.dialog.ProgressDialog.ProgressStyle
 import dev.oneuiproject.oneui.ktx.dpToPx
@@ -39,44 +39,46 @@ import dev.oneuiproject.oneui.layout.ToolbarLayout
 import dev.oneuiproject.oneui.layout.ToolbarLayout.SearchModeOnBackBehavior
 import dev.oneuiproject.oneui.layout.ToolbarLayout.SearchModeOnBackBehavior.CLEAR_DISMISS
 import dev.oneuiproject.oneui.layout.startActionMode
-import dev.oneuiproject.oneui.recyclerview.ktx.configureImmBottomPadding
 import dev.oneuiproject.oneui.recyclerview.ktx.configureItemSwipeAnimator
 import dev.oneuiproject.oneui.recyclerview.ktx.enableCoreSeslFeatures
 import dev.oneuiproject.oneui.recyclerview.ktx.hideSoftInputOnScroll
 import dev.oneuiproject.oneui.utils.ItemDecorRule
 import dev.oneuiproject.oneui.utils.SemItemDecoration
+import dev.oneuiproject.oneui.utils.showTipPopUp
 import dev.oneuiproject.oneui.widget.TipPopup
 import dev.oneuiproject.oneuiexample.data.stargazers.model.ActionModeSearch
 import dev.oneuiproject.oneuiexample.data.stargazers.model.FetchState
-import dev.oneuiproject.oneuiexample.ui.main.MainActivity
 import dev.oneuiproject.oneuiexample.ui.main.MainViewModel
-import dev.oneuiproject.oneuiexample.ui.main.core.base.AbsBaseFragment
-import dev.oneuiproject.oneuiexample.ui.main.core.util.autoCleared
-import dev.oneuiproject.oneuiexample.ui.main.core.util.launchAndRepeatWithViewLifecycle
-import dev.oneuiproject.oneuiexample.ui.main.core.util.showTipPopup
+import dev.oneuiproject.oneuiexample.ui.main.core.base.OneUiAppBaseFragment
+import dev.oneuiproject.oneuiexample.ui.main.core.base.OneUiAppMainLayoutHost
+import dev.oneuiproject.oneui.ktx.autoCleared
+import dev.oneuiproject.oneui.ktx.findViewOfType
+import dev.oneuiproject.oneui.ktx.setSearchableInfoFrom
+import dev.oneuiproject.oneui.ktx.updateMarginsRelative
+import dev.oneuiproject.oneui.ktx.launchAndRepeatWithViewLifecycle
 import dev.oneuiproject.oneuiexample.ui.main.core.util.suggestiveSnackBar
 import dev.oneuiproject.oneuiexample.ui.main.fragments.recyclerview.RvParentViewModel
 import dev.oneuiproject.oneuiexample.ui.main.fragments.recyclerview.stargazers.StargazerProfileActivity.Companion.KEY_STARGAZER
 import dev.oneuiproject.oneuiexample.ui.main.fragments.recyclerview.stargazers.adapter.StargazersAdapter
-import dev.oneuiproject.oneuiexample.ui.main.fragments.recyclerview.stargazers.model.StargazersListItemUiModel
 import dev.oneuiproject.oneuiexample.ui.main.fragments.recyclerview.stargazers.model.StargazersListItemUiModel.StargazerItem
+import dev.oneuiproject.oneuiexample.ui.main.fragments.recyclerview.stargazers.util.startAnimation
+import dev.oneuiproject.oneuiexample.ui.main.fragments.recyclerview.stargazers.util.stopAnimation
 import dev.oneuiproject.oneuiexample.ui.main.fragments.recyclerview.stargazers.util.toSearchOnActionMode
 import dev.oneuiproject.oneuiexample.ui.main.fragments.recyclerview.stargazers.util.updateIndexer
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
-import javax.inject.Inject
-import kotlin.getValue
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import dev.oneuiproject.oneui.R as iconsLibR
 
 @AndroidEntryPoint
-class StargazersFragment : AbsBaseFragment(R.layout.fragment_stargazers),
-    ViewYTranslator by AppBarAwareYTranslator() {
+class StargazersFragment : OneUiAppBaseFragment(R.layout.fragment_stargazers) {
 
     private val binding by autoCleared { FragmentStargazersBinding.bind(requireView()) }
     private val viewModel: StargazersViewModel by viewModels()
     private val parentViewModel by viewModels<RvParentViewModel>({ requireParentFragment() })
-    private lateinit var navDrawerLayout: NavDrawerLayout
+    private lateinit var drawerLayout: NavDrawerLayout
     private val mainViewModel by activityViewModels<MainViewModel>()
 
     private val stargazersAdapter: StargazersAdapter by lazy {
@@ -90,48 +92,30 @@ class StargazersFragment : AbsBaseFragment(R.layout.fragment_stargazers),
     private var lastStateReceived: FetchState? = null
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-        (requireActivity() as MainActivity).let {
-            navDrawerLayout = it.drawerLayout
-            it.addMenuProvider(menuProvider, viewLifecycleOwner, Lifecycle.State.RESUMED)
-        }
+        drawerLayout = (requireActivity() as OneUiAppMainLayoutHost).getLayout() as NavDrawerLayout
+        requireActivity().addMenuProvider(menuProvider, viewLifecycleOwner, Lifecycle.State.RESUMED)
 
-        configureRecyclerView()
+        setupRecyclerView()
         configureSwipeRefresh()
         configureItemSwipeAnimator()
         observeUIState()
 
-        if (viewModel.isSearchMode) navDrawerLayout.launchSearchMode(CLEAR_DISMISS)
+        if (viewModel.isSearchMode) drawerLayout.launchSearchMode(CLEAR_DISMISS)
         if (viewModel.isActionMode) {
             launchActionMode(viewModel.initialSelectedIds)
             viewModel.initialSelectedIds = null //not anymore needed
         }
 
-        showTipPopup(
+        showTipPopUp(
             message = "Swipe left to call, swipe right to message.",
-            delayMillis = 1_000,
+            delay = 1.seconds,
             getAnchor = { binding.recyclerView.layoutManager!!.findViewByPosition(2) },
             onCreate = {
                 rvTipView = this
                 setAction("Close") { }
             }
         )
-
-        binding.fab.setOnClickListener {
-            showTipPopup(
-                message = "Star these github repositories: " +
-                        "\n• OneUI Design lib" +
-                        "\n• sesl-androidx " +
-                        "\n• sesl-material.",
-                getAnchor = { it },
-                expanded = true,
-                mode = TipPopup.Mode.NORMAL,
-                dismissOnPaused = false
-            ) {
-                fabTipPopup = this
-                setBackgroundColorWithAlpha("#EAB65205".toColorInt())
-            }
-        }
+        super.onViewCreated(view, savedInstanceState)
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -139,6 +123,40 @@ class StargazersFragment : AbsBaseFragment(R.layout.fragment_stargazers),
         rvTipView?.update()
         fabTipPopup?.update()
     }
+
+    override fun onResume() {
+        super.onResume()
+        drawerLayout.showHomeSearchView(searchModeListener, searchViewStyle = searchViewStyle)
+        (requireActivity() as OneUiAppMainLayoutHost).getFabContainer()?.apply {
+            isVisible = true
+            // actual fab
+            findViewOfType<FloatingActionButton>()?.setOnClickListener {
+                showTipPopUp(
+                    message = "Star these github repositories: " +
+                            "\n• OneUI Design lib" +
+                            "\n• sesl-androidx " +
+                            "\n• sesl-material.",
+                    getAnchor = { it },
+                    expanded = true,
+                    mode = TipPopup.Mode.NORMAL,
+                    dismissOnStop = false
+                ) {
+                    fabTipPopup = this
+                    setBackgroundColorWithAlpha("#EAB65205".toColorInt())
+                }
+            }
+        }
+    }
+
+    override fun onPause() {
+        drawerLayout.hideHomeSearchView()
+        (requireActivity() as OneUiAppMainLayoutHost).getFabContainer()?.apply {
+            isVisible = false
+            findViewOfType<FloatingActionButton>()?.setOnClickListener(null)
+        }
+        super.onPause()
+    }
+
 
     override fun onDestroyView() {
         super.onDestroyView()
@@ -149,54 +167,48 @@ class StargazersFragment : AbsBaseFragment(R.layout.fragment_stargazers),
         }
     }
 
-    private fun configureRecyclerView() {
+    private fun setupRecyclerView() {
         binding.recyclerView.apply rv@{
             setLayoutManager(LinearLayoutManager(requireContext()))
             setAdapter(stargazersAdapter.also { it.setupOnClickListeners() })
             addItemDecoration(
-                SemItemDecoration(requireContext(),
-                    dividerRule = ItemDecorRule.SELECTED{
+                SemItemDecoration(
+                    requireContext(),
+                    dividerRule = ItemDecorRule.SELECTED {
                         it.itemViewType == StargazerItem.VIEW_TYPE
                     },
-                    subHeaderRule = ItemDecorRule.SELECTED{
-                        it.itemViewType == StargazersListItemUiModel.SeparatorItem.VIEW_TYPE
+                    subHeaderRule = ItemDecorRule.SELECTED {
+                        it.itemViewType != StargazerItem.VIEW_TYPE
                     }
                 ).apply { setDividerInsetStart(78.dpToPx(resources)) }
             )
             setItemAnimator(null)
-            enableCoreSeslFeatures(fastScrollerEnabled = false)
+            enableCoreSeslFeatures(
+                fastScrollerEnabled = false,
+                indexTipTopPadding = 70.dpToPx(resources)
+            )
             stargazersAdapter.configureWith(this)
-            binding.fab.hideOnScroll(this@rv/*, binding.indexscrollView*/)
             binding.indexscrollView.attachToRecyclerView(this@rv)
             hideSoftInputOnScroll()
-            if (Build.VERSION.SDK_INT >= 30){
-                configureImmBottomPadding(navDrawerLayout)
-            }
         }
-
-        translateYWithAppBar(
-            setOf(binding.nsvNoItem, binding.loadingPb),
-            navDrawerLayout.appBarLayout,
-            this@StargazersFragment
-        )
     }
 
 
     private fun configureSwipeRefresh() {
-        /*binding.swiperefreshView.apply {
+        binding.swiperefreshView.apply {
             setOnRefreshListener {
                 viewModel.refreshStargazers()
                 viewLifecycleOwner.lifecycleScope.launch {
-                    delay(SWITCH_TO_HPB_DELAY)
+                    delay(SWITCH_TO_MENU_LOADING_DELAY.milliseconds)
                     isRefreshing = false
-                    //We are switching to less intrusive horizontal progress bar
+                    //We are switching to less intrusive toolbar progress bar
                     //if refreshing is not yet completed at this moment
                     if (viewModel.stargazersListScreenStateFlow.value.fetchStatus == FetchState.REFRESHING) {
-                        binding.horizontalPb.isVisible = true
+                        menuProvider.showLoading = true
                     }
                 }
             }
-        }*/
+        }
 
         binding.retryBtn.apply {
             setOnClickListener {
@@ -228,7 +240,9 @@ class StargazersFragment : AbsBaseFragment(R.layout.fragment_stargazers),
 
             launch {
                 viewModel.showFabStateFlow
-                    .collectLatest { binding.fab.isVisible = it }
+                    .collectLatest {
+                        (requireActivity() as OneUiAppMainLayoutHost).getFabContainer()?.isVisible = it
+                    }
             }
 
             launch {
@@ -240,9 +254,9 @@ class StargazersFragment : AbsBaseFragment(R.layout.fragment_stargazers),
                         }
 
                         val shouldAutoRefresh = it.lastRefresh != 0L &&
-                                (System.currentTimeMillis() - it.lastRefresh) > 1000*60*60*15
+                                (System.currentTimeMillis() - it.lastRefresh) > 1000 * 60 * 60 * 15
 
-                        if (shouldAutoRefresh){
+                        if (shouldAutoRefresh) {
                             //Just do it silently
                             viewModel.refreshStargazers(false)
                         }
@@ -251,9 +265,9 @@ class StargazersFragment : AbsBaseFragment(R.layout.fragment_stargazers),
 
             launch {
                 viewModel.userMessage
-                    .collect{
-                        if (it != null){
-                            suggestiveSnackBar(it, duration = Snackbar.LENGTH_SHORT)
+                    .collect {
+                        if (it != null) {
+                            suggestiveSnackBar(msg = it, duration = Snackbar.LENGTH_SHORT)
                             viewModel.setUserMessageShown()
                         }
                     }
@@ -262,9 +276,9 @@ class StargazersFragment : AbsBaseFragment(R.layout.fragment_stargazers),
             launch {
                 mainViewModel.isCtrlKeyPressed
                     .collect {
-                        Log.d("XXX", "observeUIState: isCtrlKeyPressed $it")
                         binding.recyclerView.seslSetCtrlkeyPressed(it)
-                        parentViewModel.isTabLayoutEnabled = !it && with(viewModel) {!isActionMode && !isSearchMode}
+                        parentViewModel.isTabLayoutEnabled =
+                            !it && with(viewModel) { !isActionMode && !isSearchMode }
                     }
             }
         }
@@ -279,44 +293,48 @@ class StargazersFragment : AbsBaseFragment(R.layout.fragment_stargazers),
             FetchState.INITING -> {
                 binding.loadingPb.isVisible = true
             }
+
             FetchState.INIT_ERROR,
             FetchState.REFRESH_ERROR -> {
                 binding.loadingPb.isVisible = false
-                binding.horizontalPb.isVisible = false
+                menuProvider.showLoading = false
                 binding.retryBtn.isVisible = isEmpty
             }
+
             FetchState.INITED,
             FetchState.REFRESHED -> {
                 binding.loadingPb.isVisible = false
-                binding.horizontalPb.isVisible = false
+                menuProvider.showLoading = false
                 binding.retryBtn.isVisible = false
             }
-            FetchState.REFRESHING -> {
-                // binding.loadingPb.isVisible = false
-                // binding.horizontalPb.isVisible = true
-                binding.retryBtn.isVisible = false
 
+            FetchState.REFRESHING -> {
+                binding.retryBtn.isVisible = false
             }
         }
     }
 
     private fun updateRecyclerViewVisibility(visible: Boolean, noItemText: String) {
-        binding.nsvNoItem.isVisible = !visible
-        binding.recyclerView.isVisible = visible
-        binding.indexscrollView.isVisible = visible
         binding.tvNoItem.text = noItemText
+        if (binding.recyclerView.isVisible != visible || binding.nsvNoItem.isVisible != !visible) {
+            binding.nsvNoItem.isVisible = !visible
+            binding.recyclerView.isVisible = visible
+            binding.indexscrollView.isVisible = visible
+            rebindFloatingScrollView()
+        }
     }
 
 
     private fun StargazersAdapter.setupOnClickListeners() {
         onClickItem = { stargazer, position, vh ->
             if (isActionMode) {
-               toggleItem(stargazer.toStableId(), position)
+                toggleItem(stargazer.toStableId(), position)
             } else {
                 when (stargazer) {
                     is StargazerItem -> {
                         openProfileActivity(vh, stargazer)
                     }
+
                     else -> Unit
                 }
             }
@@ -329,7 +347,7 @@ class StargazersFragment : AbsBaseFragment(R.layout.fragment_stargazers),
     }
 
     private fun openProfileActivity(
-        vh: StargazersAdapter.ViewHolder,
+        vh: StargazersAdapter.ItemViewHolder,
         stargazer: StargazerItem
     ) {
         requireActivity().startActivity(
@@ -361,19 +379,27 @@ class StargazersFragment : AbsBaseFragment(R.layout.fragment_stargazers),
             onSwiped = { position, swipeDirection, _ ->
                 val stargazer =
                     (stargazersAdapter.getItemByPosition(position) as StargazerItem).stargazer
-                if (navDrawerLayout.layoutDirection == LayoutDirection.LTR){
-                    if (swipeDirection == START ) showMessagingProgressDialog(stargazer.name ?: stargazer.login)
-                    if (swipeDirection == END) showCallingProgressDialog(stargazer.name ?: stargazer.login)
+                if (drawerLayout.layoutDirection == LayoutDirection.LTR) {
+                    if (swipeDirection == START) showMessagingProgressDialog(
+                        stargazer.name ?: stargazer.login
+                    )
+                    if (swipeDirection == END) showCallingProgressDialog(
+                        stargazer.name ?: stargazer.login
+                    )
                 } else {
-                    if (swipeDirection == END ) showMessagingProgressDialog(stargazer.name ?: stargazer.login)
-                    if (swipeDirection == START) showCallingProgressDialog(stargazer.name ?: stargazer.login)
+                    if (swipeDirection == END) showMessagingProgressDialog(
+                        stargazer.name ?: stargazer.login
+                    )
+                    if (swipeDirection == START) showCallingProgressDialog(
+                        stargazer.name ?: stargazer.login
+                    )
                 }
                 true
             }
         )
     }
 
-    private fun showCallingProgressDialog(name: String){
+    private fun showCallingProgressDialog(name: String) {
         val dialog = ProgressDialog(requireContext()).apply {
             setMessage("Calling $name...")
             isIndeterminate = true
@@ -381,21 +407,23 @@ class StargazersFragment : AbsBaseFragment(R.layout.fragment_stargazers),
             show()
         }
         viewLifecycleOwner.lifecycleScope.launch {
-            delay(4_000)
+            delay(4_000.milliseconds)
             dialog.dismiss()
         }
     }
 
-    private fun showMessagingProgressDialog(name: String){
+    private fun showMessagingProgressDialog(name: String) {
         val dialog = ProgressDialog(requireContext()).apply {
             setMessage("Sending message to $name...")
             isIndeterminate = false
-            setProgressStyle(ProgressStyle.HORIZONTAL)
+            setProgressStyle(ProgressStyle.CIRCLE)
             show()
         }
         viewLifecycleOwner.lifecycleScope.launch {
             dialog.apply {
-                for (p in 0..100) { progress = p; delay(50) }
+                for (p in 0..100) {
+                    progress = p; delay(50.milliseconds)
+                }
                 dismiss()
             }
         }
@@ -409,7 +437,7 @@ class StargazersFragment : AbsBaseFragment(R.layout.fragment_stargazers),
         stargazersAdapter.toggleActionMode(true, selectedIds)
 
         val contactsSettings = viewModel.stargazersSettingsStateFlow.value
-        navDrawerLayout.startActionMode(
+        drawerLayout.startActionMode(
             onInflateMenu = { menu, menuInflater ->
                 menuInflater.inflate(R.menu.menu_stargazers_am, menu)
             },
@@ -424,7 +452,7 @@ class StargazersFragment : AbsBaseFragment(R.layout.fragment_stargazers),
                     "$selectedCount contacts selected for ${it.title}",
                     duration = Snackbar.LENGTH_SHORT
                 )
-                this@StargazersFragment.navDrawerLayout.endActionMode()
+                this@StargazersFragment.drawerLayout.endActionMode()
                 true
             },
             onSelectAll = { isChecked -> stargazersAdapter.onToggleSelectAll(isChecked) },
@@ -437,9 +465,29 @@ class StargazersFragment : AbsBaseFragment(R.layout.fragment_stargazers),
     }
 
     private val menuProvider = object : MenuProvider {
+        private var loadingMenuItem: MenuItem? = null
+
+        var showLoading = false
+            set(value) {
+                field = value
+                updateLoadingAnimation(value)
+            }
+
+        private fun updateLoadingAnimation(show: Boolean) {
+            val menuItem = loadingMenuItem ?: return
+            menuItem.isVisible = show
+            if (show) {
+                (menuItem.icon as Animatable).startAnimation()
+            } else {
+                (menuItem.icon as Animatable).stopAnimation()
+            }
+        }
+
         override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
             menuInflater.inflate(R.menu.menu_stargazers_list, menu)
             menu.findItem(R.id.menu_sg_options).setBadge(Badge.DOT)
+            loadingMenuItem = menu.findItem(R.id.menu_sg_loading)
+            updateLoadingAnimation(showLoading)
         }
 
         override fun onMenuItemSelected(menuItem: MenuItem): Boolean {
@@ -449,12 +497,7 @@ class StargazersFragment : AbsBaseFragment(R.layout.fragment_stargazers),
                     true
                 }
 
-                R.id.menu_sg_search -> {
-                    navDrawerLayout.launchSearchMode(CLEAR_DISMISS)
-                    true
-                }
-
-                else -> return false
+                else -> false
             }
         }
     }
@@ -473,22 +516,27 @@ class StargazersFragment : AbsBaseFragment(R.layout.fragment_stargazers),
 
             override fun onSearchModeToggle(searchView: SearchView, isActive: Boolean) {
                 if (isActive) {
-                    searchView.queryHint = "Search contact"
+                    searchView.queryHint = "Search stargazer"
+                    searchView.setSearchableInfoFrom(requireActivity())
                 } else {
                     viewModel.setQuery("")
                 }
                 parentViewModel.isTabLayoutEnabled = !(isActive || viewModel.isActionMode)
-
-                //Ignore if it's action mode search
-                if (viewModel.isActionMode) return
                 viewModel.isSearchMode = isActive
             }
         }
     }
 
     private fun ToolbarLayout.launchSearchMode(onBackBehavior: SearchModeOnBackBehavior) {
-        startSearchMode(searchModeListener, onBackBehavior)
+        startSearchMode(searchModeListener, onBackBehavior, searchViewStyle = searchViewStyle)
     }
+
+    private val searchViewStyle
+        get() = if (viewModel.stargazersSettingsStateFlow.value.aiSearchViewStyle) {
+            ToolbarLayout.SearchViewStyle.AI
+        } else {
+            ToolbarLayout.SearchViewStyle.DEFAULT
+        }
 
     private fun showOptionsDialog() {
         val contactSettings = viewModel.stargazersSettingsStateFlow.value
@@ -496,6 +544,7 @@ class StargazersFragment : AbsBaseFragment(R.layout.fragment_stargazers),
             swShowLetters.isChecked = contactSettings.isTextModeIndexScroll
             swAutohide.isChecked = contactSettings.autoHideIndexScroll
             swShowCancel.isChecked = contactSettings.actionModeShowCancel
+            swAiSearchStyle.isChecked = contactSettings.aiSearchViewStyle
             amsOptionsRg.check(
                 when (contactSettings.searchOnActionMode) {
                     ActionModeSearch.DISMISS -> R.id.amsDismiss
@@ -504,6 +553,7 @@ class StargazersFragment : AbsBaseFragment(R.layout.fragment_stargazers),
                 }
             )
         }
+
         AlertDialog.Builder(requireContext()).apply {
             setTitle("Stargazers options")
             setView(dialogBinding.root)
@@ -512,8 +562,17 @@ class StargazersFragment : AbsBaseFragment(R.layout.fragment_stargazers),
                 viewModel.setTextMode(dialogBinding.swShowLetters.isChecked)
                 viewModel.setAutoHide(dialogBinding.swAutohide.isChecked)
                 viewModel.setShowCancel(dialogBinding.swShowCancel.isChecked)
+                viewModel.setAiSearchViewStyle(dialogBinding.swAiSearchStyle.isChecked)
+                drawerLayout.showHomeSearchView(
+                    searchModeListener,
+                    searchViewStyle = if (dialogBinding.swAiSearchStyle.isChecked) {
+                        ToolbarLayout.SearchViewStyle.AI
+                    } else {
+                        ToolbarLayout.SearchViewStyle.DEFAULT
+                    }
+                )
                 viewModel.setActionModeSearchMode(
-                    when (dialogBinding.amsOptionsRg.checkedRadioButtonId){
+                    when (dialogBinding.amsOptionsRg.checkedRadioButtonId) {
                         R.id.amsNoDismiss -> ActionModeSearch.NO_DISMISS
                         R.id.amsConcurrent -> ActionModeSearch.CONCURRENT
                         else/*ActionModeSearch.DISMISS*/ -> ActionModeSearch.DISMISS
@@ -524,7 +583,35 @@ class StargazersFragment : AbsBaseFragment(R.layout.fragment_stargazers),
         }
     }
 
-    companion object {
-        const val SWITCH_TO_HPB_DELAY = 1_500L
+    override fun shouldExtendEdgeEffectTop() = true
+
+    override fun getFadingEdgeColor(): Int = requireContext().getRoundedCornerColor()
+
+    override fun onBottomOcclusionChanged(bottomOcclusion: Int, navBarInset: Int, ablCurrentHeight: Int) {
+        val isvAdditionMargin = (ablCurrentHeight - drawerLayout.appBarLayout.seslGetCollapsedHeight().toInt()).coerceAtLeast(0)
+
+        stargazersAdapter.footerHeight = bottomOcclusion + 10.dpToPx(resources)
+
+        if (resources.configuration.screenWidthDp >= 500) {
+            binding.indexscrollView.updateMarginsRelative(bottom = isvAdditionMargin)
+        } else {
+            val isvBaseMargin = resources.getDimensionPixelSize(R.dimen.indexscroll_base_bottom_margin)
+            binding.indexscrollView.updateMarginsRelative(bottom = isvBaseMargin + isvAdditionMargin)
+        }
     }
+
+    override fun getScrollingView(): SeslScrollable {
+        return if (viewModel.isEmptyList()) {
+            binding.nsvNoItem
+        } else {
+            binding.recyclerView
+        }
+    }
+
+    override fun getAppBarTranslationViews(): Set<View> = setOf(binding.noItemLayout, binding.loadingPb)
+
+    companion object {
+        const val SWITCH_TO_MENU_LOADING_DELAY = 1_500L
+    }
+
 }

@@ -8,12 +8,18 @@ import dev.oneuiproject.oneuiexample.ui.main.fragments.recyclerview.stargazers.m
 
 fun List<Stargazer>.toFilteredStargazerUiModelList(query: String): List<StargazersListItemUiModel> {
     val list = mutableListOf<StargazersListItemUiModel>()
+    var topSpacerAdded = false
 
     var previousChar: String? = null
     for (i in indices) {
         val item = this[i]
         val showItem = item.getSearchableString().containsAllTokensOf(query)
         if (showItem) {
+            if (!topSpacerAdded) {
+                list.add(StargazersListItemUiModel.TopBottomSpacer(true))
+                topSpacerAdded = true
+            }
+
             val char = item.getDisplayName()[0].toString().run { if (this.isDigitsOnly()) "#" else this.uppercase() }
             if (char != previousChar) {
                 list.add(StargazersListItemUiModel.SeparatorItem(char))
@@ -22,6 +28,11 @@ fun List<Stargazer>.toFilteredStargazerUiModelList(query: String): List<Stargaze
             list.add(StargazersListItemUiModel.StargazerItem(item))
         }
     }
+
+    if (list.size > 1) {
+        list.add(StargazersListItemUiModel.TopBottomSpacer(false))
+    }
+
     return list
 }
 
@@ -33,6 +44,7 @@ fun List<StargazersListItemUiModel>.toStringsList(): List<String> {
             is StargazersListItemUiModel.SeparatorItem -> model.indexText
             is StargazersListItemUiModel.StargazerItem -> model.stargazer.getDisplayName().run{
                 if (!first().isLetterOrDigit()) "#" else this}
+            is StargazersListItemUiModel.TopBottomSpacer -> ""
         }
     }
 }

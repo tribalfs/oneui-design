@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/main_nav"
-    app:startDestination="@+id/progressbar_dest">
+    app:startDestination="@+id/recyclerview_dest">
 
     <fragment
         android:id="@+id/progressbar_dest"
@@ -21,7 +21,7 @@
         android:id="@+id/seekbar_dest"
         android:name="dev.oneuiproject.oneuiexample.ui.main.fragments.seekbar.SeekBarFragment"
         android:label="OneUI design"
-        tools:layout="@layout/fragment_seek_bar">
+        tools:layout="@layout/fragment_seekbars">
 
         <argument
             android:name="toolbarLayoutSubtitle"
@@ -82,7 +82,7 @@
         android:id="@+id/widgets_dest"
         android:name="dev.oneuiproject.oneuiexample.ui.main.fragments.widgets.WidgetsFragment"
         android:label="OneUI design"
-        tools:layout="@layout/fragment_widgets">
+        tools:layout="@layout/fragment_misc_widgets">
 
         <argument
             android:name="toolbarLayoutSubtitle"
@@ -90,9 +90,72 @@
             app:argType="string" />
     </fragment>
 
+    <fragment
+        android:id="@+id/buttons_dest"
+        android:name="dev.oneuiproject.oneuiexample.ui.main.fragments.widgets.ButtonsFragment"
+        android:label="OneUI design"
+        tools:layout="@layout/fragment_buttons">
+
+        <argument
+            android:name="toolbarLayoutSubtitle"
+            android:defaultValue="Buttons"
+            app:argType="string" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/custom_item_views_dest"
+        android:name="dev.oneuiproject.oneuiexample.ui.main.fragments.widgets.CustomItemViewsFragment"
+        android:label="OneUI design"
+        tools:layout="@layout/fragment_custom_item_views">
+
+        <argument
+            android:name="toolbarLayoutSubtitle"
+            android:defaultValue="Custom Item Views"
+            app:argType="string" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/suggestion_dest"
+        android:name="dev.oneuiproject.oneuiexample.ui.main.fragments.suggestions.SuggestionsFragment"
+        android:label="OneUI design"
+        tools:layout="@layout/fragment_suggestions">
+
+        <argument
+            android:name="toolbarLayoutSubtitle"
+            android:defaultValue="AppBar Suggestions"
+            app:argType="string" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/floatingdock_dest"
+        android:name="dev.oneuiproject.oneuiexample.ui.main.fragments.floatingdock.FloatingDockFragment"
+        android:label="OneUI design"
+        tools:layout="@layout/fragment_floating_dock">
+
+        <argument
+            android:name="toolbarLayoutSubtitle"
+            android:defaultValue="Floating Dock"
+            app:argType="string" />
+    </fragment>
+
     <activity
         android:id="@+id/custom_about_dest"
         android:name="dev.oneuiproject.oneuiexample.ui.customabout.CustomAboutActivity"
-        android:label="OneUI design" />
+        android:label="OneUI design">
+        <argument
+            android:name="activityIsPopOver"
+            android:defaultValue="true"
+            app:argType="boolean" />
+    </activity>
+
+    <activity
+        android:id="@+id/settings_dest"
+        android:name="dev.oneuiproject.oneuiexample.ui.preference.PreferenceActivity"
+        android:label="PreferenceActivity" >
+        <argument
+            android:name="activityIsPopOver"
+            android:defaultValue="true"
+            app:argType="boolean" />
+    </activity>
 
 </navigation>

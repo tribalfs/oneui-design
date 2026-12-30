@@ -5,5 +5,6 @@ data class StargazersSettings(
     val autoHideIndexScroll: Boolean = true,
     val searchOnActionMode: ActionModeSearch = ActionModeSearch.DISMISS,
     val actionModeShowCancel: Boolean = false,
+    val aiSearchViewStyle: Boolean = false,
     val lastRefresh: Long = 0L,
 )

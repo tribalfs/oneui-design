@@ -53,12 +53,27 @@
 
             <meta-data
                 android:name="android.app.searchable"
-                android:resource="@xml/searchable" />
+                android:resource="@xml/searchable_info" />
 
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <action android:name="android.intent.action.SEARCH" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!--Same as MainActivity but without configChanges handling (recreated on config change)-->
+        <activity
+            android:name="dev.oneuiproject.oneuiexample.ui.main.RecreatingMainActivity"
+            android:launchMode="singleTop"
+            android:exported="false">
+
+            <meta-data
+                android:name="android.app.searchable"
+                android:resource="@xml/searchable_info" />
+
+            <intent-filter>
+                <action android:name="android.intent.action.SEARCH" />
             </intent-filter>
         </activity>
 
@@ -86,7 +101,7 @@
 
         <provider
             android:name="androidx.core.content.FileProvider"
-            android:authorities="com.tribalfs.oneuisample8.provider"
+            android:authorities="${applicationId}.provider"
             android:exported="false"
             android:grantUriPermissions="true">
             <meta-data

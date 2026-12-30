@@ -2,24 +2,51 @@
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/nsv"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="?roundedCornerColor"
     android:fillViewport="true"
+    android:overScrollMode="always"
     android:paddingHorizontal="10dp">
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="5000dp"
+        android:layout_height="match_parent"
         android:nestedScrollingEnabled="true"
         android:orientation="vertical">
 
         <dev.oneuiproject.oneui.widget.Separator
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:text="Pillar TabLayout" />
+
+        <dev.oneuiproject.oneui.widget.PillarTabLayout
+            android:id="@+id/pillar_tab_layout"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginVertical="8dp" />
+
+        <dev.oneuiproject.oneui.widget.Separator
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Pillar TabLayout Text" />
+
+        <dev.oneuiproject.oneui.widget.PillarTabLayout
+            android:id="@+id/pillar_tab_layout_text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginVertical="8dp" />
+
+        <dev.oneuiproject.oneui.widget.Separator
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAlignment="center"
             android:text="RoundedTabLayout" />
 
         <dev.oneuiproject.oneui.widget.RoundedTabLayout
-            android:id="@+id/borderTabs"
+            android:id="@+id/roundedTabs"
+            android:layout_gravity="center_horizontal"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="38dp">
@@ -27,58 +54,69 @@
             <com.google.android.material.tabs.TabItem
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Tab 1" />
+                android:text="Drawer Mode" />
 
             <com.google.android.material.tabs.TabItem
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Tab 2" />
+                android:text="Bottom Tab Mode" />
 
         </dev.oneuiproject.oneui.widget.RoundedTabLayout>
 
         <dev.oneuiproject.oneui.widget.Separator
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="MarginsTabLayout"
+            android:text="TabLayout - SubTab"
+            android:textAlignment="center"
+            tools:ignore="TextContrastCheck" />
+
+        <com.google.android.material.tabs.TabLayout
+            android:id="@+id/tabs_subtab"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            app:seslTabStyle="Sub"
+            app:tabGravity="center"
+            app:tabMode="scrollable">
+
+            <com.google.android.material.tabs.TabItem
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Subtab 1" />
+
+            <com.google.android.material.tabs.TabItem
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Subtab 2" />
+
+            <com.google.android.material.tabs.TabItem
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Subtab 3" />
+
+        </com.google.android.material.tabs.TabLayout>
+
+   <!--     <dev.oneuiproject.oneui.widget.Separator
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="TabLayout - Main(default)"
+            android:textAlignment="center"
             tools:ignore="TextContrastCheck" />
 
         <dev.oneuiproject.oneui.widget.RoundedLinearLayout
-            android:layout_width="match_parent"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:background="?android:colorBackground">
+            android:layout_gravity="center_horizontal"
+            android:background="?android:colorBackground"
+            android:orientation="vertical">
 
-            <dev.oneuiproject.oneui.widget.MarginsTabLayout
-                android:id="@+id/tabs_subtab"
-                app:seslTabStyle="Sub"
-                android:layout_width="match_parent"
-                app:tabMode="scrollable"
-                app:tabGravity="center"
-                android:layout_height="wrap_content">
-
-                <com.google.android.material.tabs.TabItem
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Subtab 1"/>
-
-                <com.google.android.material.tabs.TabItem
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Subtab 2"/>
-
-                <com.google.android.material.tabs.TabItem
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Subtab 3"/>
-
-            </dev.oneuiproject.oneui.widget.MarginsTabLayout>
-
-            <dev.oneuiproject.oneui.widget.MarginsTabLayout
+            <com.google.android.material.tabs.TabLayout
                 android:id="@+id/tabs_main"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                app:tabMode="sesl_weight_auto"
-                app:tabGravity="fill">
+                android:layout_width="wrap_content"
+                android:layout_height="56dp"
+                android:layout_gravity="center_horizontal"
+                app:tabGravity="fill"
+                app:tabMode="sesl_weight_auto">
 
                 <com.google.android.material.tabs.TabItem
                     android:layout_width="wrap_content"
@@ -88,8 +126,8 @@
 
                 <com.google.android.material.tabs.TabItem
                     android:layout_width="wrap_content"
-                    android:icon="@drawable/ic_clock_timer_tab"
                     android:layout_height="wrap_content"
+                    android:icon="@drawable/ic_clock_timer_tab"
                     android:text="Main tab 2" />
 
                 <com.google.android.material.tabs.TabItem
@@ -98,20 +136,63 @@
                     android:icon="@drawable/ic_clock_stopwatch_tab"
                     android:text="Main tab 3" />
 
-            </dev.oneuiproject.oneui.widget.MarginsTabLayout>
-        </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
+            </com.google.android.material.tabs.TabLayout>
+        </dev.oneuiproject.oneui.widget.RoundedLinearLayout>-->
 
         <dev.oneuiproject.oneui.widget.Separator
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="BottomNavigationView"
-            android:layout_marginTop="24dp"/>
+            android:text="TabLayout - Main Floating"
+            android:textAlignment="center"
+            tools:ignore="TextContrastCheck" />
 
         <dev.oneuiproject.oneui.widget.RoundedLinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:background="?android:colorBackground"
+            android:orientation="vertical">
+
+            <com.google.android.material.tabs.TabLayout
+                android:id="@+id/tabs_main_floating"
+                style="@style/OneUI.FloatingTabLayoutStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal">
+
+                <com.google.android.material.tabs.TabItem
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:icon="@drawable/ic_clock_alarm_tab"
+                    android:text="Main tab 1" />
+
+                <com.google.android.material.tabs.TabItem
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:icon="@drawable/ic_clock_timer_tab"
+                    android:text="Main tab 2" />
+
+                <com.google.android.material.tabs.TabItem
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:icon="@drawable/ic_clock_stopwatch_tab"
+                    android:text="Main tab 3" />
+
+            </com.google.android.material.tabs.TabLayout>
+        </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
+
+       <!-- <dev.oneuiproject.oneui.widget.Separator
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:background="?android:colorBackground">
+            android:textAlignment="center"
+            android:text="BottomNavigationView - TextIcon(default)" />
+
+        <dev.oneuiproject.oneui.widget.RoundedLinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="?android:colorBackground"
+            android:layout_gravity="center_horizontal"
+            android:orientation="vertical">
 
             <com.google.android.material.bottomnavigation.BottomNavigationView
                 android:id="@+id/tabs_bottomnav"
@@ -119,19 +200,90 @@
                 android:layout_height="wrap_content"
                 android:background="?android:colorBackground"
                 app:menu="@menu/menu_tabs_bnv_icon_menu" />
+        </dev.oneuiproject.oneui.widget.RoundedLinearLayout>-->
 
-            <Space
-                android:layout_width="wrap_content"
-                android:layout_height="24dp"/>
+       <!-- <dev.oneuiproject.oneui.widget.Separator
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAlignment="center"
+            android:text="BottomNavigationView - Text" />
+
+        <dev.oneuiproject.oneui.widget.RoundedLinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="?android:colorBackground"
+            android:layout_gravity="center_horizontal"
+            android:orientation="vertical">
 
             <com.google.android.material.bottomnavigation.BottomNavigationView
                 android:id="@+id/tabs_bottomnav_text"
                 style="?bottomNavigationTextStyle"
-                android:layout_width="match_parent"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:background="?android:colorBackground"
                 app:menu="@menu/menu_tabs_bnv_text_menu" />
+        </dev.oneuiproject.oneui.widget.RoundedLinearLayout>-->
+
+        <dev.oneuiproject.oneui.widget.Separator
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAlignment="center"
+            android:text="BottomNavigationView - Floating TextIcon" />
+
+        <dev.oneuiproject.oneui.widget.RoundedLinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:background="?android:colorBackground"
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
+
+            <com.google.android.material.bottomnavigation.BottomNavigationView
+                xmlns:android="http://schemas.android.com/apk/res/android"
+                android:id="@+id/tabs_bottomnav_blur"
+                style="?bottomNavigationFloatingTextIconStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                app:menu="@menu/menu_tabs_bnv_icon_menu" />
         </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
 
+        <dev.oneuiproject.oneui.widget.Separator
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAlignment="center"
+            android:text="DividerButtonLayout" />
+
+        <dev.oneuiproject.oneui.widget.RoundedLinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="52dp"
+            android:layout_gravity="center_horizontal"
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
+
+            <com.google.android.material.oneui.dividerbuttonlayout.DividerButtonLayout
+                android:id="@+id/divider_btns"
+                android:layout_gravity="bottom|center_horizontal"
+                android:clipToPadding="false"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="?android:colorBackground"
+                app:itemTextAppearanceActive="@style/RobotoMedium"
+                app:itemTextAppearanceInactive="@style/RobotoMedium"
+                app:menu="@menu/menu_divider_btns"/>
+        </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
+
+        <EditText
+            android:id="@+id/edit_text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginTop="12dp"
+            android:hint="Type here"
+            android:inputType="text"
+            android:importantForAutofill="no" />
+
+        <Space
+            android:layout_width="match_parent"
+            android:layout_height="200dp"/>
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

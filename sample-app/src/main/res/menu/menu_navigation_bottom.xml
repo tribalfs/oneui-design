@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    tools:ignore="AppCompatResource,HardcodedText,AlwaysShowAction">
+
+    <group android:id="@+id/group1">
+        <item
+            android:id="@+id/recyclerview_dest"
+            android:icon="@drawable/ic_oui_list_search"
+            android:title="RecyclerViews"
+            app:showAsAction="always"
+            app:tint="#ff909090" />
+
+        <item
+            android:id="@+id/progressbar_dest"
+            android:icon="@drawable/ic_oui_speed_player"
+            android:title="ProgressBar"
+            app:showAsAction="always"
+            app:tint="#ff909090"
+            tools:ignore="" />
+
+        <item
+            android:id="@+id/tabs_dest"
+            android:icon="@drawable/ic_oui_navigationbar"
+            android:title="Navigation"
+            app:showAsAction="always"
+            app:tint="#ff909090" />
+
+
+        <item
+            android:id="@+id/seekbar_dest"
+            android:icon="@drawable/ic_oui_arrow_to_right"
+            android:title="SeekBar"
+            app:showAsAction="always"
+            app:tint="#ff909090" />
+
+        <item
+            android:id="@+id/picker_dest"
+            android:icon="@drawable/ic_oui_calendar"
+            android:title="Pickers"
+            app:showAsAction="always"
+            app:tint="#ff909090" />
+
+
+        <item
+            android:id="@+id/qrcode_dest"
+            android:icon="@drawable/ic_oui_qr_code"
+            android:title="QRCode"
+            app:showAsAction="always"
+            app:tint="#ff909090" />
+
+        <item
+            android:id="@+id/floatingdock_dest"
+            android:icon="@drawable/ic_oui_clipboard"
+            android:title="Floating Dock"
+            app:showAsAction="always"
+            app:tint="#ff909090" />
+
+        <item
+            android:id="@+id/buttons_dest"
+            android:icon="@drawable/ic_oui_sysbar_docked"
+            android:title="Buttons"
+            app:showAsAction="always"
+            app:tint="#ff909090" />
+
+        <item
+            android:id="@+id/custom_item_views_dest"
+            android:icon="@drawable/ic_oui_list_extended"
+            android:title="Item Views"
+            app:showAsAction="always"
+            app:tint="#ff909090" />
+
+        <item
+            android:id="@+id/suggestion_dest"
+            android:icon="@drawable/ic_oui_tips_outline"
+            android:title="Suggestions"
+            app:showAsAction="always"
+            app:tint="#ff909090" />
+
+        <item
+            android:id="@+id/widgets_dest"
+            android:icon="@drawable/ic_oui_widget_outline"
+            android:title="Misc. Widgets"
+            app:showAsAction="always"
+            app:tint="#ff909090" />
+    </group>
+
+    <item
+        android:id="@+id/settings_dest"
+        android:icon="@drawable/ic_oui_settings_outline"
+        android:title="Settings"
+        app:showAsAction="always"
+        app:tint="#ff909090" />
+
+    <item
+        android:id="@+id/custom_about_dest"
+        android:icon="@drawable/ic_oui_info"
+        android:title="Custom About"
+        app:showAsAction="always"
+        app:tint="#ff909090" />
+
+</menu>

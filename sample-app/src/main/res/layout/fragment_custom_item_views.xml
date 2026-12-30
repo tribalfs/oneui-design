@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/nsv"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true"
+    android:overScrollMode="always"
+    android:background="?roundedCornerColor"
+    android:scrollbars="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="10dp">
+
+        <dev.oneuiproject.oneui.widget.Separator
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="CardItemView" />
+
+        <dev.oneuiproject.oneui.widget.RoundedLinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="?android:colorBackground"
+            android:orientation="vertical">
+
+            <dev.oneuiproject.oneui.widget.CardItemView
+                android:id="@+id/cardItemView"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:showTopDivider="false"
+                app:title="CardItemView" />
+
+            <dev.oneuiproject.oneui.widget.CardItemView
+                android:id="@+id/cardItemViewEndDrawable"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:drawableEnd="@drawable/ic_keyboard_arrow_right"
+                app:title="CardItemView" />
+
+            <dev.oneuiproject.oneui.widget.CardItemView
+                android:id="@+id/cardItemViewIcon"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:fullWidthDivider="true"
+                app:icon="@drawable/about_page_avatar_tribalfs"
+                app:title="CardItemView" />
+
+            <dev.oneuiproject.oneui.widget.CardItemView
+                android:id="@+id/cardItemViewStartAndEndIcon"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:fullWidthDivider="true"
+                app:icon="@drawable/about_page_avatar_tribalfs"
+                app:title="CardItemView"
+                app:drawableEnd="@drawable/ic_keyboard_arrow_right" />
+
+        </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
+
+        <dev.oneuiproject.oneui.widget.Separator
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="InputCardItemView" />
+
+        <dev.oneuiproject.oneui.widget.RoundedLinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="?android:colorBackground"
+            android:orientation="vertical">
+
+            <dev.oneuiproject.oneui.widget.InputCardItemView
+                android:id="@+id/inputCardItemView"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:showTopDivider="false"
+                app:title="Device name" />
+
+            <dev.oneuiproject.oneui.widget.InputCardItemView
+                android:id="@+id/inputCardItemViewHint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:hint="Tap to set a nickname"
+                app:title="Nickname" />
+
+            <dev.oneuiproject.oneui.widget.InputCardItemView
+                android:id="@+id/inputCardItemViewIcon"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:drawableEnd="@drawable/ic_keyboard_arrow_right"
+                app:icon="@drawable/about_page_avatar_tribalfs"
+                app:input="tribalfs"
+                app:title="Username"
+                app:userUpdatableInput="true" />
+
+            <dev.oneuiproject.oneui.widget.InputCardItemView
+                android:id="@+id/inputCardItemViewEditable"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="textPersonName"
+                app:hint="Enter your name"
+                app:inputEditable="true"
+                app:title="Name" />
+
+        </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
+
+        <dev.oneuiproject.oneui.widget.Separator
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="SwitchItemView" />
+
+        <dev.oneuiproject.oneui.widget.RoundedLinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="?android:colorBackground"
+            android:orientation="vertical">
+
+            <dev.oneuiproject.oneui.widget.SwitchItemView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:separateSwitch="true"
+                app:showTopDivider="false"
+                app:title="SwitchItemView" />
+
+            <dev.oneuiproject.oneui.widget.SwitchItemView
+                android:id="@+id/switchItemViewIcon"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:icon="@drawable/about_page_avatar_tribalfs"
+                app:title="SwitchItemView" />
+        </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
+
+        <dev.oneuiproject.oneui.widget.Separator
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="RadioItemViewGroup" />
+
+        <dev.oneuiproject.oneui.widget.RoundedFrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="?android:colorBackground"
+            android:orientation="vertical">
+
+            <dev.oneuiproject.oneui.widget.RadioItemViewGroup
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <dev.oneuiproject.oneui.widget.RadioItemView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:title="RadioItemView 1" />
+
+                <dev.oneuiproject.oneui.widget.RadioItemView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:title="RadioItemView 2" />
+
+                <dev.oneuiproject.oneui.widget.RadioItemView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:title="RadioItemView 3" />
+            </dev.oneuiproject.oneui.widget.RadioItemViewGroup>
+        </dev.oneuiproject.oneui.widget.RoundedFrameLayout>
+
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

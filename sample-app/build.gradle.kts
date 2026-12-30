@@ -1,17 +1,32 @@
-import org.jetbrains.kotlin.gradle.internal.config.LanguageFeature
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
+    alias(libs.plugins.rikka.refine)
     alias(libs.plugins.hilt.android)
     alias(libs.plugins.ksp)
     id ("kotlin-parcelize")
 }
 
+val githubAccessToken = runCatching {
+    val props = Properties()
+    val file = rootProject.file("github.properties")
+    if (file.exists()) {
+        file.inputStream().use { stream -> props.load(stream) }
+    }
+    props.getProperty("ghAccessToken")
+        ?: project.findProperty("ghAccessToken")?.toString()
+        ?: System.getenv("GH_ACCESS_TOKEN")
+        ?: System.getenv("GITHUB_ACCESS_TOKEN")
+        ?: ""
+}.getOrDefault("")
+
 android {
     namespace = "com.sec.sesl.tester"
 
     defaultConfig {
-        applicationId = "com.tribalfs.oneuisample8"
+        applicationId = "com.tribalfs.oneuisample9"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
     }
 
@@ -31,7 +46,12 @@ android {
     }
 
     buildTypes {
+        debug {
+            buildConfigField("String", "GITHUB_ACCESS_TOKEN", "\"$githubAccessToken\"")
+        }
         release {
+            // Never embed the token in distributable builds.
+            buildConfigField("String", "GITHUB_ACCESS_TOKEN", "\"\"")
             optimization { enable = true }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -45,15 +65,21 @@ android {
 }
 
 dependencies {
-    //implementation(project(":oneui-design"))
-    implementation(libs.oneuiDesign)
+    implementation(project(":oneui-design"))
+    //implementation(libs.oneuiDesign)
+    implementation(libs.bundles.mlkitBarcodeScanning)
+    implementation(libs.bundles.androidx.camera)
 
     // Since v0.7.6+oneui7, it's not anymore required to explicitly declare
     // sesl-androidx, sesl-material, or androidx navigation dependencies,
     // unless you need versions newer than those bundled with this design library.
     // However, GitHub authentication is still required to resolve the sesl* modules.
-    implementation(libs.bundles.sesl.androidx)
-    implementation(libs.sesl.material)
+    implementation(libs.bundles.sesl.androidx) {
+        isChanging = true
+    }
+    implementation(libs.sesl.material) {
+        isChanging = true
+    }
     implementation(libs.bundles.androidx.navigation)
 
     implementation(libs.oneuiIcons)
@@ -72,12 +98,18 @@ dependencies {
     ksp(libs.androidx.room.compiler)
     ksp(libs.bundles.hilt.compilers)
     implementation(libs.lottie)
+    testImplementation(kotlin("test"))
+    androidTestImplementation(libs.androidx.runner)
 }
 
 tasks.register("generateReleaseApk", Copy::class.java) {
     dependsOn(tasks.assemble)
     from(layout.buildDirectory.dir("outputs/apk/release"))
     into("$rootDir/sample-app/release/")
+}
+
+tasks.matching { it.name == "assembleDebug" }.configureEach {
+    dependsOn("lintDebug")
 }
 
 ksp {

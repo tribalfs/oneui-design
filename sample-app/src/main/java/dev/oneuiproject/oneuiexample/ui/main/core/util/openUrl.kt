@@ -3,7 +3,6 @@ package dev.oneuiproject.oneuiexample.ui.main.core.util
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.util.Log
 import androidx.core.net.toUri
 

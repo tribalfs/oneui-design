@@ -5,10 +5,11 @@
     android:layout_height="?android:listPreferredItemHeight"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:animateLayoutChanges="true"
-    android:background="?listChoiceBackgroundIndicator"
+    android:foreground="?listChoiceBackgroundIndicator"
     android:gravity="center_vertical"
     android:orientation="horizontal"
     android:paddingStart="?android:listPreferredItemPaddingStart"
+    app:selectedHighlightColor="?colorControlHighlight"
     app:checkMode="checkBox"
     android:paddingEnd="?android:listPreferredItemPaddingEnd">
 

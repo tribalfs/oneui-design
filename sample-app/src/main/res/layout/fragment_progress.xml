@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:fillViewport="true"
     android:overScrollMode="always"
     android:scrollbars="vertical"
+    android:background="?roundedCornerColor"
     android:paddingHorizontal="10dp">
 
     <LinearLayout
@@ -112,7 +112,7 @@
 
                 <androidx.appcompat.widget.SeslProgressBar
                     android:id="@+id/fragment_progressbar_4"
-                    style="@style/Widget.AppCompat.ProgressBar.Xlarge"
+                    style="@style/Widget.AppCompat.ProgressBar.Circle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content" />
 
@@ -127,6 +127,7 @@
                 android:indeterminate="false"
                 android:paddingHorizontal="24dp"
                 android:progress="40" />
+
 
         </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
 

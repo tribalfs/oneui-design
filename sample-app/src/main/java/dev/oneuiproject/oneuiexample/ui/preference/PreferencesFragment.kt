@@ -16,11 +16,11 @@ import androidx.preference.MultiSelectListPreference
 import androidx.preference.Preference
 import androidx.preference.SeslSwitchPreferenceScreen
 import androidx.preference.SwitchPreferenceCompat
+import androidx.recyclerview.widget.RecyclerView
 import com.sec.sesl.tester.R
 import dagger.hilt.android.AndroidEntryPoint
-import dev.oneuiproject.oneui.ktx.getRelativeLinksCard
+import dev.oneuiproject.oneui.ktx.addRelativeLinksCard
 import dev.oneuiproject.oneui.ktx.onClick
-import dev.oneuiproject.oneui.ktx.onNewValue
 import dev.oneuiproject.oneui.ktx.provideSummary
 import dev.oneuiproject.oneui.ktx.setSummaryUpdatable
 import dev.oneuiproject.oneui.preference.ColorPickerPreference
@@ -36,7 +36,11 @@ import dev.oneuiproject.oneui.widget.RelativeLinksCard
 import dev.oneuiproject.oneui.widget.replaceLinks
 import dev.oneuiproject.oneuiexample.OneUIApp
 import dev.oneuiproject.oneuiexample.data.SettingsRepo
+import dev.oneuiproject.oneuiexample.data.SettingsRepo.Companion.darkModePrefKey
+import dev.oneuiproject.oneuiexample.debugging.debugFlag_drawAvailableRect
+import dev.oneuiproject.oneuiexample.debugging.setDebugDrawAvailRect
 import dev.oneuiproject.oneuiexample.ui.about.SampleAboutActivity
+import dev.oneuiproject.oneuiexample.ui.main.RecreatingMainActivity
 import dev.oneuiproject.oneuiexample.ui.main.core.util.semToast
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -44,6 +48,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import java.util.Random
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.milliseconds
 
 class SampleObservablePreferencesDataStore(sampleAppPreferences: DataStore<Preferences>) :
     ObservablePreferencesDataStore(sampleAppPreferences)
@@ -55,23 +60,18 @@ class PreferencesFragment : DataStorePreferenceFragment() {
 
     private var relativeLinksCard: RelativeLinksCard? = null
 
-    override fun getDataStore(): ObservablePreferencesDataStore =
+    private val preferencesStore by lazy {
         SampleObservablePreferencesDataStore(settingsRepo.dataStore)
+    }
 
-    override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
-        super.onCreatePreferences(savedInstanceState, rootKey)
+    override fun getDataStore(): ObservablePreferencesDataStore = preferencesStore
+
+    override fun onCreatePreferencesLoaded(savedInstanceState: Bundle?, rootKey: String?) {
         setPreferencesFromResource(R.xml.app_preferences, rootKey)
-    }
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
         initPreferences()
-    }
-
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
         observeDarkModePrefs()
-        relativeLinksCard = getRelativeLinksCard()
+        relativeLinksCard = addRelativeLinksCard()
+        if (isResumed) refreshRelativeLinks()
     }
 
     private fun observeDarkModePrefs() {
@@ -86,7 +86,16 @@ class PreferencesFragment : DataStorePreferenceFragment() {
 
     override fun onResume() {
         super.onResume()
-        relativeLinksCard!!.replaceLinks(
+
+        if (debugFlag_drawAvailableRect) {
+            (getScrollingView() as RecyclerView).setDebugDrawAvailRect(true)
+        }
+
+        refreshRelativeLinks()
+    }
+
+    private fun refreshRelativeLinks() {
+        relativeLinksCard?.replaceLinks(
             randomRelativeLink(),
             randomRelativeLink(),
             randomRelativeLink()
@@ -103,31 +112,23 @@ class PreferencesFragment : DataStorePreferenceFragment() {
             setActionButtonOnClickListener { v: View? ->
                 startTurnOnAnimation("Turned on")
                 lifecycleScope.launch {
-                    delay(1_500)
+                    delay(1_500.milliseconds)
                     preferenceScreen.removePreference(this@apply)
                     preferenceScreen.removePreference(suggestionInsetPref)
                 }
             }
         }
 
-        findPreference<HorizontalRadioPreference>(PREF_DARK_MODE)!!.apply {
+        findPreference<HorizontalRadioPreference>(darkModePrefKey.name)!!.apply {
             setDividerEnabled(false)
             setTouchEffectEnabled(false)
-            onNewValue {
-            }
-        }
-
-
-        findPreference<SwitchPreferenceCompat>(PREF_AUTO_DARK_MODE)!!.apply {
-            onNewValue{
-            }
         }
 
         findPreference<UpdatableWidgetPreference>("updatablePref")!!.apply {
             onClick {
                 widgetLayoutResource = R.layout.view_pref_widget_progress
                 lifecycleScope.launch {
-                    delay(2_000)
+                    delay(2_000.milliseconds)
                     widgetLayoutResource = R.layout.view_pref_widget_check
                 }
             }
@@ -153,9 +154,8 @@ class PreferencesFragment : DataStorePreferenceFragment() {
         findPreference<MultiSelectListPreference>("multiSelectPref")!!.apply {
             provideSummary(true) {
                 it.values
-                    .map { i -> it.entryValues.indexOf(i)}
-                    .map { i -> it.entries[i]}
-                    .joinToString(", ")
+                    .map { i -> it.entryValues.indexOf(i) }
+                    .joinToString(", ") { i -> it.entries[i] }
             }
         }
 
@@ -163,11 +163,17 @@ class PreferencesFragment : DataStorePreferenceFragment() {
 
         findPreference<ListPreference>("listPref")!!.setSummaryUpdatable(true)
 
+        findPreference<Preference>("launchRecreatingMain")!!.onClick {
+            startActivity(
+                Intent(requireActivity(), RecreatingMainActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+            )
+        }
+
         findPreference<Preference>("aboutPref")!!.onClick {
             startActivity(Intent(requireActivity(), SampleAboutActivity::class.java))
         }
     }
-
 
     private fun randomRelativeLink(): RelativeLink {
         return RelativeLink(
@@ -178,10 +184,5 @@ class PreferencesFragment : DataStorePreferenceFragment() {
     private suspend fun applyDarkModePrefs() {
         if (activity?.let {it.isDestroyed || it.isFinishing} != false ) return
         (requireContext().applicationContext as OneUIApp).applyDarkModePrefs()
-    }
-
-    companion object{
-        const val PREF_AUTO_DARK_MODE = "darkModeAuto"
-        const val PREF_DARK_MODE = "darkMode"
     }
 }

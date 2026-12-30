@@ -19,15 +19,14 @@ import dev.oneuiproject.oneui.ktx.init
 import dev.oneuiproject.oneui.ktx.setEntries
 import dev.oneuiproject.oneui.ktx.showTimePickerDialog
 import dev.oneuiproject.oneui.utils.getRegularFont
-import dev.oneuiproject.oneuiexample.ui.main.core.base.AbsBaseFragment
+import dev.oneuiproject.oneuiexample.ui.main.core.base.OneUiAppBaseFragment
 import dev.oneuiproject.oneuiexample.ui.main.core.util.addOrMoveToFirstWithLimit
-import dev.oneuiproject.oneuiexample.ui.main.core.util.autoCleared
+import dev.oneuiproject.oneui.ktx.autoCleared
 import dev.oneuiproject.oneuiexample.ui.main.core.util.captureScreenBitmap
 import dev.oneuiproject.oneuiexample.ui.main.core.util.semToast
 import java.util.Calendar
 
-class PickersFragment : AbsBaseFragment(R.layout.fragment_pickers) {
-
+class PickersFragment : OneUiAppBaseFragment(R.layout.fragment_pickers) {
     private val binding by autoCleared { FragmentPickersBinding.bind(requireView()) }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -38,7 +37,6 @@ class PickersFragment : AbsBaseFragment(R.layout.fragment_pickers) {
         initSpinner(view)
         initDialogBtns(view)
     }
-
 
     private fun initNumberPicker(view: View) {
         binding.pickerNumber3.apply {
@@ -271,4 +269,8 @@ class PickersFragment : AbsBaseFragment(R.layout.fragment_pickers) {
             }
         }
     }
+
+    override fun getScrollingView() = binding.root
+
+    override fun autoApplyBottomPadding() = true
 }

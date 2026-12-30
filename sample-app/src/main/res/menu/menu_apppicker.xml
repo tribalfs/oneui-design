@@ -5,15 +5,13 @@
     tools:ignore="AppCompatResource,HardcodedText,AlwaysShowAction">
 
     <item
-        android:id="@+id/menu_apppicker_search"
-        android:title="Search apps"
-        android:icon="@drawable/oui_des_ic_ab_search"
-        app:iconTint="?actionMenuTextColor"
+        android:id="@+id/menu_apppicker_options"
+        android:title="SelectLayout Mode"
         app:showAsAction="always" />
 
     <item
-        android:id="@+id/menu_apppicker_options"
-        android:title="SelectLayout Mode"
+        android:id="@+id/menu_apppicker_list_type"
+        android:title="@string/list_type"
         app:showAsAction="never" />
 
 </menu>

@@ -1,0 +1,17 @@
+<dev.oneuiproject.oneui.layout.ToolbarLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/test_fast_scroll_toolbar"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    app:title="Fast-scroll regression">
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/test_fast_scroll_recycler"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="80px"
+        app:layout_location="top_floating" />
+</dev.oneuiproject.oneui.layout.ToolbarLayout>

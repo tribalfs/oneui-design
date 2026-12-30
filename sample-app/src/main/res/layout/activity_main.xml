@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<dev.oneuiproject.oneui.layout.NavDrawerLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<dev.oneuiproject.oneui.layout.NavDrawerLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/drawerLayout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    app:expanded="false"
     app:drawerBackAnimation="true"
+    app:expanded="false"
+    app:resizeTopFloating="true"
     app:title="@string/app_name"
-    tools:isOpen="true">
+    tools:isOpen="false">
 
     <androidx.fragment.app.FragmentContainerView
         android:id="@+id/nav_host_main"
@@ -18,22 +18,59 @@
         android:layout_height="match_parent"
         app:defaultNavHost="true"
         app:layout_location="main_content"
-        app:navGraph="@navigation/main_navigation"/>
+        app:navGraph="@navigation/main_navigation" />
 
     <dev.oneuiproject.oneui.navigation.widget.DrawerNavigationView
         android:id="@+id/navigation_view"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         app:layout_location="drawer_panel"
-        app:menu="@menu/menu_navigation"/>
+        app:menu="@menu/menu_navigation" />
+
+    <dev.oneuiproject.oneui.widget.RoundedTabLayout
+        android:id="@+id/rounded_tabs"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal"
+        android:visibility="gone"
+        app:layout_location="top_floating_blur"
+        app:tabGravity="fill"
+        tools:visibility="visible" />
 
     <dev.oneuiproject.oneui.widget.BottomTabLayout
         android:id="@+id/bottomTab"
+        style="@style/OneUI.FloatingTabLayoutStyle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal|bottom"
         android:visibility="gone"
-        app:layout_location="footer"
-        app:menu="@menu/menu_bottom_tabs"
+        app:layout_location="bottom_floating_blur"
+        app:maxVisibleTabs="@integer/bottom_tab_max_visible_tabs"
+        app:menu="@menu/menu_navigation_bottom"
         tools:visibility="visible" />
+
+    <com.google.android.material.oneui.floatingactioncontainer.FloatingBottomLayout
+        android:id="@+id/fabFloatingContainer"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_marginBottom="@dimen/fab_container_margin_bottom"
+        android:visibility="gone"
+        app:bindToScrollable="true"
+        app:layout_location="root_bounded"
+        app:showFloatingItemBackground="false"
+        tools:visibility="visible">
+
+        <com.google.android.material.floatingactionbutton.FloatingActionButton
+            android:id="@+id/fab"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end|bottom"
+            android:layout_marginHorizontal="@dimen/fab_container_margin_end"
+            android:contentDescription="Fab"
+            android:src="@drawable/ic_oui_star_outline"
+            app:fabSize="normal"
+            app:layout_behavior="@null" />
+    </com.google.android.material.oneui.floatingactioncontainer.FloatingBottomLayout>
 
 </dev.oneuiproject.oneui.layout.NavDrawerLayout>

@@ -11,15 +11,19 @@ import androidx.activity.result.contract.ActivityResultContracts.StartActivityFo
 import androidx.appcompat.app.AppCompatActivity.RESULT_OK
 import androidx.core.graphics.drawable.toBitmap
 import androidx.core.os.BundleCompat
+import androidx.lifecycle.lifecycleScope
 import com.google.android.material.snackbar.Snackbar
 import com.sec.sesl.tester.R
 import com.sec.sesl.tester.databinding.ViewQrBottomsheetBinding
 import dev.oneuiproject.oneui.app.SemBottomSheetDialogFragment
 import dev.oneuiproject.oneuiexample.data.stargazers.model.Stargazer
-import dev.oneuiproject.oneuiexample.ui.main.core.util.autoCleared
+import dev.oneuiproject.oneui.ktx.autoCleared
 import dev.oneuiproject.oneuiexample.ui.main.core.util.suggestiveSnackBar
 import dev.oneuiproject.oneuiexample.ui.main.fragments.recyclerview.stargazers.StargazerProfileActivity.Companion.KEY_STARGAZER
 import dev.oneuiproject.oneuiexample.ui.main.fragments.recyclerview.stargazers.util.loadImageFromUrl
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
 
@@ -56,15 +60,28 @@ class QRBottomSheet : SemBottomSheetDialogFragment(R.layout.view_qr_bottomsheet)
             invalidate()
         }
 
+        binding.qrCode.onQrImageReadyChanged = { ready ->
+            binding.quickShareBtn.isEnabled = ready
+            binding.saveBtn.isEnabled = ready
+        }
+        binding.quickShareBtn.isEnabled = binding.qrCode.isQrImageReady
+        binding.saveBtn.isEnabled = binding.qrCode.isQrImageReady
+
         binding.quickShareBtn.apply {
             text =  if (context.isSamsungQuickShareAvailable()) "Quick Share" else "Share"
             setOnClickListener {
-                val cacheDir = requireContext().cacheDir
-                tempImageFile = File(cacheDir, "${stargazer.getDisplayName()}_qrCode_${System.currentTimeMillis()}.png")
-                FileOutputStream(tempImageFile).use { out ->
-                    binding.qrCode.drawable.toBitmap().compress(Bitmap.CompressFormat.PNG, 100, out)
+                val bitmap = binding.qrCode.drawable.toBitmap()
+                lifecycleScope.launch(Dispatchers.IO) {
+                    val cacheDir = requireContext().cacheDir
+                    val file = File(cacheDir, "${stargazer.getDisplayName()}_qrCode_${System.currentTimeMillis()}.png")
+                    tempImageFile = file
+                    FileOutputStream(file).use { out ->
+                        bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+                    }
+                    withContext(Dispatchers.Main) {
+                        file.share(requireContext(), shareImageResultLauncher)
+                    }
                 }
-                tempImageFile!!.share(requireContext(), shareImageResultLauncher)
             }
         }
 
@@ -85,18 +102,27 @@ class QRBottomSheet : SemBottomSheetDialogFragment(R.layout.view_qr_bottomsheet)
         StartActivityForResult()
     ) { result: ActivityResult ->
         if (result.resultCode == RESULT_OK) {
+            val uri = result.data?.data ?: return@registerForActivityResult
             val bitmap = binding.qrCode.drawable.toBitmap()
-            requireContext().contentResolver.openOutputStream(result.data!!.data!!)?.use { outputStream ->
-                if (bitmap.compress(Bitmap.CompressFormat.PNG, 100, outputStream)) {
-                    suggestiveSnackBar("Image saved successfully", duration = Snackbar.LENGTH_SHORT)
-                } else {
-                    suggestiveSnackBar("Failed to save image", duration = Snackbar.LENGTH_SHORT)
+            lifecycleScope.launch(Dispatchers.IO) {
+                val saved = runCatching {
+                    requireContext().contentResolver.openOutputStream(uri)?.use { outputStream ->
+                        bitmap.compress(Bitmap.CompressFormat.PNG, 100, outputStream)
+                    } ?: false
+                }.getOrDefault(false)
+
+                withContext(Dispatchers.Main) {
+                    if (saved) {
+                        suggestiveSnackBar("Image saved successfully", duration = Snackbar.LENGTH_SHORT)
+                    } else {
+                        suggestiveSnackBar("Failed to save image", duration = Snackbar.LENGTH_SHORT)
+                    }
                 }
-            } ?: run {
-                suggestiveSnackBar("Failed to open output stream", duration = Snackbar.LENGTH_SHORT)
             }
         }
     }
 
-
+    override fun onDestroyView() {
+        super.onDestroyView()
+    }
 }
