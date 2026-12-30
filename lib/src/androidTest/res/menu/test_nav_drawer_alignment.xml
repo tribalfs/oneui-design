@@ -1,0 +1,4 @@
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/test_nav_alignment_item" android:title="Info"
+        android:icon="@android:drawable/ic_menu_info_details" android:checkable="true" />
+</menu>

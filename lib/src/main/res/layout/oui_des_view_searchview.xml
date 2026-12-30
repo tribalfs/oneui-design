@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.appcompat.widget.SemSearchView
+    android:layout_gravity="bottom|center_horizontal"
+    android:id="@+id/search_view"
+    android:layout_width="match_parent"
+    android:layout_height="72dp"
+    android:importantForAutofill="no"
+    android:imeOptions="actionSearch|flagNoExtractUi"
+    style="@style/OneUI.BottomSearchViewStyle"
+    android:visibility="gone"
+    xmlns:android="http://schemas.android.com/apk/res/android" />
+

@@ -7,8 +7,11 @@
     android:layout_height="match_parent"
     android:id="@+id/drawer_panel"
     android:layout_marginTop="@dimen/sesl_action_bar_top_padding"
+    android:clipToPadding="false"
     android:background="?attr/drawerBackgroundColor"
     android:orientation="vertical"
+    android:clickable="true"
+    android:focusable="true"
     tools:viewBindingIgnore="true">
 
     <androidx.constraintlayout.widget.ConstraintLayout
@@ -24,7 +27,7 @@
         tools:ignore="PrivateResource">
 
         <ImageButton
-            android:id="@+id/navRailDrawerButton"
+            android:id="@+id/navDrawerButton"
             android:layout_width="@dimen/oui_des_drawer_header_icon_size"
             android:layout_height="@dimen/oui_des_drawer_header_icon_size"
             android:scaleType="center"
@@ -33,21 +36,20 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent"
             android:src="@drawable/oui_des_ic_ab_drawer"
-            android:visibility="gone"
             app:tint="?android:textColorPrimary" />
 
         <TextView
-            android:id="@+id/navRailDrawerButtonBadge"
-            android:layout_alignTop="@+id/navRailDrawerButton"
-            android:layout_alignEnd="@+id/navRailDrawerButton"
+            android:id="@+id/navDrawerButtonBadge"
+            android:layout_alignTop="@+id/navDrawerButton"
+            android:layout_alignEnd="@+id/navDrawerButton"
             android:visibility="visible"
             android:textSize="@dimen/sesl_menu_item_badge_text_size"
             android:textColor="@color/sesl_menu_badge_text_color"
             android:textAlignment="center"
             android:layout_width="6dp"
             android:layout_height="6dp"
-            app:layout_constraintEnd_toEndOf="@+id/navRailDrawerButton"
-            app:layout_constraintTop_toTopOf="@+id/navRailDrawerButton"
+            app:layout_constraintEnd_toEndOf="@+id/navDrawerButton"
+            app:layout_constraintTop_toTopOf="@+id/navDrawerButton"
             />
 
         <ImageButton
@@ -81,7 +83,6 @@
     <FrameLayout
         android:id="@+id/drawer_items_container"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"/>
+        android:layout_height="match_parent" />
 
 </LinearLayout>
-

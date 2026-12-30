@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_height="match_parent"
+    android:layout_width="match_parent"
+    android:orientation="horizontal"
+    android:paddingStart="8dp"
+    tools:ignore="RtlSymmetry">
+
+    <LinearLayout
+        android:background="@drawable/oui_toolbarlayout_selectall_bg_selector"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center"
+        android:id="@+id/tbl_action_mode_selectall"
+        android:layout_height="match_parent"
+        android:layout_marginStart="14dp"
+        android:layout_width="wrap_content"
+        android:minWidth="32dp"
+        android:orientation="vertical">
+
+        <CheckBox
+            android:clickable="false"
+            android:duplicateParentState="true"
+            android:focusable="false"
+            android:id="@+id/tbl_selectall_checkbox"
+            android:layout_height="32dp"
+            android:layout_marginEnd="-6.5dp"
+            android:layout_marginStart="-6.5dp"
+            android:layout_width="32dp" />
+
+        <TextView
+            style="@style/OneUI.MultiSelectionCheckboxTextStyle"
+            android:duplicateParentState="true"
+            android:id="@+id/tbl_action_mode_selectall_text"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="-4dp"
+            android:layout_width="wrap_content"
+            android:text="@string/oui_des_action_mode_all_checkbox" />
+
+    </LinearLayout>
+
+    <FrameLayout
+        android:id="@+id/checkbox_info_container"
+        android:layout_gravity="center_vertical"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="14dp"
+        android:layout_width="wrap_content"
+        android:paddingHorizontal="6dp"
+        tools:ignore="UnusedAttribute">
+
+        <TextView
+            android:ellipsize="end"
+            android:id="@+id/tbl_action_mode_check_info"
+            android:layout_height="wrap_content"
+            android:layout_width="wrap_content"
+            android:maxLines="1"
+            android:textAppearance="@style/TextAppearance.AppCompat.Widget.ActionBar.Title"
+            android:textColor="?attr/actionMenuTextColor"
+            android:textFontWeight="700"
+            android:textStyle="bold"
+            tools:text="1" />
+
+        <TextView
+            android:ellipsize="end"
+            android:id="@+id/tbl_action_mode_side_text"
+            android:layout_gravity="center"
+            android:layout_height="wrap_content"
+            android:layout_width="wrap_content"
+            android:maxLines="1"
+            android:paddingEnd="4dp"
+            android:textAppearance="@style/TextAppearance.AppCompat.Widget.ActionBar.Title"
+            android:textColor="?attr/actionMenuTextColor"
+            android:textFontWeight="700"
+            android:textStyle="bold"
+            android:visibility="gone"
+            tools:ignore="RtlSymmetry"
+            tools:text="Selected" />
+    </FrameLayout>
+</LinearLayout>

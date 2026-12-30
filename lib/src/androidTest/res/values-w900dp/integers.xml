@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <integer name="test_bottom_tab_max_visible_tabs">5</integer>
+</resources>

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <dev.oneuiproject.oneui.layout.ToolbarLayout
+        android:id="@+id/test_top_resize_default"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <dev.oneuiproject.oneui.layout.ToolbarLayout
+        android:id="@+id/test_top_resize_disabled"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        app:resizeTopFloating="false" />
+
+    <dev.oneuiproject.oneui.layout.ToolbarLayout
+        android:id="@+id/test_top_resize_enabled"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        app:resizeTopFloating="true" />
+</FrameLayout>

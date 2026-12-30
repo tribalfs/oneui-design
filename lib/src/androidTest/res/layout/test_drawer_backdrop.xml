@@ -1,0 +1,27 @@
+<dev.oneuiproject.oneui.layout.DrawerLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <View
+        android:id="@+id/backdrop_foreground"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        app:layout_location="main_content" />
+
+    <!-- Declared after the foreground to verify location controls drawing order. -->
+    <View
+        android:id="@+id/backdrop_first"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#ff0000"
+        app:layout_location="backdrop" />
+
+    <View
+        android:id="@+id/backdrop_second"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#0000ff"
+        app:layout_location="backdrop" />
+
+</dev.oneuiproject.oneui.layout.DrawerLayout>

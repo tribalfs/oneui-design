@@ -1,72 +1,195 @@
 <?xml version="1.0" encoding="utf-8"?>
 <dev.oneuiproject.oneui.widget.AdaptiveCoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:id="@+id/toolbarlayout_coordinator_layout"
+    android:id="@id/toolbarlayout_coordinator_layout"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
-    android:layout_height="0dp"
-    android:layout_weight="1"
+    android:layout_height="match_parent"
+    android:clipChildren="false"
+    android:clipToPadding="false"
     tools:viewBindingIgnore="true">
+
+    <FrameLayout
+        android:id="@+id/tbl_main_content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_gravity="center_horizontal|top"
+        android:background="@android:color/transparent"
+        app:layout_behavior="@string/appbar_scrolling_view_behavior"/>
 
     <com.google.android.material.appbar.AppBarLayout
         android:id="@+id/toolbarlayout_app_bar"
         style="?attr/appBarLayoutStyle"
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="match_parent"
+        android:background="@android:color/transparent"
+        app:seslUseFloatingToolbar="true">
 
         <com.google.android.material.appbar.CollapsingToolbarLayout
             android:id="@+id/toolbarlayout_collapsing_toolbar"
             style="?attr/collapsingToolbarLayoutStyle"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            app:layout_scrollFlags="snap|exitUntilCollapsed|scroll">
+            android:background="@android:color/transparent"
+            app:layout_scrollFlags="exitUntilCollapsed|scroll">
 
-            <include layout="@layout/oui_des_view_toolbar_main" />
-
-            <ViewStub
-                android:id="@+id/viewstub_oui_view_toolbar_search"
-                android:layout_width="match_parent"
-                android:layout_height="?attr/actionBarSize"
+            <View
                 android:layout_gravity="bottom"
-                android:layout="@layout/oui_des_view_toolbar_search" />
-
-            <ViewStub
-                android:id="@+id/viewstub_oui_view_toolbar_action_mode"
+                android:background="@android:color/transparent"
+                android:visibility="invisible"
                 android:layout_width="match_parent"
-                android:layout_height="?attr/actionBarSize"
-                android:layout_gravity="bottom"
-                android:layout="@layout/oui_des_view_toolbar_action_mode" />
+                android:layout_height="?attr/actionBarSize"/>
 
         </com.google.android.material.appbar.CollapsingToolbarLayout>
 
     </com.google.android.material.appbar.AppBarLayout>
 
-    <LinearLayout
-        android:id="@+id/tbl_main_content_parent"
+    <com.google.android.material.oneui.floatingactioncontainer.FloatingToolbarLayout
+        android:id="@+id/sesl_floating_toolbar_layout"
+        android:clipChildren="false"
+        android:clipToPadding="false"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:background="@null"
-        android:layout_gravity="center_horizontal|top"
-        android:orientation="vertical"
-        app:layout_behavior="@string/appbar_scrolling_view_behavior">
+        android:layout_height="wrap_content"
+        app:seslEnableToolbarItemTransition="true"
+        app:layout_anchor="@+id/toolbarlayout_app_bar">
 
-        <!--Inflate SeslSwitchBar here when needed-->
+        <include layout="@layout/oui_des_view_toolbar_main" />
 
-        <dev.oneuiproject.oneui.widget.RoundedFrameLayout
-            android:id="@+id/tbl_main_content"
+        <ViewStub
+            android:id="@+id/viewstub_oui_view_toolbar_action_mode"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            app:roundedCorners="top_left|top_right"/>
-    </LinearLayout>
+            android:layout_height="?attr/actionBarSize"
+            android:layout_gravity="bottom"
+            android:layout="@layout/oui_des_view_toolbar_action_mode" />
 
-    <dev.oneuiproject.oneui.widget.RoundedLinearLayout
-        android:clickable="false"
-        android:focusableInTouchMode="false"
-        android:focusable="false"
-        android:id="@+id/tbl_bottom_corners"
-        android:layout_width="match_parent"
-        android:layout_height="52dp"
+    </com.google.android.material.oneui.floatingactioncontainer.FloatingToolbarLayout>
+
+    <com.google.android.material.oneui.floatingactioncontainer.FloatingTopLayout
         android:layout_gravity="bottom|center_horizontal"
-        app:roundedCorners="bottom_left|bottom_right" />
+        android:id="@+id/top_floating_bar"
+        android:visibility="gone"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:clipToOutline="false"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="12dp"
+        app:layout_anchor="@+id/sesl_floating_toolbar_layout"
+        app:layout_anchorGravity="bottom|center_horizontal"
+        app:showFloatingItemBackground="true"
+        tools:ignore="UnusedAttribute" >
+        <LinearLayout
+            android:id="@+id/top_floating_bar_container"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+    </com.google.android.material.oneui.floatingactioncontainer.FloatingTopLayout>
+
+    <!-- Toolbar-level floating pill, wrapping its single content child so the projection background
+         hugs it. Its top follows the floating toolbar's top as the app bar moves; ToolbarLayout's
+         syncToolbarFloatingPill() moves it down onto the toolbar row with translationY. -->
+    <com.google.android.material.oneui.floatingactioncontainer.FloatingTopLayout
+        android:id="@+id/toolbar_floating_bar"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:clipToOutline="false"
+        android:visibility="gone"
+        app:layout_anchor="@+id/sesl_floating_toolbar_layout"
+        app:layout_anchorGravity="top|center_horizontal"
+        app:showFloatingItemBackground="true"
+        tools:ignore="UnusedAttribute">
+
+        <LinearLayout
+            android:id="@+id/toolbar_floating_bar_container"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:orientation="vertical" />
+    </com.google.android.material.oneui.floatingactioncontainer.FloatingTopLayout>
+
+    <com.google.android.material.oneui.floatingactioncontainer.FloatingBottomLayout
+        android:layout_gravity="bottom|center_horizontal"
+        android:id="@+id/floating_bottom_layout"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="@dimen/oui_des_floating_bottom_left_right_inset"
+        app:showFloatingItemBackground="true" >
+
+        <dev.oneuiproject.oneui.widget.DynamicPaddingFrameLayout
+            android:id="@+id/tbl_footer_parent"
+            android:layout_gravity="center"
+            android:clipChildren="false"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal">
+
+            <!--Inflate container for custom footer here-->
+
+            <ViewStub
+                android:layout_gravity="center"
+                android:id="@+id/viewstub_oui_des_view_action_mode_bar_container"
+                android:layout="@layout/oui_des_blur_bottom_navigation_view"
+                android:inflatedId="@+id/oui_des_view_action_mode_bar_container"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:visibility="gone"
+                app:seslViewType="IconLabel"/>
+        </dev.oneuiproject.oneui.widget.DynamicPaddingFrameLayout>
+    </com.google.android.material.oneui.floatingactioncontainer.FloatingBottomLayout>
+
+    <com.google.android.material.oneui.floatingactioncontainer.FloatingBottomLayout
+        android:id="@+id/floating_bottom_layout_search"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:layout_marginHorizontal="@dimen/sesl_search_bottom_horizontal_margin"
+        android:layout_gravity="bottom|center_horizontal"
+        app:showFloatingItemBackground="false"
+        tools:ignore="PrivateResource">
+
+        <!-- FloatingGroupLayout.onMeasure only measures the single content child
+             at index 1; keep both stubs inside one wrapper so each becomes visible
+             when its slot is shown. -->
+        <FrameLayout
+            android:id="@+id/oui_des_floating_search_content"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:gravity="center"
+            android:clipChildren="false"
+            android:clipToPadding="false">
+
+            <!-- SESL's bottom search view insets its plate by 10dp on every side.
+                 The negative margins put the plate exactly on this wrapper's bounds.
+                 (Negative layout_margin and layout_marginHorizontal/Vertical are ignored.) -->
+            <ViewStub
+                android:id="@+id/viewstub_oui_des_view_searchview"
+                android:layout_width="match_parent"
+                android:layout_height="72dp"
+                android:layout_marginStart="-10dp"
+                android:layout_marginTop="-10dp"
+                android:layout_marginEnd="-10dp"
+                android:layout_marginBottom="-10dp"
+                android:layout="@layout/oui_des_view_searchview"
+                android:visibility="gone"
+                />
+
+            <ViewStub
+                android:id="@+id/view_stub_home_search_view_container"
+                android:inflatedId="@+id/oui_des_home_search_view_container"
+                android:layout="@layout/oui_des_home_search_view"
+                android:layout_width="@dimen/oui_des_home_search_view_width"
+                android:layout_height="52dp"
+                android:visibility="gone" />
+
+        </FrameLayout>
+
+    </com.google.android.material.oneui.floatingactioncontainer.FloatingBottomLayout>
 
 </dev.oneuiproject.oneui.widget.AdaptiveCoordinatorLayout>

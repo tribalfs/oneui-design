@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A details screen whose app bar never expands, with a floating bottom bar over the end of its page. -->
+<dev.oneuiproject.oneui.layout.ToolbarLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/test_non_expandable_toolbar"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    app:expandable="false"
+    app:showNavButtonAsBack="true"
+    app:title="Details">
+
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/test_non_expandable_scroll"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:fillViewport="true">
+
+        <!-- Rows are added in code. -->
+        <LinearLayout
+            android:id="@+id/test_non_expandable_content"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+    </androidx.core.widget.NestedScrollView>
+
+    <com.google.android.material.bottomnavigation.BottomNavigationView
+        android:id="@+id/test_non_expandable_bottom_bar"
+        style="?bottomNavigationFloatingTextIconStyle"
+        android:layout_width="wrap_content"
+        android:layout_height="?attr/actionBarSize"
+        android:layout_gravity="bottom|center_horizontal"
+        app:layout_location="bottom_floating_blur"
+        app:menu="@menu/test_nav_drawer_alignment" />
+
+</dev.oneuiproject.oneui.layout.ToolbarLayout>

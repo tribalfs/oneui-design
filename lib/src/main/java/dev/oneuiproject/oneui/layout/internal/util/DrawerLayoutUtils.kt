@@ -18,7 +18,11 @@ import dev.oneuiproject.oneui.layout.DrawerLayout.DrawerState
 @RestrictTo(RestrictTo.Scope.LIBRARY_GROUP)
 internal object DrawerLayoutUtils {
 
-     fun TextView.updateBadgeView(badge: Badge, marginOffset: Int = 0){
+     /**
+      * Sizes and styles this view for [badge]. [applyMargins] anchors it to the top-end of a
+      * header button; pass false when the parent layout positions the badge.
+      */
+     fun TextView.updateBadgeView(badge: Badge, marginOffset: Int = 0, applyMargins: Boolean = true){
 
         val badgeText = badge.toBadgeText()
         if (badgeText == getTag(R.id.tag_badge_text)) return
@@ -55,8 +59,10 @@ internal object DrawerLayoutUtils {
         updateLayoutParams<MarginLayoutParams> {
             width = badgeWidth
             height = badgeHeight
-            topMargin = badgeMargin
-            marginEnd = badgeMargin
+            if (applyMargins) {
+                topMargin = badgeMargin
+                marginEnd = badgeMargin
+            }
         }
         isVisible = true
     }
@@ -72,5 +78,4 @@ internal object DrawerLayoutUtils {
                 }
             }
         }
-
 }

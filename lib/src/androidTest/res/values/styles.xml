@@ -1,0 +1,5 @@
+<resources>
+    <style name="TestDrawerBackgroundOverride" parent="OneUITheme">
+        <item name="drawerBackgroundColor">#FF1B6C8C</item>
+    </style>
+</resources>

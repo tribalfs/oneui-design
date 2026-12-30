@@ -1,6 +1,7 @@
 package dev.oneuiproject.oneui.layout.internal.widget
 
 import android.animation.ObjectAnimator
+import android.annotation.SuppressLint
 import android.content.Context
 import android.util.AttributeSet
 import android.util.Property
@@ -10,23 +11,25 @@ import androidx.activity.BackEventCompat
 import androidx.appcompat.widget.Toolbar
 import androidx.core.view.animation.PathInterpolatorCompat
 import dev.oneuiproject.oneui.layout.internal.backapi.BackHandler
+import dev.oneuiproject.oneui.utils.internal.CachedInterpolatorFactory
+import dev.oneuiproject.oneui.utils.internal.CachedInterpolatorFactory.Type
 import androidx.appcompat.R as appcompatR
 
-internal class SemToolbar @JvmOverloads constructor(
+internal open class SemToolbar @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
     defStyleAttr: Int = appcompatR.attr.toolbarStyle
 ) : Toolbar(context, attrs, defStyleAttr), BackHandler {
 
-
     private var backAnimator: ObjectAnimator? = null
     private var backInterpolator: Interpolator ? = null
+    private val isRTLayout get() = layoutDirection == LAYOUT_DIRECTION_RTL
 
     private val backProgress by lazy(LazyThreadSafetyMode.NONE) {
         object : Property<View, Float>(
             Float::class.java, "backProgress"
         ) {
-            private var currentBackProgress: Float = 0f
+            private var currentBackProgress = 0f
             override fun get(view: View): Float = currentBackProgress
             override fun set(view: View, value: Float) {
                 currentBackProgress = value
@@ -69,5 +72,34 @@ internal class SemToolbar @JvmOverloads constructor(
                 duration = 200
                 start()
             }
+    }
+
+    open fun animateTitles() {
+        val overshoot = CachedInterpolatorFactory.getOrCreate(Type.OVERSHOOT)
+        val start = if (isRTLayout) -80f else 80f
+        @SuppressLint("VisibleForTests")
+        titleTextView?.apply {
+            alpha = 0f
+            translationX = start
+            animate()
+                .setStartDelay(20)
+                .withLayer()
+                .withStartAction { alpha = 1f }
+                .translationX(0f)
+                .setInterpolator(overshoot)
+                .setDuration(260)
+        }
+        @SuppressLint("VisibleForTests")
+       subtitleTextView?.apply {
+            alpha = 0f
+            translationX = start
+            animate()
+                .setStartDelay(20)
+                .withLayer()
+                .withStartAction { alpha = 1f }
+                .translationX(0f)
+                .setInterpolator(overshoot)
+                .setDuration(260)
+        }
     }
 }

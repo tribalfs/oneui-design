@@ -14,14 +14,22 @@ import androidx.core.content.withStyledAttributes
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import dev.oneuiproject.oneui.ktx.isLightMode
-import androidx.core.graphics.toColorInt
+import dev.oneuiproject.oneui.ktx.withAlpha
 
+/** Whether the status bar (`first`) and navigation bar (`second`) are dark, that is, drawn with light icons. */
 typealias SystemBarsDarkMode = Pair<Boolean, Boolean>
 
 private var Impl: EdgeToEdgeImpl? = null
 
+/** [SystemBarsDarkMode] for dark backgrounds: both system bars use light icons. */
 fun darkSystemBars(): SystemBarsDarkMode = true to true
+/** [SystemBarsDarkMode] for light backgrounds: both system bars use dark icons. */
 fun lightSystemBars(): SystemBarsDarkMode = false to false
+/**
+ * Returns a provider that resolves [SystemBarsDarkMode] from the theme's
+ * `android:windowLightStatusBar` and `android:windowLightNavigationBar`, falling back to
+ * light bars in light mode and dark bars in dark mode.
+ */
 fun Context.defaultSystemBarsDarkMode(): () -> Pair<Boolean, Boolean> = {
     val isLightMode = isLightMode()
     var statusBarIsDark = isLightMode
@@ -34,6 +42,11 @@ fun Context.defaultSystemBarsDarkMode(): () -> Pair<Boolean, Boolean> = {
     statusBarIsDark to navigationBarIsDark
 }
 
+/**
+ * Draws this activity edge-to-edge behind transparent system bars.
+ *
+ * @param getSystemBarsDarkMode Provides whether each system bar is dark (light icons).
+ */
 @JvmName("apply")
 fun ComponentActivity.applyEdgeToEdge(getSystemBarsDarkMode: () -> SystemBarsDarkMode = defaultSystemBarsDarkMode()) {
     val (statusBarIsDark, navigationBarIsDark) = getSystemBarsDarkMode()
@@ -43,10 +56,8 @@ fun ComponentActivity.applyEdgeToEdge(getSystemBarsDarkMode: () -> SystemBarsDar
         EdgeToEdgeApi29()
     } else if (SDK_INT >= 26) {
         EdgeToEdgeApi26()
-    } else if (SDK_INT >= 23) {
-        EdgeToEdgeApi23()
     } else {
-        EdgeToEdgeApi21()
+        EdgeToEdgeApi23()
     }.also { Impl = it }
     impl.setUp(window, window.decorView, statusBarIsDark, navigationBarIsDark)
 }
@@ -61,23 +72,6 @@ private interface EdgeToEdgeImpl {
 }
 
 
-private class EdgeToEdgeApi21 : EdgeToEdgeImpl {
-
-    @Suppress("DEPRECATION")
-    @DoNotInline
-    override fun setUp(
-        window: Window,
-        view: View,
-        statusBarIsDark: Boolean,
-        navigationBarIsDark: Boolean
-    ) {
-        WindowCompat.setDecorFitsSystemWindows(window, false)
-        window.addFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS)
-        window.addFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION)
-    }
-}
-
-@RequiresApi(23)
 private class EdgeToEdgeApi23 : EdgeToEdgeImpl {
 
     @Suppress("DEPRECATION")
@@ -90,7 +84,7 @@ private class EdgeToEdgeApi23 : EdgeToEdgeImpl {
     ) {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         window.statusBarColor = Color.TRANSPARENT
-        window.navigationBarColor = if (navigationBarIsDark) Color.TRANSPARENT else "#20000000".toColorInt()
+        window.navigationBarColor = if (navigationBarIsDark) Color.TRANSPARENT else Color.BLACK.withAlpha(0.05f)
         WindowInsetsControllerCompat(window, view).isAppearanceLightStatusBars = !statusBarIsDark
     }
 }

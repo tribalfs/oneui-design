@@ -7,8 +7,6 @@ import android.os.Parcel
 import android.os.Parcelable
 import android.os.Parcelable.ClassLoaderCreator
 import android.util.AttributeSet
-import android.util.Log
-import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.annotation.ColorInt
@@ -19,14 +17,13 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.doOnLayout
 import androidx.customview.view.AbsSavedState
 import androidx.customview.widget.Openable
+import com.google.android.material.oneui.responsivepane.helper.ResponsivePanePresetConfigs.DEFAULT_OPENED_WIDTH_DP
 import dev.oneuiproject.oneui.design.R
 import dev.oneuiproject.oneui.ktx.dpToPx
-import dev.oneuiproject.oneui.ktx.getThemeAttributeValue
-import dev.oneuiproject.oneui.layout.internal.delegate.DrawerLayoutBackHandler
-import dev.oneuiproject.oneui.layout.internal.util.DrawerLayoutInterface
-import dev.oneuiproject.oneui.layout.internal.util.NavButtonsHandler
+import dev.oneuiproject.oneui.layout.internal.backapi.BackHandlerDrawerLayoutImpl
+import dev.oneuiproject.oneui.layout.internal.controller.DrawerLayoutController
+import dev.oneuiproject.oneui.layout.internal.controller.navbuttons.NavButtonsController
 import dev.oneuiproject.oneui.layout.internal.widget.SemDrawerLayout
-import dev.oneuiproject.oneui.utils.DeviceLayoutUtil.isPortrait
 
 
 /**
@@ -53,26 +50,60 @@ import dev.oneuiproject.oneui.utils.DeviceLayoutUtil.isPortrait
 open class DrawerLayout(context: Context, attrs: AttributeSet?) :
     ToolbarLayout(context, attrs), Openable {
 
+    /** The state of the drawer pane. */
     sealed class DrawerState {
+        /** The drawer is fully open. */
         data object OPEN: DrawerState()
+        /** The drawer is fully closed. */
         data object CLOSE: DrawerState()
+        /**
+         * The drawer is closing.
+         *
+         * @property slideOffset The current offset, from 0 (closed) to 1 (open).
+         */
         data class CLOSING(val slideOffset: Float): DrawerState()
+        /**
+         * The drawer is opening.
+         *
+         * @property slideOffset The current offset, from 0 (closed) to 1 (open).
+         */
         data class OPENING(val slideOffset: Float): DrawerState()
     }
 
+    /** Tri-state of an optional feature: not yet set, enabled or disabled. */
     enum class FeatureState {
         UNSET, ENABLED, DISABLED
     }
     
+    /**
+     * Callback for drawer state changes.
+     *
+     * @see setDrawerStateListener
+     */
     fun interface DrawerStateListener{
+        /** Called when the drawer state changes, including on every slide offset change. */
         fun onStateChanged(state: DrawerState)
     }
 
+    /**
+     * Callback for drawer lock changes.
+     *
+     * @see setDrawerLockListener
+     */
     fun interface DrawerLockListener{
+        /** Called when the drawer is locked or unlocked. */
         fun onLockChanged(isLocked: Boolean)
     }
 
-    fun interface DrawerWidthProvider {
+    /** Provides the width of the drawer pane. */
+    fun interface DrawerWidthStrategy {
+        /**
+         * Returns the drawer pane width, in pixels.
+         *
+         * @param resources Resources for the current configuration.
+         * @param isLargeScreenMode Whether the layout is in large-screen (nav rail) mode.
+         * @param isMultiWindow Whether the activity is in multi-window mode.
+         */
         fun getWidth(resources: Resources, isLargeScreenMode: Boolean, isMultiWindow: Boolean): Int
     }
 
@@ -87,7 +118,7 @@ open class DrawerLayout(context: Context, attrs: AttributeSet?) :
 
     init { initLayoutAttrs(attrs) }
 
-    override val backHandler: DrawerLayoutBackHandler<*> get() = containerLayout.getOrCreateBackHandler(this@DrawerLayout)
+    override val backHandler: BackHandlerDrawerLayoutImpl<*> get() = containerLayout.getOrCreateBackHandler(this@DrawerLayout)
 
     private lateinit var semDrawerLayout: SemDrawerLayout
 
@@ -96,10 +127,7 @@ open class DrawerLayout(context: Context, attrs: AttributeSet?) :
             layoutParams = ToolbarLayout.ToolbarLayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
-            )
-            val roundedColors =
-                context.getThemeAttributeValue(androidx.appcompat.R.attr.roundedCornerColor)?.data!!
-            setBackgroundColor(roundedColors)
+            ).apply { layoutLocation = DIRECT_CHILD }
         }
         addView(semDrawerLayout, 0)
     }
@@ -109,8 +137,6 @@ open class DrawerLayout(context: Context, attrs: AttributeSet?) :
     private var drawerPreviewOpen = false
 
     private fun initLayoutAttrs(attrs: AttributeSet?) {
-        setWillNotDraw(background == null)
-
         context.withStyledAttributes(attrs, R.styleable.DrawerLayout, 0, 0) {
             enableDrawerBackAnimation = getBoolean(R.styleable.DrawerLayout_drawerBackAnimation, false)
             if (isInEditMode) {
@@ -119,9 +145,9 @@ open class DrawerLayout(context: Context, attrs: AttributeSet?) :
         }
     }
 
-    internal open val containerLayout: DrawerLayoutInterface get() = semDrawerLayout
+    internal open val containerLayout: DrawerLayoutController get() = semDrawerLayout
 
-    override val navButtonsHandler: NavButtonsHandler get() = semDrawerLayout
+    override val navButtonsController: NavButtonsController get() = semDrawerLayout.navButtonsController
 
     override fun onFinishInflate() {
         super.onFinishInflate()
@@ -157,6 +183,7 @@ open class DrawerLayout(context: Context, attrs: AttributeSet?) :
         }
     }
 
+    /** Returns true if the drawer is locked, for example while it is disabled or search or action mode is active. */
     fun isDrawerLocked(): Boolean = containerLayout.isLocked
 
 
@@ -173,8 +200,8 @@ open class DrawerLayout(context: Context, attrs: AttributeSet?) :
     fun setDrawerCornerRadius(@Px px: Int) = containerLayout.setDrawerCornerRadius(px)
 
     /**
-     * Setup the drawer header button,
-     * located at the top right corner of the drawer panel.
+     * Set up the drawer header button,
+     * located in the top right corner of the drawer panel.
      *
      * @param icon The drawable to use as the icon.
      * @param tint An optional tint to apply to the icon.
@@ -187,7 +214,7 @@ open class DrawerLayout(context: Context, attrs: AttributeSet?) :
         tooltipText: CharSequence,
         listener: OnClickListener
     ){
-        navButtonsHandler.apply {
+        navButtonsController.apply {
             setHeaderButtonIcon(icon, tint)
             setHeaderButtonTooltip(tooltipText)
             setHeaderButtonOnClickListener(listener)
@@ -196,14 +223,14 @@ open class DrawerLayout(context: Context, attrs: AttributeSet?) :
 
     /**
      * Sets the icon for the drawer header button,
-     * located at the top right corner of the drawer panel.
+     * located in the top right corner of the drawer panel.
      *
      * @param icon The drawable to use as the icon.
      * @param tint An optional tint to apply to the icon.
      */
     @JvmOverloads
     open fun setHeaderButtonIcon(icon: Drawable?, @ColorInt tint: Int? = null) =
-        navButtonsHandler.setHeaderButtonIcon(icon, tint)
+        navButtonsController.setHeaderButtonIcon(icon, tint)
 
 
     /**
@@ -211,7 +238,7 @@ open class DrawerLayout(context: Context, attrs: AttributeSet?) :
      * located at the top right corner of the drawer panel.
      */
     open fun setHeaderButtonTooltip(tooltipText: CharSequence?) =
-        navButtonsHandler.setHeaderButtonTooltip(tooltipText)
+        navButtonsController.setHeaderButtonTooltip(tooltipText)
 
 
     /**
@@ -219,7 +246,7 @@ open class DrawerLayout(context: Context, attrs: AttributeSet?) :
      * located at the top right corner of the drawer panel.
      */
     open fun setHeaderButtonOnClickListener(listener: OnClickListener?) =
-        navButtonsHandler.setHeaderButtonOnClickListener(listener)
+        navButtonsController.setHeaderButtonOnClickListener(listener)
 
     /**
      * Set badge to each of the navigation button and drawer header button (i.e.
@@ -237,11 +264,11 @@ open class DrawerLayout(context: Context, attrs: AttributeSet?) :
 
     /**
      * Set a badge of the drawer header button,
-     * located at the top right corner of the drawer panel.
+     * located in the top right corner of the drawer panel.
      *
      * @param badge The [Badge] to set.
      */
-    open fun setHeaderButtonBadge(badge: Badge) = navButtonsHandler.setHeaderButtonBadge(badge)
+    open fun setHeaderButtonBadge(badge: Badge) = navButtonsController.setHeaderButtonBadge(badge)
 
     override fun isOpen(): Boolean = containerLayout.isDrawerOpen
 
@@ -252,9 +279,9 @@ open class DrawerLayout(context: Context, attrs: AttributeSet?) :
     /**
      * Open or close the drawer panel with an optional animation.
      *
-     * @param animate whether or not to animate the opening and closing
+     * @param animate whether to animate the opening and closing
      */
-    open fun setDrawerOpen(open: Boolean, animate: Boolean)  = doOnLayout{
+    open fun setDrawerOpen(open: Boolean, animate: Boolean = true)  = doOnLayout{
         if (open) {
             containerLayout.open(animate)
         } else {
@@ -296,9 +323,11 @@ open class DrawerLayout(context: Context, attrs: AttributeSet?) :
     internal inline val shouldAnimateDrawer get() =
         enableDrawerBackAnimation && containerLayout.isDrawerOpen && !containerLayout.isLocked
 
-    override fun applyWindowInsets(insets: WindowInsetsCompat) =
-        containerLayout.applyWindowInsets(insets, isImmersiveScroll)
-    
+    override fun applyWindowInsets(insets: WindowInsetsCompat) {
+        super.applyWindowInsets(insets)
+        containerLayout.applyWindowInsets(insets)
+    }
+
     /**
      * Enable or disable the drawer.
      * When the drawer is disabled, the navigation button will be hidden
@@ -306,12 +335,15 @@ open class DrawerLayout(context: Context, attrs: AttributeSet?) :
      *
      * @param enabled True to enable the drawer, false to disable it.
      */
-    open fun setDrawerEnabled(enabled: Boolean) = doOnLayout {
+    open fun setDrawerEnabled(enabled: Boolean) {
         val newState = if (enabled) FeatureState.ENABLED else FeatureState.DISABLED
-        if (drawerEnabledState == newState) return@doOnLayout
+        if (drawerEnabledState == newState) return
+        // Recorded now so a restored state can't override it; applied once laid out.
         drawerEnabledState = newState
-        if (isAttachedToWindow) {
-            updateDrawerState()
+        doOnLayout {
+            if (isAttachedToWindow) {
+                updateDrawerState()
+            }
         }
     }
 
@@ -327,13 +359,13 @@ open class DrawerLayout(context: Context, attrs: AttributeSet?) :
     }
 
     /**
-     * Sets a custom [DrawerWidthProvider] to determine the drawer's width.
+     * Sets a custom [DrawerWidthStrategy] to determine the drawer's width.
      *
-     * @param drawerWidthProvider The provider to use for calculating drawer width.
-     * By default this is set to [DEFAULT_DRAWER_WIDTH_PROVIDER].
+     * @param drawerWidthStrategy The provider to use for calculating drawer width.
+     * By default, this is set to [DEFAULT_DRAWER_WIDTH_STRATEGY].
      */
-    open fun setDrawerWidthProvider (drawerWidthProvider: DrawerWidthProvider) =
-        containerLayout.setDrawerWidthProvider(drawerWidthProvider)
+    open fun setDrawerWidthStrategy (drawerWidthStrategy: DrawerWidthStrategy) =
+        containerLayout.setDrawerWidthStrategy(drawerWidthStrategy)
 
     override fun onSaveInstanceState(): Parcelable {
         val superState = super.onSaveInstanceState()
@@ -383,16 +415,16 @@ open class DrawerLayout(context: Context, attrs: AttributeSet?) :
 
     companion object {
         private const val TAG = "DrawerLayout"
-        private const val DRAWER_HEADER = 4
-        const val DRAWER_PANEL = 5
+        private const val DRAWER_HEADER = 101
+        /** `layout_location` value that adds a child view to the drawer panel, below the drawer header. */
+        const val DRAWER_PANEL = 102
 
         /**
-         * Default provider for calculating the drawer width.
+         * Default strategy for calculating the drawer width.
          *
          *  **Large Screen Mode:**
-         *   - Width is 40% of the screen width.
-         *   - Maximum width is capped at 318dp. In landscape mode, except in multi-window mode,
-         *     the maximum width is 378dp.
+         *   - Fixed 300dp regardless of orientation or multi-window mode, matching the native
+         *     ResponsivePaneLayout default used by Samsung apps.
          *
          *  **Normal Screen Mode (based on screen width in dp):**
          *   - `>= 960dp`: 318dp
@@ -401,12 +433,10 @@ open class DrawerLayout(context: Context, attrs: AttributeSet?) :
          *   - `< 480dp`: 86% of screen width
          */
         @JvmField
-        val DEFAULT_DRAWER_WIDTH_PROVIDER = DrawerWidthProvider { resources, isLargeScreenMode, isMultiWindow, ->
+        val DEFAULT_DRAWER_WIDTH_STRATEGY = DrawerWidthStrategy { resources, isLargeScreenMode, _ ->
             if (isLargeScreenMode) {
-                val displayMetrics = resources.displayMetrics
-                val isPortraitOrMultiWindow = isPortrait(resources.configuration) || isMultiWindow
-                val maxWidth =  (if (isPortraitOrMultiWindow) 318 else 378).dpToPx(displayMetrics)
-                (displayMetrics.widthPixels * 0.4).toInt().coerceAtMost(maxWidth)
+                // Rounded like the native getDimensionPixelSize resolution of the same 300dp.
+                DEFAULT_OPENED_WIDTH_DP.dpToPx(resources, roundToInt = true)
             } else {
                 resources.configuration.screenWidthDp.let {
                     when {
@@ -418,19 +448,6 @@ open class DrawerLayout(context: Context, attrs: AttributeSet?) :
                 }
             }
         }
-    }
-
-    private fun inflateDefaultDrawerLayout(): SemDrawerLayout {
-        val drawerLayout = SemDrawerLayout(context).apply {
-            layoutParams = ToolbarLayout.ToolbarLayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT
-            )
-            val roundedColors = context.getThemeAttributeValue(androidx.appcompat.R.attr.roundedCornerColor)?.data!!
-            setBackgroundColor(roundedColors)
-        }
-        addView(drawerLayout, 0)
-        return drawerLayout
     }
 }
 

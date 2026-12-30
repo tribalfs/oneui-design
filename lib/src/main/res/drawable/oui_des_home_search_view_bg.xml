@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Matches the plate of SESL's bottom search view (see OneUI.BottomSearchViewStyle). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <corners android:radius="@dimen/oui_des_home_search_corner_radius"/>
+    <solid android:color="@color/oui_des_home_search_view_bg_color"/>
+</shape>

@@ -1,0 +1,8 @@
+<dev.oneuiproject.oneui.layout.NavDrawerLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    app:inlineDrawerWidthThreshold="4000dp"
+    app:tieredDrawerElevation="false"
+    app:drawerBackAnimation="true"
+    android:id="@id/test_nav_drawer"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent" />

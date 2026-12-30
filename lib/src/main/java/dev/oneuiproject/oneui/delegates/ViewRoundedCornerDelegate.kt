@@ -129,6 +129,13 @@ class ViewRoundedCornerDelegate(
 
 
 
+/**
+ * Contract for views that draw OneUI-style rounded corners by delegating to
+ * [ViewRoundedCornerDelegate] (typically via Kotlin class delegation).
+ *
+ * Configure which corners are rounded and their color, then call
+ * [drawRoundedCorners] from the view's `dispatchDraw`.
+ */
 interface ViewRoundedCorner{
     /**
      * Set either [SeslRoundedCorner.ROUNDED_CORNER_NONE], [SeslRoundedCorner.ROUNDED_CORNER_ALL],
@@ -136,6 +143,11 @@ interface ViewRoundedCorner{
      * [SeslRoundedCorner.ROUNDED_CORNER_BOTTOM_LEFT] or [SeslRoundedCorner.ROUNDED_CORNER_BOTTOM_RIGHT]
      */
     var roundedCorners: Int
+    /**
+     * The color used to fill the rounded corners, as a color integer
+     * ([android.graphics.Color]). Defaults to unset, in which case the
+     * theme's default rounded corner color is used.
+     */
     @get:ColorInt
     var roundedCornersColor: Int
 

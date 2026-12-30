@@ -4,6 +4,7 @@ package dev.oneuiproject.oneui.layout
 
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.net.Uri
 import android.util.AttributeSet
 import android.util.TypedValue
@@ -18,10 +19,13 @@ import androidx.appcompat.widget.SeslProgressBar
 import androidx.appcompat.widget.Toolbar
 import androidx.core.content.ContextCompat
 import androidx.core.content.withStyledAttributes
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.children
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
+import androidx.core.view.updatePadding
+import androidx.core.widget.NestedScrollView
 import dev.oneuiproject.oneui.design.R
 import dev.oneuiproject.oneui.ktx.dpToPx
 import dev.oneuiproject.oneui.ktx.ifNegative
@@ -42,6 +46,7 @@ import kotlinx.coroutines.flow.StateFlow
  */
 class AppInfoLayout(context: Context, attrs: AttributeSet?) : ToolbarLayout(context, attrs) {
 
+    /** The update status shown by this layout. */
     sealed interface Status {
         /**
          * The app is checking for updates. A [ProgressBar][SeslProgressBar] will be shown.
@@ -49,14 +54,14 @@ class AppInfoLayout(context: Context, attrs: AttributeSet?) : ToolbarLayout(cont
         data object Loading : Status
 
         /**
-         * There is a update available and the update button will be visible.
+         * There is an update available and the update button will be visible.
          *
          * @see [setMainButtonClickListener]
          */
         data object UpdateAvailable : Status
 
         /**
-         * There is a update available and downloaded and the update button will be visible.
+         * There is an update available and downloaded and the update button will be visible.
          *
          * @see [setMainButtonClickListener]
          */
@@ -88,15 +93,19 @@ class AppInfoLayout(context: Context, attrs: AttributeSet?) : ToolbarLayout(cont
 
         /**
          * Update check failed.  Show a retry button. Custom message will be shown when set.
+         *
+         * @property message The message to show, or null for the default one.
          */
         data class Failed(@JvmField val message: CharSequence? = null) : Status
 
+        /** No update status. Neither the progress bar nor the update button is shown. */
         data object Unset : Status
     }
 
     private var mainButtonClickListener: OnClickListener? = null
 
     private val ailContainer: LinearLayout?
+    private val scrollView: NestedScrollView
     private val appNameTextView: TextView
     private val versionTextView: TextView
     private val updateNotice: TextView
@@ -105,18 +114,10 @@ class AppInfoLayout(context: Context, attrs: AttributeSet?) : ToolbarLayout(cont
 
     private var infoTextColor: Int = 0
     private val optionalTextParent: LinearLayout
+    private var minBottomInset = 8.dpToPx(resources)
 
-    /**
-     * Get the App Info's current update state.
-     *
-     * @see Status
-     */
+    /** The App Info's current update [Status].*/
     var updateStatus: Status = Status.Unset
-        /**
-         * Set the App Info's update state.
-         *
-         * @param status
-         */
         set(status) {
             field = status
             when (status) {
@@ -182,6 +183,7 @@ class AppInfoLayout(context: Context, attrs: AttributeSet?) : ToolbarLayout(cont
 
     init {
         isExpanded = false
+        appBarLayout.setUseFloatingToolbar(false)
 
         var titleTextColor = 0
 
@@ -206,10 +208,12 @@ class AppInfoLayout(context: Context, attrs: AttributeSet?) : ToolbarLayout(cont
         }
 
         showNavigationButtonAsBack = true
+        @Suppress("UsePropertyAccessSyntax")
         activity?.setSupportActionBar(null)
         layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
         LayoutInflater.from(context).inflate(R.layout.oui_des_layout_app_info, mainContainer, true)
         ailContainer = findViewById(R.id.app_info_lower_layout)
+        scrollView = findViewById(R.id.app_info_nsv)
         appNameTextView = findViewById(R.id.app_info_name)
         versionTextView = findViewById(R.id.app_info_version)
         updateNotice = findViewById(R.id.app_info_update_notice)
@@ -278,7 +282,7 @@ class AppInfoLayout(context: Context, attrs: AttributeSet?) : ToolbarLayout(cont
                     is Button -> {
                         ailContainer.addView(child, params)
                         if (ailContainer.indexOfChild(child) > 0) {
-                            child.updateLayoutParams<LayoutParams> {
+                            child.updateLayoutParams<LinearLayout.LayoutParams> {
                                 topMargin = 15.dpToPx(resources)
                             }
                         }
@@ -294,15 +298,12 @@ class AppInfoLayout(context: Context, attrs: AttributeSet?) : ToolbarLayout(cont
         }
     }
 
-    /**
-     * Sets the listener for the update and retry button clicks.
-     */
+    /**  Sets the listener for the update and retry button clicks. */
     fun setMainButtonClickListener(listener: OnClickListener?) {
         if (mainButtonClickListener === listener) return
         mainButtonClickListener = listener
         updateButton.setOnClickListener(mainButtonClickListener)
     }
-
 
     /**
      * Add another TextView below the version text.
@@ -350,6 +351,19 @@ class AppInfoLayout(context: Context, attrs: AttributeSet?) : ToolbarLayout(cont
     }
 
 
+    override fun applyWindowInsets(insets: WindowInsetsCompat) {
+        super.applyWindowInsets(insets)
+        val bottom = getBottomOcclusion().coerceAtLeast(minBottomInset)
+        if (scrollView.paddingBottom != bottom) {
+            scrollView.updatePadding(bottom = bottom)
+        }
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        minBottomInset = 8.dpToPx(resources)
+    }
+
     private fun setLayoutMargins() {
         val mEmptyTop = findViewById<View>(R.id.app_info_empty_view_top)
         val mEmptyBottom = findViewById<View>(R.id.app_info_empty_view_bottom)
@@ -360,13 +374,12 @@ class AppInfoLayout(context: Context, attrs: AttributeSet?) : ToolbarLayout(cont
         }
     }
 
+    /** Sets a [listener] invoked when the app name is clicked [clickCount] times in quick succession. */
     @JvmOverloads
     fun setTitleMultiClickListener(clickCount: Int = 7, listener: View.OnClickListener) =
         appNameTextView.onMultiClick(clickCount) { listener.onClick(appNameTextView) }
 
-    /**
-     * This does nothing in AppInfoLayout.
-     */
+    /** This does nothing in AppInfoLayout.*/
     @Deprecated("Unsupported operation.", level = DeprecationLevel.ERROR)
     override fun startActionMode(
         listener: ActionModeListener,
@@ -378,37 +391,28 @@ class AppInfoLayout(context: Context, attrs: AttributeSet?) : ToolbarLayout(cont
         //no op
     }
 
-    /**
-     * This does nothing in AppInfoLayout.
-     */
+    /** This does nothing in AppInfoLayout.*/
     @Deprecated("Unsupported operation.", level = DeprecationLevel.ERROR)
     override fun startSearchMode(
         listener: SearchModeListener,
         searchModeOnBackBehavior: SearchModeOnBackBehavior,
-        predictiveBackEnabled: Boolean
+        predictiveBackEnabled: Boolean,
+        searchViewStyle: SearchViewStyle
     ) {
         //no op
     }
 
-    /**
-     * This does nothing in AppInfoLayout.
-     */
+    /** This does nothing in AppInfoLayout */
     @Deprecated("Unsupported operation.", level = DeprecationLevel.ERROR)
     override fun endActionMode() {
         //no op
     }
 
-    /**
-     * This does nothing in AppInfoLayout.
-     */
+    /** This does nothing in AppInfoLayout.*/
     @Deprecated("Unsupported operation.", level = DeprecationLevel.ERROR)
     override fun endSearchMode() {
         //no op
     }
-
-    @Deprecated("Unsupported operation.", level = DeprecationLevel.ERROR)
-    override val switchBar get() =
-        throw UnsupportedOperationException("AppInfoLayout has no switchbar.")
 
     companion object{
         private const val TAG = "AppInfoLayout"

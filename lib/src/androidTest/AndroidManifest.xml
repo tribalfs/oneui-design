@@ -1,0 +1,90 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <activity
+            android:name="dev.oneuiproject.oneui.utils.PagerAppBarTestActivity"
+            android:exported="true"
+            android:theme="@style/OneUITheme" />
+        <activity
+            android:name="dev.oneuiproject.oneui.navigation.AppBarNavigationRestoreActivity"
+            android:exported="true"
+            android:theme="@style/OneUITheme" />
+        <activity
+            android:name="dev.oneuiproject.oneui.layout.NavButtonAsBackDrawerTestActivity"
+            android:exported="true"
+            android:theme="@style/OneUITheme" />
+        <activity
+            android:name="dev.oneuiproject.oneui.layout.NavButtonAsBackRailTestActivity"
+            android:exported="true"
+            android:theme="@style/OneUITheme" />
+        <activity
+            android:name="dev.oneuiproject.oneui.layout.LayoutBackgroundTestActivity"
+            android:exported="true"
+            android:theme="@style/OneUITheme" />
+        <activity
+            android:name="dev.oneuiproject.oneui.layout.NavDrawerLayoutTestActivity"
+            android:exported="true"
+            android:theme="@style/OneUITheme" />
+        <activity
+            android:name="dev.oneuiproject.oneui.layout.ToolbarLayoutTestActivity"
+            android:exported="true"
+            android:theme="@style/OneUITheme" />
+        <activity
+            android:name="dev.oneuiproject.oneui.layout.ToolbarLayoutNoBgTestActivity"
+            android:exported="true"
+            android:theme="@style/OneUITheme" />
+        <activity
+            android:name="dev.oneuiproject.oneui.layout.NonExpandableAppBarTestActivity"
+            android:exported="true"
+            android:theme="@style/OneUITheme" />
+        <activity
+            android:name="dev.oneuiproject.oneui.navigation.NavigationBindingTestActivity"
+            android:exported="true"
+            android:theme="@style/OneUITheme" />
+        <activity
+            android:name="dev.oneuiproject.oneui.navigation.NavigationToolbarTimingActivity"
+            android:exported="true"
+            android:theme="@style/OneUITheme" />
+        <activity
+            android:name="dev.oneuiproject.oneui.navigation.FadeThroughAppBarActivity"
+            android:exported="true"
+            android:theme="@style/OneUITheme" />
+        <activity
+            android:name="dev.oneuiproject.oneui.recyclerview.adapter.IndexedAdapterTestActivity"
+            android:exported="true"
+            android:theme="@style/OneUITheme" />
+        <activity
+            android:name="dev.oneuiproject.oneui.layout.ToolbarLayoutRotationTestActivity"
+            android:configChanges="orientation|screenLayout|screenSize|smallestScreenSize"
+            android:exported="true"
+            android:theme="@style/OneUITheme" />
+        <activity
+            android:name="dev.oneuiproject.oneui.qr.app.QrScanActivity"
+            android:configChanges="orientation|screenLayout|screenSize"
+            android:exported="true"
+            android:theme="@style/OneUITheme" />
+        <activity
+            android:name="dev.oneuiproject.oneui.qr.app.internal.QrImageLoaderTestActivity"
+            android:exported="true"
+            android:theme="@style/OneUITheme" />
+        <activity
+            android:name="dev.oneuiproject.oneui.dialog.DialogAnchorTestActivity"
+            android:exported="true"
+            android:theme="@style/OneUITheme" />
+        <activity
+            android:name="dev.oneuiproject.oneui.preference.app.PreferenceLifecycleTestActivity"
+            android:exported="true"
+            android:theme="@style/OneUITheme" />
+        <activity
+            android:name="dev.oneuiproject.oneui.preference.app.PreferenceSyncTestActivity"
+            android:exported="true"
+            android:theme="@style/OneUITheme" />
+        <activity
+            android:name="dev.oneuiproject.oneui.app.FloatingScrollPauseTestActivity"
+            android:exported="true"
+            android:theme="@style/OneUITheme" />
+        <activity
+            android:name="dev.oneuiproject.oneui.widget.ScrollAwareFabTestActivity"
+            android:exported="true"
+            android:theme="@style/OneUITheme" />
+    </application>
+</manifest>

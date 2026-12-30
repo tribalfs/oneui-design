@@ -3,27 +3,25 @@
 package dev.oneuiproject.oneui.layout
 
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.Configuration
 import android.os.Parcel
 import android.os.Parcelable
 import android.os.Parcelable.ClassLoaderCreator
 import android.util.AttributeSet
-import android.view.ViewGroup
-import androidx.annotation.Px
-import androidx.annotation.RestrictTo
-import androidx.core.view.doOnLayout
+import android.view.MotionEvent
+import androidx.core.content.withStyledAttributes
 import androidx.customview.view.AbsSavedState
-import dev.oneuiproject.oneui.ktx.getThemeAttributeValue
+import com.google.android.material.oneui.responsivepane.controller.ResponsivePaneControllerImpl.Companion.LARGE_SCREEN_WIDTH
+import dev.oneuiproject.oneui.design.R
+import dev.oneuiproject.oneui.ktx.dpToPx
 import dev.oneuiproject.oneui.ktx.isSoftKeyboardShowing
 import dev.oneuiproject.oneui.layout.DrawerLayout
-import dev.oneuiproject.oneui.layout.NavDrawerLayout.Companion.DEFAULT_NAV_RAIL_DETAILS_WIDTH
-import dev.oneuiproject.oneui.layout.internal.util.DrawerLayoutInterface
-import dev.oneuiproject.oneui.layout.internal.util.NavButtonsHandler
-import dev.oneuiproject.oneui.layout.internal.widget.SemSlidingPaneLayout
+import dev.oneuiproject.oneui.layout.internal.controller.NavRailDrawerLayoutController
+import dev.oneuiproject.oneui.layout.internal.controller.DrawerLayoutController
+import dev.oneuiproject.oneui.layout.internal.controller.navbuttons.NavButtonsController
 import dev.oneuiproject.oneui.utils.DeviceLayoutUtil.isTabletLayout
-import dev.oneuiproject.oneui.widget.AdaptiveCoordinatorLayout.MarginProvider
-import androidx.appcompat.R as appcompatR
 import dev.oneuiproject.oneui.layout.DrawerLayout as OneUIDrawerLayout
 
 /**
@@ -41,6 +39,16 @@ import dev.oneuiproject.oneui.layout.DrawerLayout as OneUIDrawerLayout
  *
  * - `app:drawerBackAnimation`: Enable or disable drawer's predictive back animation.
  *       This applies only to api34+. This is set to false by default.
+ * - `app:tieredDrawerElevation`: Use the OneUI LG elevation tier for the expanded drawer
+ *       and ZERO for the collapsed drawer. LARGE inline drawers have a 10dp edge inset.
+ *       The background fades away when fully collapsed. Default: true.
+ * - `app:navRailFloatingDrawer`: Overlay a rounded drawer below the width threshold;
+ *       use an inline rail at or above it. Default: true. Outside taps and handled menu selections
+ *       dismiss an unlocked floating drawer.
+ * - `app:inlineDrawerWidthThreshold`: Available pane width at which the drawer becomes inline
+ *       and stops using background blur. Default: 960dp. These options apply only to navigation rail mode.
+ *
+ * Floating drawers retain [closeNavRailOnBack], drawer locking, and predictive-back policies.
  *
  *  ## Setting the locations of the direct child views
  *  The locations of direct child views can be set by setting any of the following values to the
@@ -54,45 +62,47 @@ class NavDrawerLayout @JvmOverloads constructor(
     context: Context, attrs: AttributeSet? = null
 ) : OneUIDrawerLayout(context, attrs) {
 
-   @Px private var navRailContentMinSideMargin: Int = 0
-    @Px private var navRailContentPreferredWidth: Int = DEFAULT_NAV_RAIL_DETAILS_WIDTH
-    private var navRailContentPaneResizeOffState: FeatureState = FeatureState.UNSET
     private var hideNavRailDrawerOnCollapseState: FeatureState = FeatureState.UNSET
+    private var navRailDrawerLayoutController: NavRailDrawerLayoutController? = null
+    private var consumingFloatingOutsideTouch = false
 
-    private var semSlidingPaneLayout: SemSlidingPaneLayout? = null
+    init {
+        context.withStyledAttributes(attrs, R.styleable.NavDrawerLayout) {
+            navRailDrawerLayoutController?.configureAppearance(
+                tieredElevation = getBoolean(R.styleable.NavDrawerLayout_tieredDrawerElevation, true),
+                widthThreshold = getDimensionPixelSize(R.styleable.NavDrawerLayout_inlineDrawerWidthThreshold,
+                    LARGE_SCREEN_WIDTH.dpToPx(resources))
+            )
+        }
+    }
 
     /**Returns true if the current interface is in navigation rail mode*/
     val isLargeScreenMode get() = isTabletLayout(resources)
 
     override fun inflateDefaultView() {
         if (isLargeScreenMode) {
-            semSlidingPaneLayout = SemSlidingPaneLayout(context).apply {
-                layoutParams = ToolbarLayout.ToolbarLayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.MATCH_PARENT
-                )
-                val roundedColors = context.getThemeAttributeValue(appcompatR.attr.roundedCornerColor)?.data!!
-                seslSetRoundedCornerColor(roundedColors)
-                seslSetDrawerMarginTop(resources.getDimensionPixelSize(appcompatR.dimen.sesl_action_bar_top_padding))
-                setSinglePanel(false)
+            navRailDrawerLayoutController = NavRailDrawerLayoutController(context).apply {
+                paneLayout.layoutParams = ToolbarLayoutParams(
+                    LayoutParams.MATCH_PARENT,
+                    LayoutParams.MATCH_PARENT
+                ).apply {
+                    layoutLocation = DIRECT_CHILD
+                }
             }
-            addView(semSlidingPaneLayout,0)
+            addView(navRailDrawerLayoutController!!.paneLayout, 0)
         } else {
             super.inflateDefaultView()
         }
     }
 
-    override val containerLayout: DrawerLayoutInterface get() =
-        semSlidingPaneLayout
-            ?: super.containerLayout
+    override val containerLayout: DrawerLayoutController get() =
+        navRailDrawerLayoutController ?: super.containerLayout
 
-    override val navButtonsHandler: NavButtonsHandler get() =
-        semSlidingPaneLayout
-            ?: super.navButtonsHandler
-
+    override val navButtonsController: NavButtonsController get() =
+        navRailDrawerLayoutController?.navButtonsController ?: super.navButtonsController
 
     override fun updateOnBackCallbackState() {
-        //Don't interrupt animation if has already started.
+        //Don't interrupt animation if it has already started.
         if (backHandler.isBackProgressStarted()) return
         super.updateOnBackCallbackState()
     }
@@ -110,127 +120,62 @@ class NavDrawerLayout @JvmOverloads constructor(
         }
 
     override fun getBackCallbackStateUpdate(): Boolean =
-        (containerLayout as? SemSlidingPaneLayout)?.let {
-            !isSoftKeyboardShowing
-                    && (it.isDrawerOpenOrIsOpening
-                    && closeNavRailOnBack && !isDrawerLocked() || isSearchMode || isActionMode)
-        } ?: super.getBackCallbackStateUpdate()
+        if (containerLayout is NavRailDrawerLayoutController) {
+            !isSoftKeyboardShowing(true) && super.getBackCallbackStateUpdate()
+        } else {
+            super.getBackCallbackStateUpdate()
+        }
 
 
     override val shouldCloseDrawer: Boolean get() =
-        (containerLayout as? SemSlidingPaneLayout)?.let {
-            it.isDrawerOpenOrIsOpening
-                    && closeNavRailOnBack && !isDrawerLocked() && !isActionMode && !isSearchMode
+        (containerLayout as? NavRailDrawerLayoutController)?.let {
+            it.isDrawerOpenOrIsOpening && closeNavRailOnBack
+                    && !isDrawerLocked() && !isActionMode && !isSearchMode
         } ?: super.shouldCloseDrawer
 
-
-
-    override fun onAttachedToWindow() {
-        super.onAttachedToWindow()
-        updateContentWidth()
+    override fun dispatchConfigurationChanged(newConfig: Configuration) {
+        val delegate = navRailDrawerLayoutController
+        val wasOpen = delegate?.beginConfigurationChange()
+        try {
+            super.dispatchConfigurationChanged(newConfig)
+        } finally {
+            if (wasOpen != null) delegate.endConfigurationChange(wasOpen)
+        }
     }
 
-    override fun onConfigurationChanged(newConfig: Configuration) {
-        super.onConfigurationChanged(newConfig)
-        if (!isAttachedToWindow) return
-        updateContentWidth()
-    }
-
-    /**
-     * Set minimum side margin for details pane when on [largeScreenMode][isLargeScreenMode].
-     *
-     * @see setAdaptiveMarginProvider
-     * @see setNavRailContentPreferredWidth
-     */
-    fun setNavRailContentMinSideMargin(@Px minSideMargin: Int) {
-        if (navRailContentMinSideMargin == minSideMargin) return
-        navRailContentMinSideMargin = minSideMargin
-        if (isAttachedToWindow) updateContentWidth()
-    }
-
-    @RestrictTo(RestrictTo.Scope.LIBRARY)
-    private fun updateContentWidth() {
-        (containerLayout as? SemSlidingPaneLayout)?.apply {
-            updateContentMinSidePadding(navRailContentMinSideMargin)
-            if (navRailContentPaneResizeOffState == FeatureState.ENABLED){
-                doOnLayout { seslSetResizeOff(true) }
-            }else {
-                if (seslGetPreferredContentPixelSize() != navRailContentPreferredWidth) {
-                    seslRequestPreferredContentPixelSize(navRailContentPreferredWidth)
-                }else{
-                    resizeSlideableView(drawerOffset)
+    override fun onInterceptTouchEvent(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+            consumingFloatingOutsideTouch = false
+            navRailDrawerLayoutController?.let { delegate ->
+                val pane = delegate.paneLayout
+                if (delegate.isOutsideFloatingDrawer(event.x - pane.left, event.y - pane.top)) {
+                    consumingFloatingOutsideTouch = true
+                    delegate.close(true)
+                    return true
                 }
             }
         }
+        return super.onInterceptTouchEvent(event)
     }
 
-    /**
-     * Override the preferred/maximum width of the contents in the details pane
-     * when on [largeScreenMode][isLargeScreenMode].
-     *
-     * @param preferredWidth The preferred width in pixels.
-     * Set [DEFAULT_NAV_RAIL_DETAILS_WIDTH] to restore default.
-     *
-     * @see setNavRailContentMinSideMargin
-     * @see setAdaptiveMarginProvider
-     */
-    fun setNavRailContentPreferredWidth(@Px preferredWidth: Int) {
-        if (navRailContentPreferredWidth == preferredWidth) return
-        navRailContentPreferredWidth = preferredWidth
-        (containerLayout as? SemSlidingPaneLayout)?.seslRequestPreferredContentPixelSize(preferredWidth)
-    }
-
-    /**
-     * Setting this to true disables auto resizing of the views width inside the details pane
-     * when on [largeScreenMode][isLargeScreenMode]. The views will just slide out when
-     * the drawer pane is expanded.
-     *
-     * This is false by default.
-     */
-    fun setNavRailContentPaneResizeOff(resizeOff: Boolean){
-        val resizeOffState = if (resizeOff) FeatureState.ENABLED else FeatureState.DISABLED
-        if (navRailContentPaneResizeOffState == resizeOffState) return
-        navRailContentPaneResizeOffState = resizeOffState
-        (containerLayout as? SemSlidingPaneLayout)?.apply {
-            if (seslGetResizeOff() != resizeOff) {
-                doOnLayout { seslSetResizeOff(resizeOff) }
-            }
+    @SuppressLint("ClickableViewAccessibility")
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (!consumingFloatingOutsideTouch) return super.onTouchEvent(event)
+        if (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL) {
+            consumingFloatingOutsideTouch = false
         }
+        return true
     }
-
-    /**
-     * Assigns a custom implementation of [MarginProvider] to be used
-     * for determining the side margin of the content pane when UI is not on [largeScreenMode][isLargeScreenMode]
-     * (i.e. in DrawerLayout mode).
-     *
-     * This will override the default behavior provided by
-     * [MARGIN_PROVIDER_ADP_DEFAULT][dev.oneuiproject.oneui.widget.AdaptiveCoordinatorLayout.MARGIN_PROVIDER_ADP_DEFAULT].
-     *
-     * @param provider The custom [MarginProvider] implementation to use.
-     * Set [MARGIN_PROVIDER_ADP_DEFAULT][dev.oneuiproject.oneui.widget.AdaptiveCoordinatorLayout.MARGIN_PROVIDER_ADP_DEFAULT] to restore default.
-     *
-     * @see [dev.oneuiproject.oneui.widget.AdaptiveCoordinatorLayout.MARGIN_PROVIDER_ZERO]
-     * @see setNavRailContentPreferredWidth
-     * @see setNavRailContentMinSideMargin
-     *
-     */
-    @Suppress("RedundantOverride")
-    override fun setAdaptiveMarginProvider(provider: MarginProvider){
-        super.setAdaptiveMarginProvider(provider)
-    }
-
-    override fun getAdaptiveChildViews() =
-        if(containerLayout is SemSlidingPaneLayout) null else super.getAdaptiveChildViews()
 
     override fun updateDrawerLock() {
-        (containerLayout as? SemSlidingPaneLayout)?.apply {
+        (containerLayout as? NavRailDrawerLayoutController)?.apply {
             val newLockState = lockNavRailOnActionMode && isActionMode
                     || lockNavRailOnSearchMode && isSearchMode
                     || drawerEnabledState == FeatureState.DISABLED
-            if (isLocked != newLockState) {
-                isLocked = newLockState
-                drawerLockListener?.onLockChanged(newLockState)
-            }
+            val wasLocked = isLocked
+            isLocked = newLockState
+            // A disabled rail stays locked until the controller applies the enabled state.
+            if (isLocked != wasLocked) drawerLockListener?.onLockChanged(isLocked)
            } ?: super.updateDrawerLock()
     }
 
@@ -282,27 +227,28 @@ class NavDrawerLayout @JvmOverloads constructor(
             }
         }
 
-    /**
-     * Open or close the drawer panel.
-     *
-     * @param open Set to `true` to open, `false` to close
-     * @param animate (Optional) whether or not to animate the opening and closing. Default value is `true`.
-     * @param ignoreOnNavRailMode (Optional) Don't apply when [largeScreenMode][isLargeScreenMode] is `true`.
-     * Default value is set to `false`.
-     */
-    fun setDrawerOpen(open: Boolean, animate: Boolean = true,
-                      ignoreOnNavRailMode: Boolean = false) {
-        if (isLargeScreenMode && ignoreOnNavRailMode) return
-        setDrawerOpen(open, animate)
-    }
-
     /**The slide range of the nav rail from the closed state to the open state or vice versa.
      * This applies only when in [largeScreenMode][isLargeScreenMode].
      * Otherwise, it will always return 0.*/
     fun getNavRailSlideRange(): Int =
-        (containerLayout as? SemSlidingPaneLayout)?.getSlideRange() ?: 0
+        (containerLayout as? NavRailDrawerLayoutController)?.getSlideRange() ?: 0
 
+    internal fun closeFloatingResponsiveDrawer(animate: Boolean = true) =
+        (containerLayout as? NavRailDrawerLayoutController)?.closeFloatingDrawerIfAllowed(animate)
 
+    /**
+     * Returns true if the nav-rail drawer currently opens as a floating pane over the content.
+     *
+     * This happens in [largeScreenMode][isLargeScreenMode] when the available width is too narrow
+     * for an inline drawer.
+     */
+    fun isFloatingDrawerActive() =
+        (containerLayout as? NavRailDrawerLayoutController)?.isFloatingDrawerActive == true
+
+    /**
+     * Sets whether the nav rail is hidden while the drawer is collapsed in
+     * [largeScreenMode][isLargeScreenMode]. The drawer is then opened from the toolbar navigation button.
+     */
     fun setHideNavRailDrawerOnCollapse(hideOnCollapse: Boolean){
         val hideOnCollapseState = if (hideOnCollapse) FeatureState.ENABLED else FeatureState.DISABLED
         if (this.hideNavRailDrawerOnCollapseState == hideOnCollapseState) return
@@ -311,19 +257,22 @@ class NavDrawerLayout @JvmOverloads constructor(
     }
 
     override fun updateDrawerState(animate: Boolean) {
-        (containerLayout as? SemSlidingPaneLayout)?.apply {
+        (containerLayout as? NavRailDrawerLayoutController)?.apply {
             val drawerEnabled = drawerEnabledState != FeatureState.DISABLED
             val hideOnCollapsed = hideNavRailDrawerOnCollapseState == FeatureState.ENABLED
+
             setDrawerEnabled(
                 enabled = drawerEnabled,
                 hideOnCollapsed = hideOnCollapsed,
                 animate = animate
             )
+
             if (drawerEnabled) {
                 updateDrawerLock()
             }else{
                 if (!isLocked) isLocked = true
             }
+
             return
         }
         super.updateDrawerState(animate)
@@ -332,7 +281,6 @@ class NavDrawerLayout @JvmOverloads constructor(
     override fun onSaveInstanceState(): Parcelable {
         val superState = super.onSaveInstanceState()
         return SavedState(superState).apply {
-            navRailContentPaneResizeOff = navRailContentPaneResizeOffState.ordinal
             hideNavRailDrawerOnCollapse = this@NavDrawerLayout.hideNavRailDrawerOnCollapseState.ordinal
             this.isDrawerOpen = containerLayout.isDrawerOpen
             this.previousIsLargeScreen = isLargeScreenMode
@@ -344,10 +292,7 @@ class NavDrawerLayout @JvmOverloads constructor(
             super.onRestoreInstanceState(state)
             return
         }
-        if (navRailContentPaneResizeOffState == FeatureState.UNSET &&
-            FeatureState.entries[state.navRailContentPaneResizeOff] == FeatureState.ENABLED) {
-            setNavRailContentPaneResizeOff(true)
-        }
+
         if (hideNavRailDrawerOnCollapseState == FeatureState.UNSET &&
             FeatureState.entries[state.hideNavRailDrawerOnCollapse] == FeatureState.ENABLED) {
             setHideNavRailDrawerOnCollapse(true)
@@ -362,14 +307,12 @@ class NavDrawerLayout @JvmOverloads constructor(
     }
 
     private class SavedState : AbsSavedState {
-        var navRailContentPaneResizeOff: Int = 0
         var hideNavRailDrawerOnCollapse: Int = 0
         var isDrawerOpen = false
         var previousIsLargeScreen = false
 
         constructor(superState: Parcelable?) : super(superState!!)
         constructor(parcel: Parcel, loader: ClassLoader?) : super(parcel, loader) {
-            navRailContentPaneResizeOff = parcel.readInt()
             hideNavRailDrawerOnCollapse = parcel.readInt()
             isDrawerOpen = parcel.readInt() != 0
             previousIsLargeScreen = parcel.readInt() != 0
@@ -377,7 +320,6 @@ class NavDrawerLayout @JvmOverloads constructor(
 
         override fun writeToParcel(out: Parcel, flags: Int) {
             super.writeToParcel(out, flags)
-            out.writeInt(navRailContentPaneResizeOff)
             out.writeInt(hideNavRailDrawerOnCollapse)
             out.writeInt(if (isDrawerOpen) 1 else 0)
             out.writeInt(if (previousIsLargeScreen) 1 else 0)
@@ -397,12 +339,8 @@ class NavDrawerLayout @JvmOverloads constructor(
     }
 
     companion object {
+        /** @see [com.google.android.material.oneui.responsivepane.ResponsiveDrawerLayout.maxWidth] */
         const val DEFAULT_NAV_RAIL_DETAILS_WIDTH = -1
-    }
-
-    private object Constants{
-        const val TAG = "NavDrawerLayout"
-        const val DRAWER_HEADER = 4
     }
 
 }

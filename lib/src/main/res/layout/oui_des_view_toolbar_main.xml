@@ -3,9 +3,12 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/toolbarlayout_main_toolbar"
+    android:theme="@style/Theme.AppCompat.DayNight"
     android:layout_width="match_parent"
     android:layout_height="?attr/actionBarSize"
-    android:layout_gravity="bottom"
+    android:layout_gravity="start|top"
+    app:background="@android:color/transparent"
+    android:focusableInTouchMode="false"
     app:titleMarginEnd="@dimen/oui_des_toolbar_title_margin_end"
     app:layout_collapseMode="pin"
     tools:viewBindingIgnore="true" />
