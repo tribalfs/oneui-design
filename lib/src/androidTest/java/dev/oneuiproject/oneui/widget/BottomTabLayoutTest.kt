@@ -329,18 +329,22 @@ class BottomTabLayoutTest {
     @Test
     fun testEnterKeyOnOverflowTabOpensGridAndKeepsSelection() {
         instrumentation.setInTouchMode(false)
-        withAttachedLayout { layout ->
-            layout.getTabAt(1)!!.select()
-            val events = layout.recordTabEvents()
-            val moreTab = layout.overflowTabView
-            assertTrue(moreTab.requestFocus())
+        try {
+            withAttachedLayout { layout ->
+                layout.getTabAt(1)!!.select()
+                val events = layout.recordTabEvents()
+                val moreTab = layout.overflowTabView
+                assertTrue(moreTab.requestFocus())
 
-            moreTab.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER))
-            moreTab.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER))
+                moreTab.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER))
+                moreTab.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER))
 
-            assertTrue(layout.isGridShowing)
-            assertEquals(1, layout.selectedTabPosition)
-            assertEquals(emptyList<String>(), events)
+                assertTrue(layout.isGridShowing)
+                assertEquals(1, layout.selectedTabPosition)
+                assertEquals(emptyList<String>(), events)
+            }
+        } finally {
+            instrumentation.setInTouchMode(true)
         }
     }
 
