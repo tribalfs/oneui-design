@@ -2,20 +2,27 @@ package dev.oneuiproject.oneui.widget
 
 import android.content.Context
 import android.content.ContextWrapper
+import android.content.Intent
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.os.Parcelable
 import android.util.SparseArray
 import android.view.ContextThemeWrapper
+import android.view.KeyEvent
 import android.view.LayoutInflater
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.AndroidJUnit4
+import com.google.android.material.tabs.TabLayout
 import dev.oneuiproject.oneui.design.R
 import dev.oneuiproject.oneui.design.test.R as TestR
+import dev.oneuiproject.oneui.dialog.DialogAnchorTestActivity
+import dev.oneuiproject.oneui.dialog.GridMenuDialog
 import dev.oneuiproject.oneui.ktx.getTabView
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -302,6 +309,71 @@ class BottomTabLayoutTest {
         wide.changeWidth(wideContext, NARROW_WIDTH_DP)
         assertEquals(4, wide.maxVisibleTabs)
         assertEquals(4, wide.tabCount)
+    }
+
+    @Test
+    fun testAccessibilityClickOnOverflowTabOpensGridAndKeepsSelection() = withAttachedLayout { layout ->
+        layout.getTabAt(1)!!.select()
+        val events = layout.recordTabEvents()
+
+        assertTrue(layout.overflowTabView.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null))
+
+        assertTrue(layout.isGridShowing)
+        assertEquals(1, layout.selectedTabPosition)
+        assertEquals(emptyList<String>(), events)
+    }
+
+    @Test
+    fun testEnterKeyOnOverflowTabOpensGridAndKeepsSelection() {
+        instrumentation.setInTouchMode(false)
+        withAttachedLayout { layout ->
+            layout.getTabAt(1)!!.select()
+            val events = layout.recordTabEvents()
+            val moreTab = layout.overflowTabView
+            assertTrue(moreTab.requestFocus())
+
+            moreTab.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER))
+            moreTab.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER))
+
+            assertTrue(layout.isGridShowing)
+            assertEquals(1, layout.selectedTabPosition)
+            assertEquals(emptyList<String>(), events)
+        }
+    }
+
+    /** Runs [block] with five items: three tabs and the overflow tab. */
+    private fun withAttachedLayout(block: (BottomTabLayout) -> Unit) {
+        val activity = instrumentation.startActivitySync(Intent(instrumentation.context,
+            DialogAnchorTestActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as DialogAnchorTestActivity
+        try {
+            lateinit var layout: BottomTabLayout
+            main {
+                layout = BottomTabLayout(activity)
+                for (i in 1..5) {
+                    layout.bottomTabLayoutMenu.add(0, i, 0, "Item $i")
+                }
+                activity.content.addView(layout)
+            }
+            instrumentation.waitForIdleSync()
+            main { block(layout) }
+        } finally {
+            main { activity.finish() }
+        }
+    }
+
+    private val BottomTabLayout.overflowTabView
+        get() = findTab(R.id.bottom_tab_menu_show_grid_dialog)!!.view
+
+    private val BottomTabLayout.isGridShowing: Boolean
+        get() = (BottomTabLayout::class.java.getDeclaredField("gridMenuDialog")
+            .apply { isAccessible = true }.get(this) as GridMenuDialog?)?.isShowing == true
+
+    private fun TabLayout.recordTabEvents() = mutableListOf<String>().also { events ->
+        addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
+            override fun onTabSelected(tab: TabLayout.Tab) { events += "selected ${tab.position}" }
+            override fun onTabUnselected(tab: TabLayout.Tab) { events += "unselected ${tab.position}" }
+            override fun onTabReselected(tab: TabLayout.Tab) { events += "reselected ${tab.position}" }
+        })
     }
 
     /** Context whose resources can be swapped to simulate a handled configuration change. */

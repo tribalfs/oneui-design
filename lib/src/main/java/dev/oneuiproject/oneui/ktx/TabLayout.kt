@@ -3,7 +3,9 @@
 package dev.oneuiproject.oneui.ktx
 
 import android.graphics.drawable.Drawable
+import android.os.Bundle
 import android.util.Log
+import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
@@ -12,6 +14,9 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.LayoutRes
 import androidx.annotation.StringRes
 import androidx.appcompat.content.res.AppCompatResources
+import androidx.core.view.AccessibilityDelegateCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import com.google.android.material.tabs.TabLayout
 import dev.oneuiproject.oneui.layout.Badge
 import dev.oneuiproject.oneui.utils.internal.badgeCountToText
@@ -94,7 +99,7 @@ inline fun <T: TabLayout>T.addTab(
         text = tabTitle
         icon = tabIcon
         customTabViewRes?.let { setCustomView(LayoutInflater.from(context).inflate(it, view, false)) }
-        view.setOnTouchListener(null)
+        view.clearCustomTabListeners()
         addTab(this)
     }
 }
@@ -160,6 +165,16 @@ fun <T: TabLayout>T.addCustomTab(
             }
         )
         addTab(this)
+        // TabView.performClick() selects the tab, so clicks without a touch are handled here too.
+        ViewCompat.setAccessibilityDelegate(view, CustomTabAccessibilityDelegate(listener))
+        view.setOnKeyListener { v, keyCode, event ->
+            if (keyCode !in confirmKeys || event.action != KeyEvent.ACTION_UP || !v.isPressed) {
+                return@setOnKeyListener false
+            }
+            v.isPressed = false
+            if (!event.isCanceled) listener.onClick(v)
+            true
+        }
         view.setOnTouchListener { v, event ->
             val selectedTabPos = selectedTabPosition
             when (event.action) {
@@ -186,6 +201,35 @@ fun <T: TabLayout>T.addCustomTab(
         }
     }
     return newTab
+}
+
+private val confirmKeys = setOf(
+    KeyEvent.KEYCODE_DPAD_CENTER,
+    KeyEvent.KEYCODE_ENTER,
+    KeyEvent.KEYCODE_NUMPAD_ENTER,
+    KeyEvent.KEYCODE_SPACE
+)
+
+private class CustomTabAccessibilityDelegate(
+    private val listener: View.OnClickListener
+) : AccessibilityDelegateCompat() {
+
+    override fun performAccessibilityAction(host: View, action: Int, args: Bundle?): Boolean {
+        if (action != AccessibilityNodeInfoCompat.ACTION_CLICK) {
+            return super.performAccessibilityAction(host, action, args)
+        }
+        if (!host.isEnabled) return false
+        listener.onClick(host)
+        return true
+    }
+}
+
+/** Removes what [addCustomTab] sets on a tab view, because [TabLayout] reuses the views of removed tabs. */
+@PublishedApi
+internal fun View.clearCustomTabListeners() {
+    setOnTouchListener(null)
+    setOnKeyListener(null)
+    ViewCompat.setAccessibilityDelegate(this, null)
 }
 
 /**
