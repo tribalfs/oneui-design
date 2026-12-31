@@ -130,7 +130,7 @@
     <!--Bottom SearchView-->
     <color name="oui_des_search_voice_input_icon_color">#ff010102</color>
     <!-- Plate colour of SESL's bottom search view -->
-    <color name="oui_des_home_search_view_bg_color" tools:ignore="PrivateResource">@color/sesl_search_textfield_color</color>
+    <color name="oui_des_home_search_view_bg_color" tools:ignore="PrivateResource">@color/sesl_search_view_bottom_background_color</color>
     <!-- SearchViewStyle.AI: search plate fill and hint gradient -->
     <color name="oui_des_search_ai_bg_color">#fcfcff</color>
     <color name="oui_des_search_ai_hint_gradient_color_1">#7659ee</color>
