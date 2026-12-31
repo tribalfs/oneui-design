@@ -34,6 +34,7 @@ import dev.oneuiproject.oneui.dialog.GridMenuDialog
 import dev.oneuiproject.oneui.dialog.internal.toGridDialogItem
 import dev.oneuiproject.oneui.ktx.addCustomTab
 import dev.oneuiproject.oneui.ktx.addTab
+import dev.oneuiproject.oneui.ktx.clearBadge
 import dev.oneuiproject.oneui.ktx.clearCustomTabListeners
 import dev.oneuiproject.oneui.ktx.doOnEnd
 import dev.oneuiproject.oneui.ktx.getTabView
@@ -139,7 +140,9 @@ class BottomTabLayout @JvmOverloads constructor(
     private var customOverflowBtnLabel: CharSequence? = null
 
     //Keep internal for consistency and prevent leaks
-    internal val bottomTabLayoutMenu by lazy { BottomTabLayoutMenu(context){ populateItems() } }
+    internal val bottomTabLayoutMenu by lazy { BottomTabLayoutMenu(context) { structureChanged ->
+        if (structureChanged) populateItems() else updateItems()
+    } }
 
     /**
      * A custom [MenuBuilder] for the [BottomTabLayout].
@@ -246,12 +249,7 @@ class BottomTabLayout @JvmOverloads constructor(
         gridMenuDialog?.setAnchor(null)
         removeAllTabs()
 
-        val visibleCount = bottomTabLayoutMenu.visibleItemCount()
-        val (tabItems, overflowItems) = if (visibleCount <= maxVisibleTabs) {
-            bottomTabLayoutMenu.partitionVisibleItems(maxVisibleTabs)
-        } else {
-            bottomTabLayoutMenu.partitionVisibleItems(maxVisibleTabs - 1)
-        }
+        val (tabItems, overflowItems) = partitionMenuItems()
         this.overFLowItems = overflowItems
         populateTabs(tabItems)
 
@@ -270,6 +268,33 @@ class BottomTabLayout @JvmOverloads constructor(
             } else {
                 dismiss()
             }
+        }
+    }
+
+    private fun partitionMenuItems() =
+        if (bottomTabLayoutMenu.visibleItemCount() <= maxVisibleTabs) {
+            bottomTabLayoutMenu.partitionVisibleItems(maxVisibleTabs)
+        } else {
+            bottomTabLayoutMenu.partitionVisibleItems(maxVisibleTabs - 1)
+        }
+
+    /** Applies changed item properties to the existing tabs, so that no tab gets selected again. */
+    private fun updateItems() {
+        val (tabItems, overflowItems) = partitionMenuItems()
+        tabItems.forEachIndexed { index, menuItem ->
+            getTabAt(index)?.apply {
+                text = menuItem.title
+                icon = menuItem.icon
+                isEnabled = menuItem.isEnabled
+                clearBadge(index)
+                setBadge(index, menuItem.badgeText)
+            }
+        }
+        findTab(R.id.bottom_tab_menu_show_grid_dialog)?.let {
+            seslShowDotBadge(it.position, hasBadgeOnOverFlow())
+        }
+        gridMenuDialog?.apply {
+            if (isShowing) updateItems(overflowItems.map { it.toGridDialogItem() })
         }
     }
 

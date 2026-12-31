@@ -10,6 +10,7 @@ import android.util.SparseArray
 import android.view.ContextThemeWrapper
 import android.view.KeyEvent
 import android.view.LayoutInflater
+import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.AndroidJUnit4
@@ -19,7 +20,9 @@ import dev.oneuiproject.oneui.design.test.R as TestR
 import dev.oneuiproject.oneui.dialog.DialogAnchorTestActivity
 import dev.oneuiproject.oneui.dialog.GridMenuDialog
 import dev.oneuiproject.oneui.ktx.getTabView
+import dev.oneuiproject.oneui.layout.Badge
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -339,6 +342,58 @@ class BottomTabLayoutTest {
             assertEquals(1, layout.selectedTabPosition)
             assertEquals(emptyList<String>(), events)
         }
+    }
+
+    @Test
+    fun testBadgeChangeDoesNotReselectFirstTab() = withAttachedLayout { layout ->
+        layout.getTabView(0)!!.performClick()
+        val events = layout.recordTabEvents()
+
+        layout.setItemBadge(2, Badge.NUMERIC(3))
+
+        assertEquals(emptyList<String>(), events)
+        assertEquals(0, layout.selectedTabPosition)
+    }
+
+    @Test
+    fun testBadgeChangeDoesNotClickSelectedMenuItem() = withAttachedLayout { layout ->
+        layout.getTabView(1)!!.performClick()
+        val events = layout.recordTabEvents()
+        val clickedItemIds = mutableListOf<Int>()
+        layout.setOnMenuItemClickListener { clickedItemIds += it.itemId; true }
+
+        layout.setItemBadge(1, Badge.DOT)
+
+        assertEquals(emptyList<Int>(), clickedItemIds)
+        assertEquals(emptyList<String>(), events)
+        assertEquals(1, layout.selectedTabPosition)
+    }
+
+    @Test
+    fun testItemChangesUpdateExistingTabs() = withAttachedLayout { layout ->
+        layout.setItemBadge(1, Badge.NUMERIC(3))
+        assertTrue(layout.isBadgeVisible(0, "mNBadgeView"))
+
+        layout.setItemBadge(1, Badge.DOT)
+        assertFalse(layout.isBadgeVisible(0, "mNBadgeView"))
+        assertTrue(layout.isBadgeVisible(0, "mDotBadgeView"))
+
+        layout.setItemBadge(1, Badge.NONE)
+        assertFalse(layout.isBadgeVisible(0, "mDotBadgeView"))
+
+        layout.setItemBadge(5, Badge.DOT)
+        assertTrue(layout.isBadgeVisible(3, "mDotBadgeView"))
+        layout.setItemBadge(5, Badge.NONE)
+        assertFalse(layout.isBadgeVisible(3, "mDotBadgeView"))
+
+        layout.findMenuItem(2)!!.title = "Renamed"
+        assertEquals("Renamed", layout.getTabAt(1)!!.text)
+    }
+
+    private fun BottomTabLayout.isBadgeVisible(position: Int, fieldName: String): Boolean {
+        val tabView = getTabAt(position)!!.view
+        val badge = tabView.javaClass.getDeclaredField(fieldName).apply { isAccessible = true }.get(tabView)
+        return (badge as View?)?.visibility == View.VISIBLE
     }
 
     /** Runs [block] with five items: three tabs and the overflow tab. */
