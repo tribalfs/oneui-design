@@ -12,8 +12,10 @@ import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
+import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.AndroidJUnit4
+import com.google.android.material.R as MaterialR
 import com.google.android.material.tabs.TabLayout
 import dev.oneuiproject.oneui.design.R
 import dev.oneuiproject.oneui.design.test.R as TestR
@@ -392,6 +394,33 @@ class BottomTabLayoutTest {
 
         layout.findMenuItem(2)!!.title = "Renamed"
         assertEquals("Renamed", layout.getTabAt(1)!!.text)
+    }
+
+    @Test
+    fun testIconChangeMovesBadgeAnchor() = withAttachedLayout { layout ->
+        layout.setItemBadge(1, Badge.DOT)
+        layout.setItemBadge(2, Badge.NUMERIC(3))
+        layout.getTabView(0)!!.performClick()
+        val events = layout.recordTabEvents()
+        assertEquals(MaterialR.id.title, layout.badgeAnchor(0, MaterialR.id.sesl_badge_dot))
+        assertEquals(MaterialR.id.title, layout.badgeAnchor(1, MaterialR.id.sesl_badge_n))
+
+        layout.findMenuItem(1)!!.setIcon(R.drawable.oui_des_ic_ab_drawer)
+        layout.findMenuItem(2)!!.setIcon(R.drawable.oui_des_ic_ab_drawer)
+        assertEquals(MaterialR.id.icon, layout.badgeAnchor(0, MaterialR.id.sesl_badge_dot))
+        assertEquals(MaterialR.id.icon, layout.badgeAnchor(1, MaterialR.id.sesl_badge_n))
+
+        layout.findMenuItem(1)!!.icon = null
+        layout.findMenuItem(2)!!.icon = null
+        assertEquals(MaterialR.id.title, layout.badgeAnchor(0, MaterialR.id.sesl_badge_dot))
+        assertEquals(MaterialR.id.title, layout.badgeAnchor(1, MaterialR.id.sesl_badge_n))
+        assertEquals(emptyList<String>(), events)
+    }
+
+    private fun BottomTabLayout.badgeAnchor(position: Int, badgeId: Int): Int {
+        val params = getTabAt(position)!!.view.findViewById<View>(badgeId).layoutParams as ConstraintLayout.LayoutParams
+        assertEquals(params.topToTop, params.startToEnd)
+        return params.startToEnd
     }
 
     private fun BottomTabLayout.isBadgeVisible(position: Int, fieldName: String): Boolean {

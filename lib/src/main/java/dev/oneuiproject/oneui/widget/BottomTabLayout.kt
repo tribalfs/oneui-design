@@ -22,12 +22,15 @@ import androidx.appcompat.content.res.AppCompatResources
 import androidx.appcompat.view.SupportMenuInflater
 import androidx.appcompat.view.menu.MenuBuilder
 import androidx.appcompat.view.menu.MenuItemImpl
+import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.content.withStyledAttributes
 import androidx.core.view.doOnLayout
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
 import androidx.core.view.size
+import androidx.core.view.updateLayoutParams
 import androidx.customview.view.AbsSavedState
+import com.google.android.material.R as MaterialR
 import com.google.android.material.tabs.TabLayout
 import dev.oneuiproject.oneui.design.R
 import dev.oneuiproject.oneui.dialog.GridMenuDialog
@@ -286,6 +289,7 @@ class BottomTabLayout @JvmOverloads constructor(
                 text = menuItem.title
                 icon = menuItem.icon
                 isEnabled = menuItem.isEnabled
+                updateBadgeAnchor()
                 clearBadge(index)
                 setBadge(index, menuItem.badgeText)
             }
@@ -295,6 +299,18 @@ class BottomTabLayout @JvmOverloads constructor(
         }
         gridMenuDialog?.apply {
             if (isShowing) updateItems(overflowItems.map { it.toGridDialogItem() })
+        }
+    }
+
+    /** TabLayout sets the anchor only when it creates a badge view. */
+    @SuppressLint("PrivateResource")
+    private fun Tab.updateBadgeAnchor() {
+        val anchorId = if (icon != null) MaterialR.id.icon else MaterialR.id.title
+        for (badgeId in intArrayOf(MaterialR.id.sesl_badge_dot, MaterialR.id.sesl_badge_n)) {
+            view.findViewById<View>(badgeId)?.updateLayoutParams<ConstraintLayout.LayoutParams> {
+                topToTop = anchorId
+                startToEnd = anchorId
+            }
         }
     }
 
