@@ -34,6 +34,7 @@ import dev.oneuiproject.oneui.dialog.GridMenuDialog
 import dev.oneuiproject.oneui.dialog.internal.toGridDialogItem
 import dev.oneuiproject.oneui.ktx.addCustomTab
 import dev.oneuiproject.oneui.ktx.addTab
+import dev.oneuiproject.oneui.ktx.clearCustomTabListeners
 import dev.oneuiproject.oneui.ktx.doOnEnd
 import dev.oneuiproject.oneui.ktx.getTabView
 import dev.oneuiproject.oneui.ktx.isNumericValue
@@ -240,7 +241,7 @@ class BottomTabLayout @JvmOverloads constructor(
     private fun populateItems() {
         isPopulatingTabs = true
         for (i in 0 until tabCount) {
-            getTabAt(i)?.view?.setOnTouchListener(null)
+            getTabAt(i)?.view?.clearCustomTabListeners()
         }
         gridMenuDialog?.setAnchor(null)
         removeAllTabs()
