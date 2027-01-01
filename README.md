@@ -27,7 +27,7 @@ repositories {
 dependencies {
   //sesl and other dependencies
   //For OneUI 9 - must use sesl9 dependencies
-  implementation("io.github.tribalfs:oneui-design:0.10.2+oneui9")
+  implementation("io.github.tribalfs:oneui-design:0.10.3+oneui9")
   
   //For OneUI 8 - must use sesl8 dependencies
   implementation("io.github.tribalfs:oneui-design:0.9.20+oneui8")
