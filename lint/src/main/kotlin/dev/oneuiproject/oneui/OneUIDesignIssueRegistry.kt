@@ -12,6 +12,7 @@ import dev.oneuiproject.oneui.qr.MissingQrScannerDependencyDetector
 import dev.oneuiproject.oneui.app.SemBottomSheetExtensionDetector
 import dev.oneuiproject.oneui.preference.PreferenceChangeListenerDetector
 import dev.oneuiproject.oneui.preference.PreferenceSummaryProviderDetector
+import dev.oneuiproject.oneui.widget.BottomTabLayoutTabsEnabledDetector
 import dev.oneuiproject.oneui.widget.InlineVectorInSelectorDetector
 import dev.oneuiproject.oneui.widget.NavDrawerActivityDetector
 import dev.oneuiproject.oneui.common.ManifestActivityConfigDetector
@@ -47,7 +48,8 @@ class OneUIDesignIssueRegistry : IssueRegistry() {
             FloatingScrollExtensionDetector.ISSUE_EXTEND_ABS_FLOATING_SCROLL_FRAGMENT,
             ViewStubCastDetector.ISSUE,
             ViewStubCastDetector.ISSUE_USE_AS_INFLATED,
-            ToolbarAppBarExpandedDetector.ISSUE
+            ToolbarAppBarExpandedDetector.ISSUE,
+            BottomTabLayoutTabsEnabledDetector.ISSUE
         )
     override val vendor = Vendor(
         identifier = "dev.oneuiproject.oneui",
