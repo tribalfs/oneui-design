@@ -129,8 +129,10 @@
 
     <!--Bottom SearchView-->
     <color name="oui_des_search_voice_input_icon_color">#ff010102</color>
-    <!-- Plate colour of SESL's bottom search view. Not its sesl_ name, which a One UI color palette can make translucent -->
-    <color name="oui_des_home_search_view_bg_color" tools:ignore="PrivateResource">@color/basic_token_sys_surface_brightest_light</color>
+    <!-- Plate colour of SESL's bottom search view -->
+    <color name="oui_des_home_search_view_bg_color">@color/oui_des_home_search_view_bg_color_default</color>
+    <!-- Before One UI 9 (v37), a color palette makes the sesl_ colors translucent -->
+    <color name="oui_des_home_search_view_bg_color_default" tools:ignore="PrivateResource">@color/basic_token_sys_surface_brightest_light</color>
     <!-- SearchViewStyle.AI: search plate fill and hint gradient -->
     <color name="oui_des_search_ai_bg_color">#fcfcff</color>
     <color name="oui_des_search_ai_hint_gradient_color_1">#7659ee</color>

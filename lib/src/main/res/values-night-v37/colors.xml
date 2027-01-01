@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- One UI 9: same colour as SESL's bottom SearchView -->
+    <color name="oui_des_home_search_view_bg_color_default" tools:ignore="PrivateResource">@color/sesl_search_textfield_color_dark</color>
+</resources>
