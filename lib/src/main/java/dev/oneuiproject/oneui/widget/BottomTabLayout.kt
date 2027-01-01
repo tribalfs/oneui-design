@@ -27,7 +27,6 @@ import androidx.core.content.withStyledAttributes
 import androidx.core.view.doOnLayout
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
-import androidx.core.view.size
 import androidx.core.view.updateLayoutParams
 import androidx.customview.view.AbsSavedState
 import com.google.android.material.R as MaterialR
@@ -37,7 +36,6 @@ import dev.oneuiproject.oneui.dialog.GridMenuDialog
 import dev.oneuiproject.oneui.dialog.internal.toGridDialogItem
 import dev.oneuiproject.oneui.ktx.addCustomTab
 import dev.oneuiproject.oneui.ktx.addTab
-import dev.oneuiproject.oneui.ktx.clearBadge
 import dev.oneuiproject.oneui.ktx.clearCustomTabListeners
 import dev.oneuiproject.oneui.ktx.doOnEnd
 import dev.oneuiproject.oneui.ktx.getTabView
@@ -48,6 +46,7 @@ import dev.oneuiproject.oneui.ktx.setListener
 import dev.oneuiproject.oneui.layout.Badge
 import dev.oneuiproject.oneui.utils.internal.CachedInterpolatorFactory
 import dev.oneuiproject.oneui.utils.internal.CachedInterpolatorFactory.Type.SINE_IN_OUT_90
+import dev.oneuiproject.oneui.utils.internal.toBadge
 
 /**
  * A widget that displays a row of tabs with an optional overflow menu for additional items.
@@ -247,7 +246,11 @@ class BottomTabLayout @JvmOverloads constructor(
     private fun populateItems() {
         isPopulatingTabs = true
         for (i in 0 until tabCount) {
-            getTabAt(i)?.view?.clearCustomTabListeners()
+            getTabAt(i)?.view?.apply {
+                clearCustomTabListeners()
+                // TabLayout reuses this view for another tab and does not reset its enabled state.
+                setTabEnabled(true)
+            }
         }
         gridMenuDialog?.setAnchor(null)
         removeAllTabs()
@@ -286,12 +289,13 @@ class BottomTabLayout @JvmOverloads constructor(
         val (tabItems, overflowItems) = partitionMenuItems()
         tabItems.forEachIndexed { index, menuItem ->
             getTabAt(index)?.apply {
+                // Setting the text and icon also updates the highlight, which a disabled view ignores.
+                view.isEnabled = true
                 text = menuItem.title
                 icon = menuItem.icon
-                isEnabled = menuItem.isEnabled
+                view.setTabEnabled(menuItem.isEnabled)
                 updateBadgeAnchor()
-                clearBadge(index)
-                setBadge(index, menuItem.badgeText)
+                setBadge(index, menuItem.badgeText.toBadge())
             }
         }
         findTab(R.id.bottom_tab_menu_show_grid_dialog)?.let {
@@ -300,6 +304,21 @@ class BottomTabLayout @JvmOverloads constructor(
         gridMenuDialog?.apply {
             if (isShowing) updateItems(overflowItems.map { it.toGridDialogItem() })
         }
+    }
+
+    /** TabLayout does not dim a disabled tab, so dim it like a disabled item in the overflow grid. */
+    private fun View.setTabEnabled(enabled: Boolean) {
+        isEnabled = enabled
+        alpha = if (enabled) 1f else 0.4f
+    }
+
+    /** A disabled tab view ignores setSelected(), so enable it while its highlight is updated. */
+    private fun syncHighlight(tab: Tab) {
+        // The tab has no view if another listener has already rebuilt the tabs.
+        if (tab.parent == null || tab.view.isEnabled) return
+        tab.view.isEnabled = true
+        tab.view.isSelected = tab.isSelected
+        tab.view.isEnabled = false
     }
 
     /** TabLayout sets the anchor only when it creates a badge view. */
@@ -359,8 +378,8 @@ class BottomTabLayout @JvmOverloads constructor(
             tabIcon = menuItem.icon
         ).apply {
             id = menuItem.itemId
-            isEnabled = menuItem.isEnabled
-            setBadge(position, menuItem.badgeText)
+            view.setTabEnabled(menuItem.isEnabled)
+            menuItem.badgeText?.let { setBadge(position, it.toBadge()) }
             setTabContentDescription(this, view)
         }
     }
@@ -669,6 +688,7 @@ class BottomTabLayout @JvmOverloads constructor(
     }
 
     override fun onTabSelected(tab: Tab) {
+        syncHighlight(tab)
         if (tab.id != -1) selectedItemId = tab.id
         itemClickedListener?.apply {
             bottomTabLayoutMenu.findItem(tab.id)?.let {
@@ -677,7 +697,7 @@ class BottomTabLayout @JvmOverloads constructor(
         }
     }
 
-    override fun onTabUnselected(tab: Tab) = Unit
+    override fun onTabUnselected(tab: Tab) = syncHighlight(tab)
 
     override fun onTabReselected(tab: Tab) = Unit
 
