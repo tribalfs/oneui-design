@@ -12,6 +12,8 @@ import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
+import android.widget.TextView
+import androidx.appcompat.view.menu.SeslMenuItem
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.AndroidJUnit4
@@ -384,8 +386,13 @@ class BottomTabLayoutTest {
         assertFalse(layout.isBadgeVisible(0, "mNBadgeView"))
         assertTrue(layout.isBadgeVisible(0, "mDotBadgeView"))
 
+        layout.setItemBadge(1, Badge.NUMERIC(4))
+        assertFalse(layout.isBadgeVisible(0, "mDotBadgeView"))
+        assertTrue(layout.isBadgeVisible(0, "mNBadgeView"))
+
         layout.setItemBadge(1, Badge.NONE)
         assertFalse(layout.isBadgeVisible(0, "mDotBadgeView"))
+        assertFalse(layout.isBadgeVisible(0, "mNBadgeView"))
 
         layout.setItemBadge(5, Badge.DOT)
         assertTrue(layout.isBadgeVisible(3, "mDotBadgeView"))
@@ -416,6 +423,104 @@ class BottomTabLayoutTest {
         assertEquals(MaterialR.id.title, layout.badgeAnchor(1, MaterialR.id.sesl_badge_n))
         assertEquals(emptyList<String>(), events)
     }
+
+    @Test
+    fun testOverflowTabStaysEnabledWhenItReusesDisabledTab() = withAttachedLayout { layout ->
+        layout.setItemEnabled(3, false)
+        layout.assertTabEnabled(2, false)
+
+        layout.maxVisibleTabs = 3
+
+        assertEquals(R.id.bottom_tab_menu_show_grid_dialog, layout.getTabAt(2)!!.id)
+        layout.assertTabEnabled(2, true)
+        assertTrue(layout.overflowTabView.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null))
+        assertTrue(layout.isGridShowing)
+    }
+
+    @Test
+    fun testEnabledStateFollowsItemWhenTabsAreRebuilt() = withAttachedLayout { layout ->
+        layout.setItemEnabled(2, false)
+        layout.setItemVisible(1, false)
+
+        assertEquals(2, layout.getTabAt(0)!!.id)
+        layout.assertTabEnabled(0, false)
+        layout.assertTabEnabled(1, true)
+        assertTrue(layout.isEnabled)
+
+        layout.setItemEnabled(2, true)
+        layout.assertTabEnabled(0, true)
+    }
+
+    @Test
+    fun testHighlightFollowsSelectionOfDisabledTabs() = withAttachedLayout { layout ->
+        layout.getTabView(0)!!.performClick()
+        layout.setItemEnabled(1, false)
+
+        layout.getTabView(1)!!.performClick()
+        assertEquals(listOf(1), layout.highlightedTabs)
+
+        layout.setItemEnabled(3, false)
+        layout.setSelectedItem(3)
+        assertEquals(listOf(2), layout.highlightedTabs)
+        layout.assertTabEnabled(2, false)
+
+        layout.setItemEnabled(1, true)
+        layout.setItemEnabled(3, true)
+        assertEquals(listOf(2), layout.highlightedTabs)
+    }
+
+    @Test
+    fun testHighlightFollowsSelectionWhenListenerEnablesTab() = withAttachedLayout { layout ->
+        layout.getTabView(0)!!.performClick()
+        layout.setItemEnabled(1, false)
+        layout.setItemEnabled(3, false)
+        layout.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
+            override fun onTabSelected(tab: TabLayout.Tab) = layout.setItemEnabled(tab.id, true)
+            override fun onTabUnselected(tab: TabLayout.Tab) = layout.setItemEnabled(tab.id, true)
+            override fun onTabReselected(tab: TabLayout.Tab) = Unit
+        })
+
+        layout.setSelectedItem(2)
+        assertEquals(listOf(1), layout.highlightedTabs)
+
+        layout.setSelectedItem(3)
+        assertEquals(listOf(2), layout.highlightedTabs)
+    }
+
+    @Test
+    fun testBadgeClearedUnderCustomViewStaysHidden() = withAttachedLayout { layout ->
+        layout.setItemBadge(1, Badge.NUMERIC(5))
+        layout.getTabAt(0)!!.customView = View(layout.context)
+
+        layout.setItemBadge(1, Badge.NONE)
+        layout.getTabAt(0)!!.customView = null
+
+        assertFalse(layout.isBadgeVisible(0, "mNBadgeView"))
+    }
+
+    @Test
+    fun testBadgeTextLooksTheSameAfterTabsAreRebuilt() = withAttachedLayout { layout ->
+        fun badges() = listOf("mNBadgeView", "mDotBadgeView").filter { layout.isBadgeVisible(0, it) } to
+            layout.getTabAt(0)!!.view.findViewById<TextView>(MaterialR.id.sesl_badge_n)?.text?.toString().orEmpty()
+
+        for (badgeText in listOf("150", "0")) {
+            (layout.findMenuItem(1) as SeslMenuItem).badgeText = badgeText
+            val updated = badges()
+
+            layout.setItemVisible(5, false)
+            assertEquals(badgeText, updated, badges())
+            layout.setItemVisible(5, true)
+        }
+    }
+
+    private fun BottomTabLayout.assertTabEnabled(position: Int, enabled: Boolean) {
+        val tabView = getTabAt(position)!!.view
+        assertEquals(enabled, tabView.isEnabled)
+        assertEquals(if (enabled) 1f else 0.4f, tabView.alpha, 0f)
+    }
+
+    private val BottomTabLayout.highlightedTabs
+        get() = (0 until tabCount).filter { getTabAt(it)!!.view.isSelected }
 
     private fun BottomTabLayout.badgeAnchor(position: Int, badgeId: Int): Int {
         val params = getTabAt(position)!!.view.findViewById<View>(badgeId).layoutParams as ConstraintLayout.LayoutParams

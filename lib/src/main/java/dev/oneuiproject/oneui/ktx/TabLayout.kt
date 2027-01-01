@@ -2,6 +2,7 @@
 
 package dev.oneuiproject.oneui.ktx
 
+import android.annotation.SuppressLint
 import android.graphics.drawable.Drawable
 import android.os.Bundle
 import android.util.Log
@@ -17,6 +18,7 @@ import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.view.AccessibilityDelegateCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
+import com.google.android.material.R as MaterialR
 import com.google.android.material.tabs.TabLayout
 import dev.oneuiproject.oneui.layout.Badge
 import dev.oneuiproject.oneui.utils.internal.badgeCountToText
@@ -306,12 +308,28 @@ fun <T: TabLayout>T.setBadge(tabIndex: Int, badge: Badge) {
         return
     }
     when (badge){
-        Badge.DOT -> seslShowDotBadge(tabIndex, true)
+        Badge.DOT -> {
+            hideNumberBadge(tabIndex)
+            seslShowDotBadge(tabIndex, true)
+        }
         Badge.NONE -> {
             seslShowDotBadge(tabIndex, false)
-            seslShowBadge(tabIndex, false, null)
+            hideNumberBadge(tabIndex)
         }
-        is Badge.NUMERIC -> seslShowBadge(tabIndex, true, badge.count.badgeCountToText())
+        is Badge.NUMERIC -> {
+            seslShowDotBadge(tabIndex, false)
+            seslShowBadge(tabIndex, true, badge.count.badgeCountToText())
+        }
+    }
+}
+
+/** Sub tabs never have a number badge, and TabLayout logs an error if asked to hide one there. */
+@SuppressLint("PrivateResource")
+private fun TabLayout.hideNumberBadge(tabIndex: Int) {
+    val tab = getTabAt(tabIndex) ?: return
+    // A custom view detaches the badge from the tab view, so the lookup cannot find it then.
+    if (tab.customView != null || tab.view.findViewById<View>(MaterialR.id.sesl_badge_n) != null) {
+        seslShowBadge(tabIndex, false, null)
     }
 }
 
